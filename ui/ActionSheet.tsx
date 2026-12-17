@@ -41,13 +41,14 @@ export function ActionSheet({ visible, onClose, title, message, actions, cancelL
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
+      <View style={styles.backdrop}>
+        {/* Dismiss layer behind the sheet, hidden from screen readers; see ConfirmSheet. */}
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
+        <View
           style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 8 }]}
-          onPress={(e) => e.stopPropagation()}
           accessibilityViewIsModal
         >
-          {title ? <Text style={[styles.title, { color: colors.ink }]}>{title}</Text> : null}
+          {title ? <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>{title}</Text> : null}
           {message ? <Text style={[styles.message, { color: colors.ink3 }]}>{message}</Text> : null}
           <View style={styles.actions}>
             {actions.map((action, i) => (
@@ -86,8 +87,8 @@ export function ActionSheet({ visible, onClose, title, message, actions, cancelL
           >
             <Text style={[styles.cancelText, { color: colors.ink }]}>{cancelLabel ?? strings.cancel}</Text>
           </Pressable>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
