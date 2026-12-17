@@ -49,17 +49,28 @@ export function EmptyState({ title, message, action }: EmptyStateProps) {
   );
 }
 
-export function ErrorState({ onRetry }: { onRetry: () => void }) {
+export interface ErrorStateProps {
+  /** Retry handler. Omit it for errors a retry cannot fix (403, 404): no button is drawn. */
+  onRetry?: () => void;
+  /** Overrides the generic title, e.g. "This space is private". */
+  title?: string;
+  /** Overrides the generic body. */
+  message?: string;
+}
+
+export function ErrorState({ onRetry, title, message }: ErrorStateProps) {
   const colors = useColors();
   const strings = useUiStrings();
   return (
     <View style={styles.center}>
-      <Text style={[styles.title, { color: colors.ink }]}>{strings.somethingWrong}</Text>
-      <Text style={[styles.body, { color: colors.ink3 }]}>{strings.couldNotLoad}</Text>
-      <View style={styles.action}>
-        {/* Retry text is the button's accentInk by construction — never invisible (F3). */}
-        <Button label={strings.retry} variant="primary" onPress={onRetry} />
-      </View>
+      <Text style={[styles.title, { color: colors.ink }]}>{title || strings.somethingWrong}</Text>
+      <Text style={[styles.body, { color: colors.ink3 }]}>{message || strings.couldNotLoad}</Text>
+      {onRetry ? (
+        <View style={styles.action}>
+          {/* Retry text is the button's accentInk by construction — never invisible (F3). */}
+          <Button label={strings.retry} variant="primary" onPress={onRetry} />
+        </View>
+      ) : null}
     </View>
   );
 }

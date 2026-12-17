@@ -51,6 +51,28 @@ npm publish
 Breaking changes get a major bump. The point of the version boundary is that
 apps adopt on their own schedule, so do not expect consumers to track `latest`.
 
+## UI kit rules
+
+- `uiStrings` holds only the kit's own generic words (Back, Try again, Cancel). Never put a
+  site's labels in its defaults: names an owner configures (what a site calls a topic, a
+  space, an album) come from the app's `/app/config` and are passed in as props, for
+  example `EmptyState title`.
+- Back buttons call `backOrHome(router)`, so a screen opened from a push or a deep link
+  still has a working back button.
+- `ErrorState` and `AsyncBoundary.describeError` take specific copy. Omit the retry for
+  errors a retry cannot fix (forbidden, not found).
+- A missing kit piece is added here and released as a version, never copied into one app.
+
+## Changelog
+
+= 1.1.0 =
+
+* New      - backOrHome(router) back action: goes back, or home when a screen was opened cold.
+* New      - ErrorState takes optional title and message; Retry is hidden when onRetry is omitted.
+* New      - AsyncBoundary.describeError maps an error to specific copy and can hide Retry.
+* Improve  - Chip keeps its 34pt pill but has a 44pt tap target.
+* Dev      - README: uiStrings defaults never carry a site's own labels.
+
 ## History
 
 Extracted from `buddynext-app` with `git subtree split`, so the full commit

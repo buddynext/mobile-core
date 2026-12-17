@@ -21,6 +21,7 @@ export interface AsyncBoundaryProps<T> {
     status: 'pending' | 'success' | 'error';
     data: T | undefined;
     refetch: () => void;
+    error?: unknown;
   };
   /** Is the item set empty? Defaults to false; pass for list surfaces. */
   isEmpty?: (data: T) => boolean;
@@ -30,6 +31,11 @@ export interface AsyncBoundaryProps<T> {
   skeleton: ReactNode;
   /** REQUIRED — an empty state that tells the member what to do next. */
   empty: { title: string; message: string; action?: { label: string; onPress: () => void } };
+  /**
+   * Optional: turn an error into specific copy. Return `retry: false` for errors a retry
+   * cannot fix (forbidden, not found) so no Retry button is drawn. Unset → generic copy.
+   */
+  describeError?: (error: unknown) => { title?: string; message?: string; retry?: boolean } | undefined;
   children: (data: T) => ReactNode;
 }
 
@@ -39,6 +45,7 @@ export function AsyncBoundary<T>({
   isOffline = false,
   skeleton,
   empty,
+  describeError,
   children,
 }: AsyncBoundaryProps<T>) {
   const hasData = query.data !== undefined;
@@ -52,8 +59,10 @@ export function AsyncBoundary<T>({
   switch (state) {
     case 'loading':
       return <>{skeleton}</>;
-    case 'error':
-      return <ErrorState onRetry={query.refetch} />;
+    case 'error': {
+      const d = describeError?.(query.error);
+      return <ErrorState title={d?.title} message={d?.message} onRetry={d?.retry === false ? undefined : query.refetch} />;
+    }
     case 'offline':
       return <OfflineState />;
     case 'empty':
