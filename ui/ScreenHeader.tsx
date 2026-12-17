@@ -19,11 +19,20 @@ export interface ScreenHeaderProps {
   onBack?: () => void;
   /** Large title (roots) vs compact centred title (detail). */
   large?: boolean;
-  /** Trailing action(s), e.g. a compose or settings button. */
+  /**
+   * Trailing action(s), e.g. a compose or settings button. Laid out in a row; keep it to
+   * 3 icons at most (that is what fits at 390pt) and put the rest in an ActionSheet.
+   */
   right?: ReactNode;
+  /** Compact only: shown before the title, e.g. an Avatar in a conversation header. */
+  leading?: ReactNode;
+  /** Compact only: a second line under the title, e.g. "Active now" or "3 members". */
+  subtitle?: string;
+  /** Compact only: makes the title block a button, e.g. open the other member's profile. */
+  onTitlePress?: () => void;
 }
 
-export function ScreenHeader({ title, onBack, large = false, right }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack, large = false, right, leading, subtitle, onTitlePress }: ScreenHeaderProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const strings = useUiStrings();
@@ -39,9 +48,25 @@ export function ScreenHeader({ title, onBack, large = false, right }: ScreenHead
           <View style={styles.back} />
         )}
         {!large ? (
-          <Text style={[styles.compactTitle, { color: colors.ink }]} numberOfLines={1}>
-            {title}
-          </Text>
+          <Pressable
+            disabled={!onTitlePress}
+            onPress={onTitlePress}
+            accessibilityRole={onTitlePress ? 'button' : 'header'}
+            accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+            style={styles.titleBlock}
+          >
+            {leading}
+            <View style={styles.titleText}>
+              <Text style={[styles.compactTitle, { color: colors.ink }]} numberOfLines={1}>
+                {title}
+              </Text>
+              {subtitle ? (
+                <Text style={[styles.subtitle, { color: colors.ink2 }]} numberOfLines={1}>
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
+          </Pressable>
         ) : (
           <View style={styles.spacer} />
         )}
@@ -61,7 +86,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 8 },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   spacer: { flex: 1 },
-  compactTitle: { flex: 1, fontSize: 17, fontWeight: '700', textAlign: 'center' },
+  titleBlock: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44 },
+  titleText: { flexShrink: 1, alignItems: 'center' },
+  compactTitle: { fontSize: 17, fontWeight: '700', textAlign: 'center' },
+  subtitle: { fontSize: 12, textAlign: 'center' },
   largeTitle: { fontSize: 30, fontWeight: '800', paddingHorizontal: 16, paddingBottom: 8 },
-  rightSlot: { minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  rightSlot: { minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
 });

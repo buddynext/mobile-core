@@ -23,6 +23,9 @@ export {
 } from './states';
 export type { EmptyStateProps, ErrorStateProps } from './states';
 export { backOrHome } from './navigation';
+export { describeApiError, errorStatus } from './describeApiError';
+export type { ErrorCopy } from './describeApiError';
+export { useRefreshControl } from './useRefreshControl';
 export type { BackRouter } from './navigation';
 export { ConfirmSheetProvider, useConfirm } from './ConfirmSheet';
 export type { ConfirmOptions } from './ConfirmSheet';

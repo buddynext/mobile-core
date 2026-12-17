@@ -24,13 +24,16 @@ export interface ChipProps {
   label: string;
   selected?: boolean;
   onPress?: () => void;
+  /** Longest the pill may grow; longer labels end in an ellipsis. Default 220. */
+  maxWidth?: number;
 }
 
-export function Chip({ label, selected = false, onPress }: ChipProps) {
+export function Chip({ label, selected = false, onPress, maxWidth = 220 }: ChipProps) {
   const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
       // The pill stays 34pt for dense filter rows; the slop makes the target 44pt.
@@ -38,12 +41,13 @@ export function Chip({ label, selected = false, onPress }: ChipProps) {
       style={[
         styles.chip,
         {
+          maxWidth,
           backgroundColor: selected ? colors.accentInk : colors.surfaceSunken,
           borderColor: selected ? colors.accentInk : colors.line,
         },
       ]}
     >
-      <Text style={[styles.chipText, { color: selected ? colors.accentFg : colors.ink2 }]}>
+      <Text numberOfLines={1} style={[styles.chipText, { color: selected ? colors.accentFg : colors.ink2 }]}>
         {label}
       </Text>
     </Pressable>
