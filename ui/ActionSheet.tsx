@@ -8,6 +8,7 @@
 
 import { useUiStrings } from './uiStrings';
 import { useColors } from '../theme/ThemeProvider';
+import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,6 +17,8 @@ export interface SheetAction {
   onPress: () => void;
   destructive?: boolean;
   disabled?: boolean;
+  /** Optional leading icon (any element, e.g. a lucide icon). With icons, rows align left. */
+  icon?: ReactNode;
 }
 
 export interface ActionSheetProps {
@@ -61,10 +64,12 @@ export function ActionSheet({ visible, onClose, title, message, actions, cancelL
                   styles.action,
                   { borderTopColor: colors.line },
                   i === 0 && !title && !message && styles.firstAction,
+                  action.icon ? styles.actionWithIcon : null,
                   pressed && { backgroundColor: colors.surfaceSunken },
                   action.disabled && { opacity: 0.4 },
                 ]}
               >
+                {action.icon}
                 <Text
                   style={[
                     styles.actionText,
@@ -101,6 +106,7 @@ const styles = StyleSheet.create({
   actions: { marginTop: 8 },
   action: { minHeight: 52, alignItems: 'center', justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth },
   firstAction: { borderTopWidth: 0 },
+  actionWithIcon: { flexDirection: 'row', justifyContent: 'flex-start', gap: 12, paddingHorizontal: 16 },
   actionText: { fontSize: 17, fontWeight: '500' },
   cancel: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 8, marginHorizontal: 8 },
   cancelText: { fontSize: 17, fontWeight: '700' },

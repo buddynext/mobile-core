@@ -184,6 +184,9 @@ export type { AuthConfig, AuthProvider, FetchAuthConfigOptions } from './auth/au
 // synchronous source the client registry reads at request time; the app subscribes to
 // `sessionStore` with zustand's useStore hook for the sign-in/out UI.
 export { getAuthHeader, isSignedIn, sessionStore } from './session/sessionStore';
+export { createSerialQueue } from './session/serial';
+export { uploadRefusal, uploadTimeoutMs } from './upload/uploadRules';
+export type { UploadCandidate, UploadRules } from './upload/uploadRules';
 export type { SessionState } from './session/sessionStore';
 
 // App-config slice: the site's `/app/config`, captured when the gate opens. `siteGmtOffsetMinutes`

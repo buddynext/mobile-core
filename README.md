@@ -67,6 +67,17 @@ apps adopt on their own schedule, so do not expect consumers to track `latest`.
 
 ## Changelog
 
+= 1.3.0 =
+
+Shared pieces both apps had built separately.
+
+* New      - SegmentedControl: pill or underline tab strip with 44pt tabs and selected state for screen readers.
+* New      - PromptSheet: one-line text prompt that keeps errors inside the sheet and the text for a retry.
+* New      - useDebouncedValue: search-as-you-type without a request per key.
+* New      - createSerialQueue: run sign-in, switch and sign-out one after another so they never interleave.
+* New      - uploadRefusal and uploadTimeoutMs: check a file against the site's upload rules before sending it; messages are localizable via setUiStrings.
+* Improve  - ActionSheet actions take an optional icon.
+
 = 1.2.3 =
 
 * Fix      - Avatar shows initials for Gravatar stand-in images (mystery person, blank) instead of the grey placeholder.

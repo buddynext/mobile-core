@@ -43,6 +43,10 @@ export interface UiStrings {
   /** Error copy for HTTP 404. */
   notFoundTitle: string;
   notFoundMessage: string;
+  /** uploadRefusal: file over the site's limit. Placeholders: {name}, {size}. */
+  uploadTooLarge: string;
+  /** uploadRefusal: type the site does not accept. Placeholder: {name}. */
+  uploadWrongType: string;
 }
 
 /** English defaults — the fallback when the host app never calls setUiStrings. */
@@ -63,6 +67,8 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   forbiddenMessage: 'This is private or you are not allowed to see it.',
   notFoundTitle: 'Not found',
   notFoundMessage: 'This may have been removed or never existed.',
+  uploadTooLarge: '{name} is too large (this community allows up to {size}).',
+  uploadWrongType: '{name}: this community does not accept this file type.',
 };
 
 let current: UiStrings = DEFAULT_UI_STRINGS;
