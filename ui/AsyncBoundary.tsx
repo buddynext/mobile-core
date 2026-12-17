@@ -11,6 +11,7 @@
  */
 
 import { selectAsyncState } from './asyncState';
+import { describeApiError } from './describeApiError';
 import { EmptyState, ErrorState, OfflineBar, OfflineState } from './states';
 import { type ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
@@ -33,7 +34,8 @@ export interface AsyncBoundaryProps<T> {
   empty: { title: string; message: string; action?: { label: string; onPress: () => void } };
   /**
    * Optional: turn an error into specific copy. Return `retry: false` for errors a retry
-   * cannot fix (forbidden, not found) so no Retry button is drawn. Unset → generic copy.
+   * cannot fix (forbidden, not found) so no Retry button is drawn. Defaults to
+   * describeApiError (401/403/404 copy without Retry, else the server message).
    */
   describeError?: (error: unknown) => { title?: string; message?: string; retry?: boolean } | undefined;
   children: (data: T) => ReactNode;
@@ -45,7 +47,7 @@ export function AsyncBoundary<T>({
   isOffline = false,
   skeleton,
   empty,
-  describeError,
+  describeError = describeApiError,
   children,
 }: AsyncBoundaryProps<T>) {
   const hasData = query.data !== undefined;
@@ -60,7 +62,7 @@ export function AsyncBoundary<T>({
     case 'loading':
       return <>{skeleton}</>;
     case 'error': {
-      const d = describeError?.(query.error);
+      const d = describeError(query.error);
       return <ErrorState title={d?.title} message={d?.message} onRetry={d?.retry === false ? undefined : query.refetch} />;
     }
     case 'offline':

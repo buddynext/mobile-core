@@ -61,9 +61,20 @@ apps adopt on their own schedule, so do not expect consumers to track `latest`.
   still has a working back button.
 - `ErrorState` and `AsyncBoundary.describeError` take specific copy. Omit the retry for
   errors a retry cannot fix (forbidden, not found).
+- Lists use `useRefreshControl(query)` for pull-to-refresh, never a hand-styled RefreshControl.
+- `ScreenHeader.right` holds 3 icons at most; further actions go in an ActionSheet.
 - A missing kit piece is added here and released as a version, never copied into one app.
 
 ## Changelog
+
+= 1.2.0 =
+
+* New      - ScreenHeader takes leading (e.g. an Avatar), subtitle and onTitlePress for conversation-style headers.
+* New      - useRefreshControl(query): accent-tinted pull-to-refresh that spins only for a refresh the member pulled.
+* New      - describeApiError(error): 401, 403 and 404 copy without Retry, else the server message with Retry. It is AsyncBoundary's default describeError.
+* Improve  - Chip truncates long labels with an ellipsis (maxWidth, default 220) and carries its label for screen readers.
+* Improve  - ScreenHeader lays out several trailing actions in a row.
+* Dev      - uiStrings adds signedOut, forbidden and notFound titles and messages.
 
 = 1.1.0 =
 

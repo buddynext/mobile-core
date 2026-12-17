@@ -34,6 +34,15 @@ export interface UiStrings {
   offlineMessage: string;
   /** OfflineBar text (shown above cached content). */
   offlineBar: string;
+  /** Error copy for HTTP 401 (session expired / signed out). */
+  signedOutTitle: string;
+  signedOutMessage: string;
+  /** Error copy for HTTP 403. */
+  forbiddenTitle: string;
+  forbiddenMessage: string;
+  /** Error copy for HTTP 404. */
+  notFoundTitle: string;
+  notFoundMessage: string;
 }
 
 /** English defaults — the fallback when the host app never calls setUiStrings. */
@@ -48,6 +57,12 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   offlineTitle: 'You are offline',
   offlineMessage: 'This will load as soon as you are back online.',
   offlineBar: 'Offline — showing saved content',
+  signedOutTitle: 'Please sign in again',
+  signedOutMessage: 'Your session has ended. Sign in to keep going.',
+  forbiddenTitle: 'You do not have access',
+  forbiddenMessage: 'This is private or you are not allowed to see it.',
+  notFoundTitle: 'Not found',
+  notFoundMessage: 'This may have been removed or never existed.',
 };
 
 let current: UiStrings = DEFAULT_UI_STRINGS;
