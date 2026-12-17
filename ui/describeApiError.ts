@@ -4,8 +4,15 @@
  * Pure (no react-native) so it is unit-tested and usable outside components. It is the
  * default `describeError` of AsyncBoundary. Reads the HTTP status from an axios-style
  * error (`error.response.status`) or a fetch-style one (`error.status`).
- * - 401, 403, 404: fixed copy and no Retry (retrying cannot fix them).
- * - anything else: the server's own `message` when it sent one, with Retry.
+ * - 401: fixed copy, no Retry.
+ * - 403, 404: fixed title; the server's reason when it gave one ("This space is
+ *   private."), else fixed copy; no Retry (retrying cannot fix them).
+ * - anything else: the server's message when it gave one, with Retry.
+ *
+ * The server's message is `response.data.message` (raw axios error) or `message` (an
+ * app client that normalizes errors to { status, message }). A raw axios error's own
+ * `message` ("Request failed with status code 500", "Network Error") is never shown, and
+ * neither is WordPress's rest_no_route text (an older plugin without the route).
  */
 
 import { getUiStrings, type UiStrings } from './uiStrings';
@@ -18,6 +25,7 @@ export interface ErrorCopy {
 
 type ErrorLike = {
   status?: unknown;
+  code?: unknown;
   message?: unknown;
   response?: { status?: unknown; data?: { message?: unknown } };
 };
@@ -28,17 +36,24 @@ export function errorStatus(error: unknown): number | undefined {
   return typeof s === 'number' ? s : undefined;
 }
 
+/** The server's own explanation, or undefined when there is none worth showing. */
+export function serverMessage(error: unknown): string | undefined {
+  const e = (error ?? {}) as ErrorLike;
+  if (e.code === 'rest_no_route') return undefined;
+  // Raw axios error: only the body's message is the server's; e.message is axios's own.
+  const m = e.response ? e.response.data?.message : typeof e.status === 'number' ? e.message : undefined;
+  return typeof m === 'string' && m.trim() ? m.trim() : undefined;
+}
+
 export function describeApiError(error: unknown, strings: UiStrings = getUiStrings()): ErrorCopy {
+  const message = serverMessage(error);
   switch (errorStatus(error)) {
     case 401:
       return { title: strings.signedOutTitle, message: strings.signedOutMessage, retry: false };
     case 403:
-      return { title: strings.forbiddenTitle, message: strings.forbiddenMessage, retry: false };
+      return { title: strings.forbiddenTitle, message: message ?? strings.forbiddenMessage, retry: false };
     case 404:
-      return { title: strings.notFoundTitle, message: strings.notFoundMessage, retry: false };
+      return { title: strings.notFoundTitle, message: message ?? strings.notFoundMessage, retry: false };
   }
-  const serverMessage = ((error ?? {}) as ErrorLike).response?.data?.message;
-  return typeof serverMessage === 'string' && serverMessage.trim()
-    ? { message: serverMessage, retry: true }
-    : { retry: true };
+  return message ? { message, retry: true } : { retry: true };
 }
