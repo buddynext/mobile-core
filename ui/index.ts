@@ -23,7 +23,7 @@ export {
 } from './states';
 export type { EmptyStateProps, ErrorStateProps } from './states';
 export { backOrHome } from './navigation';
-export { describeApiError, errorStatus } from './describeApiError';
+export { describeApiError, errorStatus, serverMessage } from './describeApiError';
 export type { ErrorCopy } from './describeApiError';
 export { useRefreshControl } from './useRefreshControl';
 export type { BackRouter } from './navigation';

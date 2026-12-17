@@ -67,6 +67,12 @@ apps adopt on their own schedule, so do not expect consumers to track `latest`.
 
 ## Changelog
 
+= 1.2.1 =
+
+* Fix      - describeApiError shows the server's message from clients that normalize errors to { status, message }.
+* Improve  - 403 and 404 keep the fixed title but show the server's reason when it gives one.
+* Fix      - axios's own error text and WordPress's no-route text are never shown to members.
+
 = 1.2.0 =
 
 * New      - ScreenHeader takes leading (e.g. an Avatar), subtitle and onTitlePress for conversation-style headers.
