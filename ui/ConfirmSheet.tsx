@@ -61,14 +61,19 @@ export function ConfirmSheetProvider({ children }: { children: ReactNode }) {
         animationType="fade"
         onRequestClose={() => close(false)}
       >
-        <Pressable style={styles.backdrop} onPress={() => close(false)}>
-          {/* Stop propagation: a tap on the card must not dismiss. */}
+        <View style={styles.backdrop}>
+          {/* The tap-to-dismiss layer is a SIBLING behind the card, not its parent, and is
+              hidden from screen readers (Cancel is the accessible way out). A Pressable is
+              one accessibility element, so wrapping the card in one merged the whole
+              dialog into a single element and VoiceOver could not reach the buttons. */}
           <Pressable
-            style={[styles.card, { backgroundColor: colors.surface }]}
-            onPress={(e) => e.stopPropagation()}
-            accessibilityViewIsModal
-          >
-            <Text style={[styles.title, { color: colors.ink }]}>{pending?.title}</Text>
+            style={StyleSheet.absoluteFill}
+            onPress={() => close(false)}
+            accessible={false}
+            importantForAccessibility="no"
+          />
+          <View style={[styles.card, { backgroundColor: colors.surface }]} accessibilityViewIsModal>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>{pending?.title}</Text>
             <Text style={[styles.message, { color: colors.ink3 }]}>{pending?.message}</Text>
             <View style={styles.actions}>
               <Button
@@ -82,8 +87,8 @@ export function ConfirmSheetProvider({ children }: { children: ReactNode }) {
                 onPress={() => close(true)}
               />
             </View>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </ConfirmContext.Provider>
   );

@@ -67,6 +67,11 @@ apps adopt on their own schedule, so do not expect consumers to track `latest`.
 
 ## Changelog
 
+= 1.2.2 =
+
+* Fix      - ConfirmSheet and ActionSheet buttons are reachable with VoiceOver and TalkBack; the dialog no longer reads as one merged element.
+* Improve  - ConfirmSheet and ActionSheet titles are announced as headings.
+
 = 1.2.1 =
 
 * Fix      - describeApiError shows the server's message from clients that normalize errors to { status, message }.
