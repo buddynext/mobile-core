@@ -95,6 +95,8 @@ export {
 export { resolveButtonTreatment } from './ui/buttonStyle';
 export type { ButtonTreatment, ButtonVariant } from './ui/buttonStyle';
 export { selectAsyncState } from './ui/asyncState';
+export { backOrHome } from './ui/navigation';
+export type { BackRouter } from './ui/navigation';
 export type { AsyncInputs, AsyncState } from './ui/asyncState';
 
 // ── Formatting (pure) ──────────────────────────────────────────────────────────────

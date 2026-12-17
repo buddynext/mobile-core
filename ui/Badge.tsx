@@ -33,6 +33,8 @@ export function Chip({ label, selected = false, onPress }: ChipProps) {
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      // The pill stays 34pt for dense filter rows; the slop makes the target 44pt.
+      hitSlop={CHIP_HIT_SLOP}
       style={[
         styles.chip,
         {
@@ -47,6 +49,8 @@ export function Chip({ label, selected = false, onPress }: ChipProps) {
     </Pressable>
   );
 }
+
+const CHIP_HIT_SLOP = { top: 5, bottom: 5, left: 0, right: 0 };
 
 const styles = StyleSheet.create({
   badge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },

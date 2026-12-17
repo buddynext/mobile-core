@@ -21,7 +21,9 @@ export {
   OfflineState,
   Skeleton,
 } from './states';
-export type { EmptyStateProps } from './states';
+export type { EmptyStateProps, ErrorStateProps } from './states';
+export { backOrHome } from './navigation';
+export type { BackRouter } from './navigation';
 export { ConfirmSheetProvider, useConfirm } from './ConfirmSheet';
 export type { ConfirmOptions } from './ConfirmSheet';
 export { ToastProvider, useToast } from './Toast';
