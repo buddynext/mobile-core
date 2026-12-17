@@ -16,26 +16,16 @@
 import { useColors } from '../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { isRenderable } from './avatarUri';
 
 export interface AvatarProps {
-  uri?: string;
+  uri?: string | null;
   name: string;
   size?: number;
   /** Show a presence dot (online now) at the bottom-right. Omit/false = no dot. */
   online?: boolean;
 }
 
-/** RN cannot render these; treat as no-image so the fallback shows. */
-function isRenderable(uri: string | undefined): uri is string {
-  if (!uri) {
-    return false;
-  }
-  // SVG data URIs and bare SVG markup are not renderable by <Image>.
-  if (/^data:image\/svg\+xml/i.test(uri) || uri.trimStart().startsWith('<svg')) {
-    return false;
-  }
-  return true;
-}
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);

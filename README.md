@@ -67,6 +67,11 @@ apps adopt on their own schedule, so do not expect consumers to track `latest`.
 
 ## Changelog
 
+= 1.2.3 =
+
+* Fix      - Avatar shows initials for Gravatar stand-in images (mystery person, blank) instead of the grey placeholder.
+* Improve  - Avatar accepts a null uri.
+
 = 1.2.2 =
 
 * Fix      - ConfirmSheet and ActionSheet buttons are reachable with VoiceOver and TalkBack; the dialog no longer reads as one merged element.
