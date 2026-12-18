@@ -60,15 +60,19 @@ export function ActionSheet({ visible, onClose, title, message, actions, cancelL
                 accessibilityRole="button"
                 disabled={action.disabled}
                 onPress={() => run(action)}
-                style={({ pressed }) => [
-                  styles.action,
-                  { borderTopColor: colors.line },
-                  i === 0 && !title && !message && styles.firstAction,
-                  action.icon ? styles.actionWithIcon : null,
-                  pressed && { backgroundColor: colors.surfaceSunken },
-                  action.disabled && { opacity: 0.4 },
-                ]}
               >
+                {/* Children function, not a style function: RN 0.88 drops layout from the latter. */}
+                {({ pressed }) => (
+                <View
+                  style={[
+                    styles.action,
+                    { borderTopColor: colors.line },
+                    i === 0 && !title && !message && styles.firstAction,
+                    action.icon ? styles.actionWithIcon : null,
+                    action.disabled && { opacity: 0.4 },
+                    pressed && { backgroundColor: colors.surfaceSunken },
+                  ]}
+                >
                 {action.icon}
                 <Text
                   style={[
@@ -78,19 +82,20 @@ export function ActionSheet({ visible, onClose, title, message, actions, cancelL
                 >
                   {action.label}
                 </Text>
+                </View>
+                )}
               </Pressable>
             ))}
           </View>
           <Pressable
             accessibilityRole="button"
             onPress={onClose}
-            style={({ pressed }) => [
-              styles.cancel,
-              { backgroundColor: colors.surfaceSunken },
-              pressed && { opacity: 0.7 },
-            ]}
           >
-            <Text style={[styles.cancelText, { color: colors.ink }]}>{cancelLabel ?? strings.cancel}</Text>
+            {({ pressed }) => (
+              <View style={[styles.cancel, { backgroundColor: colors.surfaceSunken }, pressed && { opacity: 0.7 }]}>
+                <Text style={[styles.cancelText, { color: colors.ink }]}>{cancelLabel ?? strings.cancel}</Text>
+              </View>
+            )}
           </Pressable>
         </View>
       </View>

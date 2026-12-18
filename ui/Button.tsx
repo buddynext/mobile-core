@@ -13,6 +13,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  View,
   type PressableProps,
 } from 'react-native';
 
@@ -50,26 +51,32 @@ export function Button({
       accessibilityState={{ disabled: !!inert, busy }}
       disabled={inert}
       hitSlop={small ? 6 : undefined}
-      style={({ pressed }) => [
-        styles.base,
-        small ? styles.small : styles.medium,
-        {
-          backgroundColor: treatment.backgroundColor,
-          borderColor: treatment.borderColor,
-          borderWidth: treatment.borderWidth,
-        },
-        block && styles.block,
-        inert && styles.inert,
-        pressed && styles.pressed,
-      ]}
+      // Static style + a children function: on RN 0.88 layout returned from a
+      // Pressable style function is not applied, so nothing goes through one.
+      style={[block && styles.block, inert && styles.inert]}
       {...pressable}
     >
-      {busy ? (
-        <ActivityIndicator color={treatment.color} size={small ? 'small' : undefined} />
-      ) : (
-        <Text style={[small ? styles.labelSmall : styles.label, { color: treatment.color }]} numberOfLines={1}>
-          {label}
-        </Text>
+      {({ pressed }) => (
+      <View
+        style={[
+          styles.base,
+          small ? styles.small : styles.medium,
+          {
+            backgroundColor: treatment.backgroundColor,
+            borderColor: treatment.borderColor,
+            borderWidth: treatment.borderWidth,
+          },
+          pressed && styles.pressed,
+        ]}
+      >
+        {busy ? (
+          <ActivityIndicator color={treatment.color} size={small ? 'small' : undefined} />
+        ) : (
+          <Text style={[small ? styles.labelSmall : styles.label, { color: treatment.color }]} numberOfLines={1}>
+            {label}
+          </Text>
+        )}
+      </View>
       )}
     </Pressable>
   );
