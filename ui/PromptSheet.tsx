@@ -6,7 +6,7 @@
  * INSIDE the sheet (a toast would draw under this Modal). The typed text is kept for a retry.
  */
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { useColors } from '../theme/ThemeProvider';
@@ -67,7 +67,8 @@ export function PromptSheet({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {/* padding on both platforms: SDK 58 Android draws edge to edge, so the window no longer resizes for the keyboard. */}
+        <KeyboardAvoidingView behavior="padding">
           <View
             accessibilityViewIsModal
             style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.line, paddingBottom: insets.bottom + 16 }]}

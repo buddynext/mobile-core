@@ -67,6 +67,10 @@ apps adopt on their own schedule, so do not expect consumers to track `latest`.
 
 ## Changelog
 
+= 1.4.1 =
+
+* Fix      - PromptSheet stays above the keyboard on Android (edge-to-edge builds no longer resize the window).
+
 = 1.4.0 =
 
 One grouped-list style and buttons that keep their shape.
