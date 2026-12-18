@@ -40,7 +40,7 @@ export function ListRow({
     <View style={styles.row}>
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.text}>
-        <Text style={[styles.title, { color: colors.ink }]} numberOfLines={1}>
+        <Text style={[styles.title, { color: colors.ink }]} numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (
