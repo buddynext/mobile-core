@@ -27,15 +27,19 @@ export function OptionCard({ title, description, selected, onPress, leading }: O
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        {
-          backgroundColor: selected ? colors.surfaceSunken : colors.surface,
-          borderColor: selected ? colors.accentInk : colors.line,
-        },
-        pressed && { opacity: 0.85 },
-      ]}
     >
+      {/* Children function, not a style function: RN 0.88 drops layout from the latter. */}
+      {({ pressed }) => (
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: selected ? colors.surfaceSunken : colors.surface,
+            borderColor: selected ? colors.accentInk : colors.line,
+          },
+          pressed && { opacity: 0.85 },
+        ]}
+      >
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.text}>
         <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
@@ -44,6 +48,8 @@ export function OptionCard({ title, description, selected, onPress, leading }: O
       <View style={[styles.check, { borderColor: selected ? colors.accentInk : colors.line }]}>
         {selected ? <Check size={14} color={colors.accentInk} strokeWidth={3} /> : null}
       </View>
+      </View>
+      )}
     </Pressable>
   );
 }
