@@ -67,6 +67,15 @@ apps adopt on their own schedule, so do not expect consumers to track `latest`.
 
 ## Changelog
 
+= 1.4.0 =
+
+One grouped-list style and buttons that keep their shape.
+
+* New      - ListSection and SectionTitle: uppercase section label over one rounded card of ListRow rows with inset hairlines; bare and footer options.
+* New      - useKeyboardVisible: lets composers drop the bottom inset while the keyboard is up.
+* Improve  - ListRow titles wrap to two lines instead of cutting off.
+* Fix      - Button, ActionSheet and OptionCard keep their size, padding and background on React Native 0.88.
+
 = 1.3.0 =
 
 Shared pieces both apps had built separately.
