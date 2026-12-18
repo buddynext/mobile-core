@@ -24,7 +24,10 @@ export interface ScreenHeaderProps {
    * 3 icons at most (that is what fits at 390pt) and put the rest in an ActionSheet.
    */
   right?: ReactNode;
-  /** Compact only: shown before the title, e.g. an Avatar in a conversation header. */
+  /**
+   * Shown before the title: an Avatar in a conversation header (compact), or the
+   * community's logo mark beside a large root title.
+   */
   leading?: ReactNode;
   /** Compact only: a second line under the title, e.g. "Active now" or "3 members". */
   subtitle?: string;
@@ -73,9 +76,18 @@ export function ScreenHeader({ title, onBack, large = false, right, leading, sub
         <View style={styles.rightSlot}>{right}</View>
       </View>
       {large ? (
-        <Text style={[styles.largeTitle, { color: colors.ink }]} numberOfLines={1}>
-          {title}
-        </Text>
+        <View style={styles.largeRow}>
+          {leading}
+          <Text
+            accessibilityRole="header"
+            style={[styles.largeTitle, { color: colors.ink }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
+            {title}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
@@ -90,6 +102,7 @@ const styles = StyleSheet.create({
   titleText: { flexShrink: 1, alignItems: 'center' },
   compactTitle: { fontSize: 17, fontWeight: '700', textAlign: 'center' },
   subtitle: { fontSize: 12, textAlign: 'center' },
-  largeTitle: { fontSize: 30, fontWeight: '800', paddingHorizontal: 16, paddingBottom: 8 },
+  largeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
+  largeTitle: { flexShrink: 1, fontSize: 30, fontWeight: '800' },
   rightSlot: { minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
 });
