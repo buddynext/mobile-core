@@ -67,6 +67,11 @@ apps adopt on their own schedule, so do not expect consumers to track `latest`.
 
 ## Changelog
 
+= 1.5.0 =
+
+* New      - ScreenHeader `leading` also works with `large`: a mark such as the community's logo sits beside the large title.
+* Improve  - A long large title shrinks to 70% before it is cut off.
+
 = 1.4.1 =
 
 * Fix      - PromptSheet stays above the keyboard on Android (edge-to-edge builds no longer resize the window).
