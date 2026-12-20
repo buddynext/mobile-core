@@ -1,17 +1,15 @@
 /**
- * Web build of credentialStore.ts. The browser has no keychain, so this is AsyncStorage
- * (localStorage on web) behind the same three calls: same-origin script can read it, which
- * is the platform's limit, not something the kit can raise.
+ * Web build of credentialStore.ts. The browser has no keychain, and localStorage would keep
+ * the long-lived app password on disk where any script injected into the page can read it.
+ * sessionStorage lasts for the tab only, so the member signs in again in a new session.
  */
 
 import type { CredentialStore } from './credentialStore';
-import type { KeyValueStorage } from '../storage/keyValueStorage';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const storage = (): KeyValueStorage => require('@react-native-async-storage/async-storage').default;
+const store = (): Storage => window.sessionStorage;
 
 export const credentialStore: CredentialStore = {
-  getItemAsync: (key) => storage().getItem(key),
-  setItemAsync: (key, value) => storage().setItem(key, value),
-  deleteItemAsync: (key) => storage().removeItem(key),
+  getItemAsync: async (key) => store().getItem(key),
+  setItemAsync: async (key, value) => store().setItem(key, value),
+  deleteItemAsync: async (key) => store().removeItem(key),
 };

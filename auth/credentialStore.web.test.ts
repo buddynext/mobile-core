@@ -1,21 +1,24 @@
-const data = new Map<string, string>();
-jest.mock(
-  '@react-native-async-storage/async-storage',
-  () => ({
-    default: {
-      getItem: async (k: string) => data.get(k) ?? null,
-      setItem: async (k: string, v: string) => void data.set(k, v),
-      removeItem: async (k: string) => void data.delete(k),
-    },
-  }),
-  { virtual: true },
-);
+function fakeStorage() {
+  const data = new Map<string, string>();
+  return {
+    data,
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k),
+  };
+}
+
+const session = fakeStorage();
+const local = fakeStorage();
+(globalThis as unknown as { window: unknown }).window = { sessionStorage: session, localStorage: local };
 
 import { credentialStore } from './credentialStore.web';
 
-test('the web credential store round-trips through AsyncStorage without expo-secure-store', async () => {
+test('the web credential store uses sessionStorage and never localStorage', async () => {
   await credentialStore.setItemAsync('k', 'v');
   expect(await credentialStore.getItemAsync('k')).toBe('v');
+  expect(session.data.get('k')).toBe('v');
+  expect(local.data.size).toBe(0);
   await credentialStore.deleteItemAsync('k');
   expect(await credentialStore.getItemAsync('k')).toBeNull();
 });

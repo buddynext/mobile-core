@@ -362,7 +362,7 @@ Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 Fix: the kit runs on web.
 
-* Fix      - `passwordSignIn` no longer throws on web: the app session reads and writes its credential and app id through `auth/credentialStore`, which is expo-secure-store on native and AsyncStorage on web (expo-secure-store has no web build).
+* Fix      - `passwordSignIn` no longer throws on web: the app session reads and writes its credential and app id through `auth/credentialStore`, which is expo-secure-store on native and sessionStorage on web (expo-secure-store has no web build; sessionStorage, not localStorage, so the long-lived app password is never left on disk for injected script to read, and the member signs in again in a new tab).
 * Fix      - `SiteSwitcher` draws the remove button beside the row, not inside it, so web no longer nests a button in a button.
 * Fix      - `ReactionPicker` drops the `direction` style key that react-native-web rejects; the option rows still flip under RTL.
 * Fix      - `LoginScreen` names the device "Web" on web instead of "Android".
