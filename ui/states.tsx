@@ -8,6 +8,7 @@
  */
 
 import { Button } from './Button';
+import { headingMaxScale } from './largeText';
 import { Shimmer, SkeletonBlock } from './skeletons';
 import { useUiStrings } from './uiStrings';
 import { isNetworkOffline } from '../net/networkState';
@@ -43,7 +44,7 @@ export function EmptyState({ title, message, icon, action }: EmptyStateProps) {
   return (
     <View style={styles.center}>
       {icon ? <View style={styles.icon}>{icon({ color: colors.ink3, size: 40 })}</View> : null}
-      <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
+      <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{title}</Text>
       {message ? <Text style={[styles.body, { color: colors.ink3 }]}>{message}</Text> : null}
       {action ? (
         <View style={styles.action}>
@@ -68,7 +69,7 @@ export function ErrorState({ onRetry, title, message }: ErrorStateProps) {
   const strings = useUiStrings();
   return (
     <View style={styles.center}>
-      <Text style={[styles.title, { color: colors.ink }]}>{title || strings.somethingWrong}</Text>
+      <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{title || strings.somethingWrong}</Text>
       <Text style={[styles.body, { color: colors.ink3 }]}>{message || strings.couldNotLoad}</Text>
       {onRetry ? (
         <View style={styles.action}>
@@ -85,7 +86,7 @@ export function OfflineState() {
   const strings = useUiStrings();
   return (
     <View style={styles.center}>
-      <Text style={[styles.title, { color: colors.ink }]}>{strings.offlineTitle}</Text>
+      <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{strings.offlineTitle}</Text>
       <Text style={[styles.body, { color: colors.ink3 }]}>{strings.offlineMessage}</Text>
       {/* No retry — reconnecting recovers it. */}
     </View>

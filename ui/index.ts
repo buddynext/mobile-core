@@ -10,7 +10,7 @@
  */
 
 export { Button } from './Button';
-export { isLargeText } from './largeText';
+export { headingMaxScale, isLargeText } from './largeText';
 export { DirectionalIcon } from './DirectionalIcon';
 export { rtlFlip } from './rtlFlip';
 export type { ButtonProps } from './Button';

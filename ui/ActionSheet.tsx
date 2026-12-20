@@ -6,6 +6,7 @@
  * owns its open state locally. Tapping an action closes the sheet, then runs it.
  */
 
+import { headingMaxScale } from './largeText';
 import { useUiStrings } from './uiStrings';
 import { useColors } from '../theme/ThemeProvider';
 import type { ReactNode } from 'react';
@@ -53,7 +54,7 @@ export function ActionSheet({ visible, onClose, title, message, header, actions,
           style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 8 }]}
           accessibilityViewIsModal
         >
-          {title ? <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>{title}</Text> : null}
+          {title ? <Text accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(15)} style={[styles.title, { color: colors.ink }]}>{title}</Text> : null}
           {message ? <Text style={[styles.message, { color: colors.ink3 }]}>{message}</Text> : null}
           {header}
           <View style={styles.actions}>

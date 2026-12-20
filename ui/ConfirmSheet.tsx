@@ -11,6 +11,7 @@
  */
 
 import { Button } from './Button';
+import { headingMaxScale } from './largeText';
 import { useUiStrings } from './uiStrings';
 import { useColors } from '../theme/ThemeProvider';
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
@@ -73,7 +74,7 @@ export function ConfirmSheetProvider({ children }: { children: ReactNode }) {
             importantForAccessibility="no"
           />
           <View style={[styles.card, { backgroundColor: colors.surface }]} accessibilityViewIsModal>
-            <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>{pending?.title}</Text>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(18)} style={[styles.title, { color: colors.ink }]}>{pending?.title}</Text>
             <Text style={[styles.message, { color: colors.ink3 }]}>{pending?.message}</Text>
             <View style={styles.actions}>
               <Button

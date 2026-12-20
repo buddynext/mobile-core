@@ -1,3 +1,7 @@
+// A non-UTC device zone for the whole suite: proves server-time parsing never leans on the device clock.
+// Set here (before workers spawn); assigning process.env.TZ inside a test file is unreliable on CI.
+process.env.TZ = 'America/Los_Angeles';
+
 /** @type {import('jest').Config} */
 module.exports = {
   // The shared preset every app uses (tooling/jest.preset.js); the kit dogfoods it.

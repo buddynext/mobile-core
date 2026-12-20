@@ -64,7 +64,7 @@ export function Avatar({ uri, name, size = 44, online = false }: AvatarProps) {
       style={[dimension, styles.fallback, { backgroundColor: tint.backgroundColor }]}
       accessible={false}
     >
-      <Text style={[styles.text, { color: tint.color, fontSize: size * 0.4 }]}>
+      <Text style={[styles.text, { color: tint.color, fontSize: size * 0.4 }]} maxFontSizeMultiplier={1}>
         {initials(name)}
       </Text>
     </View>
