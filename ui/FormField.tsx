@@ -73,6 +73,8 @@ export function FormField({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         placeholder={placeholder}
+        accessibilityLabel={label}
+        accessibilityHint={[hint, error].filter(Boolean).join('. ') || undefined}
         placeholderTextColor={colors.ink3}
         multiline={multiline}
         secureTextEntry={secure}

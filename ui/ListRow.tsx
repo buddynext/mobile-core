@@ -10,6 +10,7 @@
 import { useColors } from '../theme/ThemeProvider';
 import { ChevronRight } from 'lucide-react-native';
 import { DirectionalIcon } from './DirectionalIcon';
+import { isLargeText } from './largeText';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -41,11 +42,11 @@ export function ListRow({
     <View style={styles.row}>
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.text}>
-        <Text style={[styles.title, { color: colors.ink }]} numberOfLines={2}>
+        <Text style={[styles.title, { color: colors.ink }]} numberOfLines={isLargeText() ? undefined : 2}>
           {title}
         </Text>
         {subtitle ? (
-          <Text style={[styles.subtitle, { color: colors.ink3 }]} numberOfLines={1}>
+          <Text style={[styles.subtitle, { color: colors.ink3 }]} numberOfLines={isLargeText() ? undefined : 1}>
             {subtitle}
           </Text>
         ) : null}
