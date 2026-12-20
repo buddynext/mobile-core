@@ -11,8 +11,9 @@ import * as _auth_authConfig from '../auth/authConfig';
 import * as _auth_connect from '../auth/connect';
 import * as _auth_passwordLogin from '../auth/passwordLogin';
 import * as _auth_revoke from '../auth/revoke';
+import * as _ui_cachedImage from '../ui/CachedImage';
 import * as _ui_haptics from '../ui/haptics';
 import * as _ui_reactionPicker from '../ui/ReactionPicker';
 import * as _ui_skeletons from '../ui/skeletons';
 
-export const entries = [_root, _login, _offline, _push, _theme, _ui, _ui_haptics, _ui_reactionPicker, _ui_skeletons];
+export const entries = [_root, _login, _offline, _push, _theme, _ui, _ui_cachedImage, _ui_haptics, _ui_reactionPicker, _ui_skeletons];

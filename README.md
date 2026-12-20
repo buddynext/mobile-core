@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.8/buddynext-mobile-core-1.10.8.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.9/buddynext-mobile-core-1.10.9.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -369,6 +369,13 @@ under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen read
 Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 ## Changelog
+
+= 1.10.9 =
+
+New: `CachedImage` for remote images in lists and cards.
+
+* New      - `CachedImage` (`/ui`): `expo-image` with a memory and disk cache, `placeholder`, `recyclingKey`, `contentFit` (default `cover`), a required `aspectRatio` or `width` + `height` so nothing shifts, and `accessibilityLabel` or `decorative`. Without `expo-image` it falls back to react-native `Image` with the same props and a one-time dev warning.
+* Dev      - `expo-image` (`~58.0.0`) is an optional peer, like `expo-haptics`; add it to the app and make a new build to get the cache.
 
 = 1.10.8 =
 

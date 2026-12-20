@@ -32,6 +32,8 @@ export type { ConfirmOptions } from './ConfirmSheet';
 export { ToastProvider, useToast } from './Toast';
 export { ActionSheet } from './ActionSheet';
 export type { ActionSheetProps, SheetAction } from './ActionSheet';
+export { CachedImage } from './CachedImage';
+export type { CachedImageProps } from './CachedImage';
 export { SegmentedControl } from './SegmentedControl';
 export type { Segment, SegmentedControlProps } from './SegmentedControl';
 export { PromptSheet } from './PromptSheet';

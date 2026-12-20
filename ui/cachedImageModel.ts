@@ -1,0 +1,78 @@
+/** CachedImage's pure prop mapping (no react-native import, so node jest can test it). */
+
+export type ContentFit = 'cover' | 'contain' | 'fill' | 'none' | 'scale-down';
+
+/** A blurhash/thumbhash string, or an image source shown while the real one loads. */
+export type ImagePlaceholder = string | { uri: string } | number;
+
+/** The box is required so a list never shifts when the image lands: an aspect ratio, or both sides. */
+export type ImageBox = { aspectRatio: number; width?: number } | { width: number; height: number };
+
+export type CachedImageProps = ImageBox & {
+  uri?: string | null;
+  placeholder?: ImagePlaceholder;
+  /** Default 'cover'. */
+  contentFit?: ContentFit;
+  /** What a screen reader says. Without it (or with `decorative`) the image is hidden from it. */
+  accessibilityLabel?: string;
+  decorative?: boolean;
+  /** Pass the row id in a recycled list so a reused cell never flashes the previous image. */
+  recyclingKey?: string;
+  /** Fade-in ms (expo-image only). Default 150. */
+  transition?: number;
+  borderRadius?: number;
+};
+
+export function boxStyle(p: CachedImageProps): Record<string, number | string> {
+  const style: Record<string, number | string> = {};
+  if ('aspectRatio' in p) {
+    style.aspectRatio = p.aspectRatio;
+    style.width = p.width ?? '100%';
+  } else {
+    style.width = p.width;
+    style.height = p.height;
+  }
+  if (p.borderRadius !== undefined) {
+    style.borderRadius = p.borderRadius;
+  }
+  return style;
+}
+
+function a11y(p: CachedImageProps) {
+  const labelled = !p.decorative && !!p.accessibilityLabel;
+  return labelled
+    ? { accessible: true, accessibilityLabel: p.accessibilityLabel }
+    : { accessible: false };
+}
+
+/** Props for `expo-image`'s <Image>. */
+export function toExpoImageProps(p: CachedImageProps) {
+  return {
+    source: p.uri ? { uri: p.uri } : undefined,
+    style: boxStyle(p),
+    contentFit: p.contentFit ?? 'cover',
+    cachePolicy: 'memory-disk' as const,
+    transition: p.transition ?? 150,
+    ...(p.placeholder !== undefined ? { placeholder: p.placeholder } : {}),
+    ...(p.recyclingKey ? { recyclingKey: p.recyclingKey } : {}),
+    ...a11y(p),
+  };
+}
+
+const RESIZE: Record<ContentFit, 'cover' | 'contain' | 'stretch' | 'center'> = {
+  cover: 'cover',
+  contain: 'contain',
+  fill: 'stretch',
+  none: 'center',
+  'scale-down': 'contain',
+};
+
+/** Props for react-native's <Image> when expo-image is not installed (no disk cache, no placeholder, no fade). */
+export function toNativeImageProps(p: CachedImageProps) {
+  return {
+    source: p.uri ? { uri: p.uri, cache: 'force-cache' as const } : undefined,
+    style: boxStyle(p),
+    resizeMode: RESIZE[p.contentFit ?? 'cover'],
+    ...a11y(p),
+  };
+}
