@@ -1,6 +1,4 @@
-/** Zone-less server times are UTC, whatever the device timezone is. */
-process.env.TZ = 'America/Los_Angeles';
-
+/** Zone-less server times are UTC, whatever the device timezone is (jest.config.js sets TZ=America/Los_Angeles). */
 import { parseTimestamp } from './relativeTime';
 
 const UTC = Date.UTC(2026, 7, 31, 21, 0, 0);
