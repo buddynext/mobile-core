@@ -342,3 +342,33 @@ describe('1.9.0: MediaVerse albums', () => {
     expect(qc.getQueryData<Post[]>(['core', 'feed'])![0]).not.toHaveProperty('photo_count');
   });
 });
+
+describe('patchInData: data envelopes', () => {
+  const bump = (p: Post) => ({ ...p, like_count: 1 });
+
+  it('patches pages[].data and keeps untouched pages and meta', () => {
+    const untouched = { data: [post(1)], meta: { total: 2 } };
+    const data = { pages: [untouched, { data: [post(5)], meta: { total: 2 } }] };
+    const next = patchInData(data, FEED, bump) as typeof data;
+    expect(next.pages[0]).toBe(untouched);
+    expect(next.pages[1]!.data[0]!.like_count).toBe(1);
+    expect(next.pages[1]!.meta).toEqual({ total: 2 });
+  });
+
+  it('patches a top-level { data: [...] } and keeps sibling keys', () => {
+    const data = { data: [post(1), post(5)], total: 2 };
+    const next = patchInData(data, FEED, bump) as typeof data;
+    expect(next).not.toBe(data);
+    expect(next.data[1]!.like_count).toBe(1);
+    expect(next.data[0]).toBe(data.data[0]);
+    expect(next.total).toBe(2);
+  });
+
+  it('returns the same reference when nothing matches', () => {
+    const paged = { pages: [{ data: [post(1)], meta: {} }] };
+    const plain = { data: [post(1)], total: 1 };
+    expect(patchInData(paged, FEED, bump)).toBe(paged);
+    expect(patchInData(plain, FEED, bump)).toBe(plain);
+  });
+});
+

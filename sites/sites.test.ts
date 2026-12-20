@@ -74,4 +74,17 @@ describe('verifySite', () => {
     expect(await verifySite('https://site.com', profile, answer(0, null, true))).toEqual({ kind: 'unreachable' });
     expect(await verifySite('https://site.com', profile, answer(503, {}))).toEqual({ kind: 'unreachable' });
   });
+
+  it('bypasses HTTP caches: every config read carries a cache-busting param', async () => {
+    const seen: unknown[] = [];
+    const adapter: AxiosAdapter = async (config) => {
+      seen.push(config.params);
+      return { status: 200, data: { app_enabled: true }, statusText: '', headers: {}, config };
+    };
+    const client = axios.create({ adapter, validateStatus: () => true });
+    await verifySite('https://site.com', profile, { client, cache: createConditionalCache() });
+    await verifySite('https://site.com', profile, { client, cache: createConditionalCache() });
+    expect(seen).toHaveLength(2);
+    seen.forEach((p) => expect(p).toEqual({ _: expect.any(Number) }));
+  });
 });

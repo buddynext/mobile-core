@@ -25,6 +25,7 @@ import {
   type AppGateParams,
   type AppGateStatus,
 } from './appGate';
+import { noCacheParams } from '../api/conditional';
 import { normalizeSiteUrl } from '../api/siteKey';
 
 /** Free's public bootstrap route. */
@@ -76,7 +77,7 @@ export async function fetchAppConfig(
     });
 
   try {
-    const response = await http.get(url);
+    const response = await http.get(url, { params: noCacheParams() });
 
     if (response.status >= SERVER_ERROR_FLOOR) {
       // The server errored. Transient — a resume or retry may succeed, so do not brand
