@@ -71,3 +71,13 @@ export { openExternal, openOnWebsite } from '../web/openOnWebsite';
 // 1.7.0: error boundaries with Retry.
 export { ErrorBoundary, RouteErrorBoundary } from './ErrorBoundary';
 export type { ErrorBoundaryProps } from './ErrorBoundary';
+
+// 1.10.0: haptics, the reaction picker and skeleton variants.
+export { haptic } from './haptics';
+export type { HapticKind } from './haptics';
+export { ReactionPicker } from './ReactionPicker';
+export type { ReactionPickerProps } from './ReactionPicker';
+export { normalizeReactions, reactionRows } from './reactionPickerModel';
+export type { ReactionOption } from './reactionPickerModel';
+export { ChatBubbleSkeleton, GridTileSkeleton, MediaCardSkeleton, Shimmer, SkeletonBlock, StoryRingSkeleton } from './skeletons';
+export type { GridTileSkeletonProps, MediaCardSkeletonProps } from './skeletons';

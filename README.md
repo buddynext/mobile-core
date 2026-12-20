@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.9.2/buddynext-mobile-core-1.9.2.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.0/buddynext-mobile-core-1.10.0.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -324,7 +324,49 @@ warm taps, and hands a push that arrives in front to `onForeground` for an in-ap
 never navigates). `showForegroundPushInApp()` turns the system alert off in front.
 `invalidateForPush(queryClient, data, { keys, fallback })` refreshes exactly what a push names.
 
+## Haptics, reactions and skeletons (1.10.0)
+
+**Haptics.** `haptic('light' | 'success' | 'warning')` from `/ui`, over the optional peer
+`expo-haptics` (add it to the app and make a new build; without it the call does nothing). It
+is silent when the OS reports Reduce Motion and never throws, so fire it without awaiting.
+Light for small confirmations (a vote, a reaction), success for a finished action (send, join),
+warning for an error toast.
+
+**Reaction picker.** The set comes from the plugin config, never from the kit:
+
+```tsx
+<ReactionPicker
+  reactions={config.reaction_types.map((key) => ({ key, label: labels[key], emoji: glyphs[key] }))}
+  selected={item.my_reaction}
+  onPress={() => toggleLike(item)}
+  onPick={(key) => react(item, key)}
+  accessibilityLabel={t('like')}
+>
+  <HeartIcon />
+</ReactionPicker>
+```
+
+A tap runs `onPress`; a long press opens the row above the button (up to 6 per row, mirrored
+under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen readers get a
+"Choose a reaction" action on the trigger and a labelled, selectable button per reaction; an
+`icon` render prop replaces the emoji for sites that draw their own.
+
+**Skeletons.** `MediaCardSkeleton` (`aspectRatio`), `GridTileSkeleton` (`aspectRatio`,
+`columns`), `StoryRingSkeleton`, `ChatBubbleSkeleton` and the list-row `Skeleton`. Blocks use
+`surfaceSunken`, so light and dark are both right; the shimmer pulses and stands still under
+Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
+
 ## Changelog
+
+= 1.10.0 =
+
+Haptics, a long-press reaction picker and skeletons shaped like media, tiles, stories and chat.
+
+* New      - `haptic(kind)`: light, success and warning feedback over the optional `expo-haptics` peer; silent under Reduce Motion or without the peer.
+* New      - `ReactionPicker`: long-press reaction row fed by the site's reaction set, with a haptic on open and on pick, labelled options and a screen-reader action to open it.
+* New      - `MediaCardSkeleton`, `GridTileSkeleton`, `StoryRingSkeleton` and `ChatBubbleSkeleton`, plus `Shimmer` and `SkeletonBlock` for other shapes.
+* Improve  - The list-row `Skeleton` shimmers, and stands still under Reduce Motion.
+* Dev      - `normalizeReactions` and `reactionRows` for the picker's set; `uiStrings` adds `chooseReaction` and `close`.
 
 = 1.9.2 =
 
