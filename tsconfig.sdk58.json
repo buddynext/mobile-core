@@ -1,5 +1,5 @@
 {
-  "//": "Typechecks every public entry against the SDK 58 type packages (expo-notifications ~58 in devDependencies). Run by CI as `npm run typecheck:sdk58`; 1.9.0 failed here on the NotificationBehavior change.",
+  "//": "Typechecks every public entry the way an SDK 58 app's tsc sees it: devDependencies pin the apps' react-native, react, @types/react and typescript, and tsconfig.json resolves like expo/tsconfig.base. Run by CI as `npm run typecheck:sdk58`; 1.9.0 failed here on NotificationBehavior, 1.10.1 on a ReactionPicker ref.",
   "extends": "./tsconfig.json",
   "include": ["typecheck/entries.ts"]
 }

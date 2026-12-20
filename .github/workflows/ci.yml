@@ -16,10 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
-      # Tests only. `tsc --noEmit` over the ui/ layer needs react-native and its
-      # native peers installed here, duplicating what all seven consumer apps
-      # already run against this package on every build.
-      # Every public entry against the SDK 58 type packages; 1.9.0 shipped a push handler that failed here.
+      # lucide-react-native 0.460 still declares a React 18 peer; the apps install the same way.
+      - run: npm install --legacy-peer-deps
+      # Every public entry against the apps' exact react-native, react, @types/react and typescript
+      # (devDependencies). 1.9.0 shipped a push handler and 1.10.1 a ReactionPicker ref that failed here.
       - run: npm run typecheck:sdk58
       - run: npm test
