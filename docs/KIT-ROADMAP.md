@@ -1,6 +1,6 @@
 # mobile-core roadmap: what each kit release brings
 
-Owned by the BuddyNext app session. Product terminals never edit the kit. They list a need as a kit request in their TASKS.md, and it lands here. Version 1 of this roadmap is built from the locked Jetonomy and MediaVerse plans (2026-12-20). The Learnomy, Eventonomy, Listora, Career Board, Sell Services and BuddyNext requests are added as their plans lock.
+Owned by the BuddyNext app session. Product terminals never edit the kit. They list a need as a kit request in their TASKS.md, and it lands here. Built from the locked Jetonomy, MediaVerse, Learnomy and Career Board plans (2026-12-20). The Learnomy, Eventonomy, Listora, Career Board, Sell Services and BuddyNext requests are added as their plans lock.
 
 Every release is additive, follows `APP-STANDARD.md` and `APP-SKELETON.md`, has unit tests, and is tagged so apps pin it. An item an app needs before a release exists stays `blocked: kit <version>` in that app's plan.
 
@@ -12,6 +12,8 @@ Every release is additive, follows `APP-STANDARD.md` and `APP-SKELETON.md`, has 
   - the calm "app not available" screen. (JET-KR-06, MVA-KR-02)
 - **Entity types for the shared cache patch,** album included. (MVA-KR-13)
 - **Brand profile loader** for `app.config.ts` (APP-SKELETON section 3).
+- **Shared dev tooling:** tsconfig, ESLint, Jest and Maestro presets plus a `check` script, so every app runs the same gates. (KR-LRN-10, Career Board dev-tooling request)
+- **Site settings freshness:** `/app/config` is revalidated with ETag/304 on the existing route. There is no separate `config_version` key and no new plugin option. (Decision 2026-12-20; Learnomy PLAN-AUDIT finding 12)
 
 ## 1.7.0: sign-in and sites
 - The kit login screen, driven by `/app/config` `auth`: password, providers, "Continue on the website", and Sign in with Apple wording. (JET-KR-03, MVA-KR-01)
@@ -34,6 +36,8 @@ Every release is additive, follows `APP-STANDARD.md` and `APP-SKELETON.md`, has 
 - haptic map, swipe row and reaction picker (JET-KR-08, MVA-KR-08)
 - skeleton variants (MVA-KR-12)
 - translation runtime, per-brand string overrides and RTL helpers (MVA-KR-10)
+- rich-text renderer for server HTML (bold, italic, links, lists; safe links only), shared by events, jobs, courses and listings (Career Board request; Eventonomy has an app-local copy to replace)
+- authenticated file download and open, for resumes, certificates and attachments (Career Board request)
 
 ## Order and parallel work
 - 1.6.0 comes first. Product terminals meanwhile run Expo 58, W1 broken flows and W2 removals, none of which need the kit.
