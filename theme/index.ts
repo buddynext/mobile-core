@@ -6,6 +6,8 @@
  */
 
 export { buildTheme } from './semantic';
+export { elevation, radius, space, tokens, type } from './tokens';
+export type { Tokens } from './tokens';
 export type { Colors, Diagnostics, Neutrals, Scheme, StatusFamily, Theme } from './semantic';
 // Pure scheme resolution — safe for the node test barrel. The React ThemeProvider that
 // consumes it lives in ./ThemeProvider.tsx and is imported directly by the app, never

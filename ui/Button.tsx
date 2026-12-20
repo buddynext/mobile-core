@@ -8,6 +8,8 @@
 
 import { resolveButtonTreatment, type ButtonVariant } from './buttonStyle';
 import { useColors } from '../theme/ThemeProvider';
+import { radius, space, type } from '../theme/tokens';
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -15,6 +17,8 @@ import {
   Text,
   View,
   type PressableProps,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 
 export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
@@ -29,6 +33,13 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
    * effective touch target via hitSlop.
    */
   size?: 'md' | 'sm';
+  /**
+   * A leading icon (1.8.1). Called with the label colour and a size that matches the label,
+   * so an icon is never drawn in a colour that fails on the button.
+   */
+  icon?: (props: { color: string; size: number }) => ReactNode;
+  /** Outer layout (margins, flex, alignment). Colours and shape stay with the variant. */
+  style?: StyleProp<ViewStyle>;
 }
 
 export function Button({
@@ -37,6 +48,8 @@ export function Button({
   busy = false,
   block = false,
   size = 'md',
+  icon,
+  style,
   disabled,
   ...pressable
 }: ButtonProps) {
@@ -53,7 +66,7 @@ export function Button({
       hitSlop={small ? 6 : undefined}
       // Static style + a children function: on RN 0.88 layout returned from a
       // Pressable style function is not applied, so nothing goes through one.
-      style={[block && styles.block, inert && styles.inert]}
+      style={[block && styles.block, inert && styles.inert, style]}
       {...pressable}
     >
       {({ pressed }) => (
@@ -72,9 +85,12 @@ export function Button({
         {busy ? (
           <ActivityIndicator color={treatment.color} size={small ? 'small' : undefined} />
         ) : (
-          <Text style={[small ? styles.labelSmall : styles.label, { color: treatment.color }]} numberOfLines={1}>
-            {label}
-          </Text>
+          <>
+            {icon ? icon({ color: treatment.color, size: small ? 16 : 18 }) : null}
+            <Text style={[small ? styles.labelSmall : styles.label, { color: treatment.color }]} numberOfLines={1}>
+              {label}
+            </Text>
+          </>
         )}
       </View>
       )}
@@ -83,11 +99,11 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
+  base: { alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: space.sm },
   medium: {
     minHeight: 48, // HIG 44 / Android 48 -> take the stricter (UX.md §11).
     paddingHorizontal: 20,
-    borderRadius: 12,
+    borderRadius: radius.md,
   },
   small: {
     minHeight: 34,
@@ -97,6 +113,6 @@ const styles = StyleSheet.create({
   block: { alignSelf: 'stretch' },
   inert: { opacity: 0.5 },
   pressed: { opacity: 0.85 },
-  label: { fontSize: 16, fontWeight: '600' },
-  labelSmall: { fontSize: 14, fontWeight: '600' },
+  label: { fontSize: type.callout.fontSize, fontWeight: '600' },
+  labelSmall: { fontSize: type.subhead.fontSize, fontWeight: '600' },
 });

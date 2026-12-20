@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.8.0/buddynext-mobile-core-1.8.0.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.8.1/buddynext-mobile-core-1.8.1.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -257,7 +257,46 @@ modules, the TanStack persister):
   the session only when `isCurrentCredential(context)`, so a late 401 from another site
   never signs the member out of this one.
 
+## Network state and design tokens (1.8.1)
+
+**`useNetworkState()`** (from `/ui` or `/offline`) returns `{ known, online, wifi, cellularGeneration }`
+from `expo-network`, live. `cellularGeneration` is `'2g' | '3g' | '4g' | '5g'` while on cellular when
+the app also has `expo-cellular`, else `null`. Use it for Wi-Fi-only work such as image prefetch:
+
+```ts
+const { wifi } = useNetworkState();
+if (wifi) prefetchImages(urls);
+```
+
+Both modules are optional peers. Adding them to an app needs a new development or store build
+(`npx expo install expo-network expo-cellular`, then rebuild); Expo Go already has them. Without
+`expo-network` the state is `known: false, online: true`, so nothing is blocked. `OfflineBar`
+reads it: when `expo-network` says the device is online the bar draws nothing. Outside React,
+`getNetworkState()` and `subscribeNetworkState()` are on the barrel.
+
+**Integrations.** `integrationLive(integrations, key)` is true when the partner is present and
+not `live: false` (installed but not open to members yet). `moduleContext()` now hides an
+enabled module that is not live.
+
+**Tokens.** `space`, `radius`, `type` and `elevation` (from the barrel or `/theme`) carry the
+values the BuddyNext app already uses; kit components read them. `Button` takes an optional
+leading `icon` (`({ color, size }) => node`) and a layout `style`; `EmptyState` takes an
+optional `icon` and its `message` is optional.
+
 ## Changelog
+
+= 1.8.1 =
+
+Network state, integration live flag and design tokens.
+
+* New      - `useNetworkState()` with online, Wi-Fi and cellular generation from `expo-network`, for Wi-Fi-only work.
+* New      - Design tokens for spacing, radius, type scale and elevation, with the BuddyNext app's values.
+* New      - `Button` takes an optional leading icon and a layout style.
+* New      - `EmptyState` takes an optional icon, and its message is optional.
+* New      - `integrationLive()` tells whether a partner is installed and open to members.
+* Improve  - The offline bar hides itself when the device is online.
+* Improve  - A module that is enabled but not yet live stays hidden.
+* Dev      - Additive only. New optional peers: `expo-network` and `expo-cellular`; adding them needs a new build.
 
 = 1.8.0 =
 

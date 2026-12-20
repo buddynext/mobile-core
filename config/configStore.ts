@@ -30,6 +30,11 @@ export interface AppTime {
 /** One `/app/config` `integrations` entry: is the partner active, and at what version. */
 export interface IntegrationInfo {
   enabled: boolean;
+  /**
+   * False while the partner is installed but not open to members yet (BuddyNext 1.3.5+).
+   * Absent on older sites: read as true.
+   */
+  live?: boolean;
   /** Installed partner plugin version, or null when the plugin is absent. */
   version: string | null;
 }
@@ -157,12 +162,21 @@ export function siteGmtOffsetMinutes(): number {
  * When `integrations` is absent (old plugin / old contract), integration modules simply have
  * no flag and stay silently off — the correct graceful degradation.
  */
+/**
+ * Is the partner `key` installed and open to members? Present AND live (1.8.1). Use it for
+ * a partner's features (profile panels, settings), which do not depend on its nav switch.
+ */
+export function integrationLive(integrations: IntegrationsMap, key: string): boolean {
+  const info = integrations[key];
+  return info != null && info.live !== false;
+}
+
 export function moduleContext(): ModuleGateContext {
   const { features, integrations } = configStore.getState();
   const merged: Record<string, boolean> = { ...features };
   const partnerVersions: Record<string, string> = {};
   for (const [key, info] of Object.entries(integrations)) {
-    merged[key] = info.enabled;
+    merged[key] = info.enabled && info.live !== false;
     if (info.version != null && info.version !== '') {
       partnerVersions[key] = info.version;
     }

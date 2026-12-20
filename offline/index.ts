@@ -11,3 +11,4 @@ export { startSitePersistence } from '../cache/sitePersister';
 export type { SitePersistenceOptions } from '../cache/sitePersister';
 export { clearHttpCache, openSiteStorage, pickStorageBackend, startConnectivity } from './runtime';
 export { useConnectivity, useOutbox } from './hooks';
+export { useNetworkState } from '../net/useNetworkState';

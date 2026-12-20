@@ -38,6 +38,7 @@ export { PromptSheet } from './PromptSheet';
 export type { PromptSheetProps } from './PromptSheet';
 export { useDebouncedValue } from './useDebouncedValue';
 export { useKeyboardVisible } from './useKeyboardVisible';
+export { useNetworkState } from '../net/useNetworkState';
 export { ListSection, SectionTitle } from './ListSection';
 export type { ListSectionProps } from './ListSection';
 export { Avatar } from './Avatar';
