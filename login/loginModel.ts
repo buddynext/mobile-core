@@ -283,3 +283,12 @@ export async function rememberTermsAccepted(storage: KeyValueStorage, siteUrl: s
     // Not remembered: the member is asked again next time, which is safe.
   }
 }
+
+/**
+ * Scroll padding for the login screen: never less than the old 48, and always clear of the
+ * status bar and home indicator, so the title cannot slide under the clock when the keyboard
+ * shrinks the viewport (iPhone 16e).
+ */
+export function loginContentPadding(insets: { top: number; bottom: number }): { paddingTop: number; paddingBottom: number } {
+  return { paddingTop: Math.max(48, insets.top + 24), paddingBottom: Math.max(48, insets.bottom + 24) };
+}

@@ -24,6 +24,7 @@ import { getAuthHeader, sessionStore } from '../session/sessionStore';
 import { createSerialQueue } from '../session/serial';
 import type { KeyValueStorage } from '../storage/keyValueStorage';
 import { isTerminalStatus, nextRetryDelay } from './backoff';
+import { getUiStrings } from '../ui/uiStrings';
 
 export type OutboxStatus = 'pending' | 'sending' | 'failed';
 
@@ -177,7 +178,7 @@ export function messageOf(error: unknown): string {
     } catch {
       // cyclic or throwing toJSON: fall through to the generic text
     }
-    return 'Unknown error';
+    return getUiStrings().unknownError;
   }
   return String(error);
 }

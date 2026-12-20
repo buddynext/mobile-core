@@ -110,3 +110,14 @@ describe('remembered acceptance', () => {
     expect(await readTermsAccepted(broken, S, 'https://site.com/t1')).toBe(false);
   });
 });
+
+import { loginContentPadding } from './loginModel';
+
+describe('loginContentPadding', () => {
+  it('keeps the old 48 on small insets', () => {
+    expect(loginContentPadding({ top: 0, bottom: 0 })).toEqual({ paddingTop: 48, paddingBottom: 48 });
+  });
+  it('clears a tall status bar', () => {
+    expect(loginContentPadding({ top: 59, bottom: 34 })).toEqual({ paddingTop: 83, paddingBottom: 58 });
+  });
+});

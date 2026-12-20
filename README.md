@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.11.1/buddynext-mobile-core-1.11.1.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.11.2/buddynext-mobile-core-1.11.2.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -407,7 +407,22 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 - `useT()` is `t` for components; `flatCatalog(locale?)` flattens a bundled catalog (for a
   server string lookup); `deviceLanguage()` is the raw device language code.
 
+## Checking native peers
+
+Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile-core-check-peers && tsc --noEmit`). Run from the app root, it exits non-zero and lists every required peer of the kit that is missing from your `dependencies` or installed outside the kit's range; optional peers are only listed.
+
 ## Changelog
+
+= 1.11.2 =
+
+Fix: kit text follows the app's language.
+
+* Fix      - Relative times and other kit text follow the app's language.
+* Fix      - Relative times ("now", "5m", "3h", "2d") and the "Unknown error" fallback translate through `ui.<key>`; plural forms use i18next `_one` / `_other` keys.
+* Fix      - The date after a week uses the app's chosen language (never the device locale) in the site timezone; English output is unchanged.
+* Fix      - LoginScreen keeps the status-bar inset when the keyboard opens, so the title no longer slides under the clock.
+* Dev      - New uiStrings keys: `timeNow`, `timeMinutes`, `timeHours`, `timeDays`, `unknownError`.
+* Dev      - mobile-core-check-peers flags missing native peers before a build crashes.
 
 = 1.11.1 =
 

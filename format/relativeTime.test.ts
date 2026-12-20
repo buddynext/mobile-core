@@ -78,3 +78,52 @@ describe('robustness', () => {
     expect(parseTimestamp('garbage')).toBeNull();
   });
 });
+
+describe('translated through the kit i18n runtime', () => {
+  jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es', languageCode: 'es' }] }), { virtual: true });
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { createI18n } = require('../i18n') as typeof import('../i18n');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const ui = require('../ui/uiStrings') as typeof import('../ui/uiStrings');
+
+  afterEach(() => {
+    ui.setUiLocale(null);
+    ui.setUiPlural(null);
+    ui.setUiStrings({ timeNow: 'now', timeMinutes: '{count}m', timeHours: '{count}h', timeDays: '{count}d' });
+  });
+
+  const es = {
+    ui: {
+      timeNow: 'ahora',
+      timeMinutes: '{{count}} min',
+      timeHours: '{{count}} h',
+      timeDays_one: '{{count}} día',
+      timeDays_other: '{{count}} días',
+    },
+  };
+
+  it('an es overlay translates now, minutes, hours', () => {
+    createI18n({ resources: { en: {}, es } });
+    expect(relativeTime(ago(0), NOW)).toBe('ahora');
+    expect(relativeTime(ago(5 * MIN), NOW)).toBe('5 min');
+    expect(relativeTime(ago(3 * HOUR), NOW)).toBe('3 h');
+  });
+
+  it('uses plural forms where the catalog has them', () => {
+    createI18n({ resources: { en: {}, es } });
+    expect(relativeTime(ago(1 * DAY), NOW)).toBe('1 día');
+    expect(relativeTime(ago(4 * DAY), NOW)).toBe('4 días');
+  });
+
+  it('the date follows the app locale, in the site timezone', () => {
+    createI18n({ resources: { en: {}, es } });
+    expect(relativeTime(Date.UTC(2026, 6, 4, 9, 0, 0), NOW)).toBe('4 jul');
+    expect(relativeTime(Date.UTC(2025, 11, 25, 9, 0, 0), NOW)).toBe('25 dic 2025');
+    expect(relativeTime(Date.UTC(2026, 6, 8, 1, 6, 0), NOW, -300)).toBe('7 jul');
+  });
+
+  it('keeps English without a runtime and ignores a bad locale tag', () => {
+    expect(relativeTime(ago(5 * MIN), NOW)).toBe('5m');
+    expect(relativeTime(Date.UTC(2026, 6, 4, 9, 0, 0), NOW, 0, 'not_a_locale!!')).toBe('Jul 4');
+  });
+});

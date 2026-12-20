@@ -14,7 +14,7 @@
 import i18next, { type i18n as I18nInstance, type TFunction } from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';
 
-import { setUiStrings, getUiStrings, type UiStrings } from '../ui/uiStrings';
+import { setUiStrings, setUiLocale, setUiPlural, getUiStrings, type UiStrings } from '../ui/uiStrings';
 
 /** A nested catalog, e.g. `{ feed: { home: 'Home' } }`. */
 export type Catalog = Record<string, unknown>;
@@ -179,7 +179,14 @@ export function createI18n(options: CreateI18nOptions): I18nRuntime {
       strings[key] = instance.exists(catalogKey) ? instance.t(catalogKey) : KIT_DEFAULTS[key];
     }
     setUiStrings(strings);
+    setUiLocale(instance.language || fallback);
   };
+
+  // Count-aware lookup for the kit's plural strings (`ui.timeMinutes_one` / `_other`).
+  setUiPlural((key, count) => {
+    const catalogKey = uiStringKey(key);
+    return instance.exists(catalogKey, { count }) ? instance.t(catalogKey, { count }) : undefined;
+  });
 
   const resetOverlays = (): void => {
     for (const lng of Object.keys(instance.store.data)) {

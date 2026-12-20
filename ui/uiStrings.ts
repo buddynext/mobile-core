@@ -106,6 +106,13 @@ export interface UiStrings {
   chooseReaction: string;
   /** ReactionPicker (1.10.0): the backdrop that closes the picker without a pick. */
   close: string;
+  /** relativeTime (1.11.2): the short feed scale. Units take {count}; plural forms via i18next `_one`/`_other` keys. */
+  timeNow: string;
+  timeMinutes: string;
+  timeHours: string;
+  timeDays: string;
+  /** Fallback text when an error carries no message at all. */
+  unknownError: string;
 }
 
 /** English defaults — the fallback when the host app never calls setUiStrings. */
@@ -176,6 +183,11 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   loginWebsiteFailed: 'The website did not finish signing you in. Please try again.',
   chooseReaction: 'Choose a reaction',
   close: 'Close',
+  timeNow: 'now',
+  timeMinutes: '{count}m',
+  timeHours: '{count}h',
+  timeDays: '{count}d',
+  unknownError: 'Unknown error',
 };
 
 let current: UiStrings = DEFAULT_UI_STRINGS;
@@ -201,6 +213,29 @@ export function setUiStrings(partial: Partial<UiStrings>): void {
   }
   current = next;
   listeners.forEach((listener) => listener());
+}
+
+let uiLocale: string | null = null;
+let pluralizer: ((key: keyof UiStrings, count: number) => string | undefined) | null = null;
+
+/** The app's chosen language (set by createI18n); `null` until one is set. Never the device locale. */
+export function setUiLocale(locale: string | null): void {
+  uiLocale = locale;
+}
+
+export function getUiLocale(): string | null {
+  return uiLocale;
+}
+
+/** createI18n installs a count-aware lookup so plural forms resolve through i18next. */
+export function setUiPlural(fn: typeof pluralizer): void {
+  pluralizer = fn;
+}
+
+/** A UiStrings entry with {count} filled in, using the catalog's plural form when it has one. */
+export function uiCount(key: keyof UiStrings, count: number): string {
+  const text = pluralizer?.(key, count) ?? current[key];
+  return text.replace(/\{\{?count\}?\}/g, String(count));
 }
 
 /** Snapshot of the current strings — for non-React callers. */
