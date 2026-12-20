@@ -89,6 +89,7 @@ export interface UiStrings {
   loginWrong: string;
   loginTokenCannotMint: string;
   loginInsecureSite: string;
+  loginTermsRequired: string;
   loginTwoFactor: string;
   loginPasswordUnavailable: string;
   loginNetwork: string;
@@ -152,6 +153,7 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   loginExpired: 'Your sign-in has ended. Please sign in again.',
   loginMissing: 'Enter your email or username and your password.',
   loginWrong: 'That email, username or password is not right.',
+  loginTermsRequired: 'Accept the terms to sign in',
   loginInsecureSite: 'This site needs a secure (https) connection to sign in with a password here. Continue on the website instead.',
   loginTokenCannotMint:
     'That looks like an app password. Sign in with your account password, or continue on the website.',

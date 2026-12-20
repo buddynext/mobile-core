@@ -372,8 +372,9 @@ Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 = 1.10.10 =
 
-Dev: `AvailableOnWebsite` takes a `testID` for e2e.
+New: `LoginScreen` can hold sign-in until terms are accepted.
 
+* New      - `LoginScreen` `termsAccepted` holds sign-in until the site's terms are accepted.
 * Dev      - `AvailableOnWebsite` takes a `testID` (default `'available-on-website'`) for e2e; `WebsiteRow` passes its own `testID` to the plain-text fallback.
 
 = 1.10.9 =

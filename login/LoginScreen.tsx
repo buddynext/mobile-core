@@ -38,7 +38,7 @@ import { useColors } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
 import { FormField } from '../ui/FormField';
 import { useUiStrings, type UiStrings } from '../ui/uiStrings';
-import { accountLinks, passwordErrorKind, passwordErrorMessage, platformLabel, providerLabel, selectDoors, siteUrlFromInput } from './loginModel';
+import { accountLinks, passwordErrorKind, passwordErrorMessage, platformLabel, providerLabel, selectDoors, signInHeld, siteUrlFromInput } from './loginModel';
 import { SiteSwitcher } from './SiteSwitcher';
 
 /** The product, plus what the sign-in handshakes need. Usually spread from the brand profile. */
@@ -69,6 +69,8 @@ export interface LoginScreenProps {
   notice?: string | null;
   /** A pre-sign-in step the site requires (terms), rendered above the doors. */
   termsSlot?: ReactNode;
+  /** Exactly `false` disables every sign-in door with a hint under `termsSlot`; undefined = no gate. */
+  termsAccepted?: boolean;
   /** Credential label in wp-admin. Defaults to "<appName> on iOS|Android". */
   deviceName?: string;
   /** App-specific extras under the doors (1.8.0), given the verified site and its auth block. */
@@ -102,12 +104,14 @@ export function LoginScreen({
   onSiteChosen,
   notice,
   termsSlot,
+  termsAccepted,
   deviceName,
   footerSlot,
   onRemoveSite,
 }: LoginScreenProps) {
   const colors = useColors();
   const strings = useUiStrings();
+  const held = signInHeld(termsAccepted);
   const appName = product.appName ?? product.name;
   const session = useMemo(
     () => createAppSession({ scheme: product.scheme, appName, storagePrefix: product.storagePrefix }),
@@ -178,7 +182,7 @@ export function LoginScreen({
   };
 
   const signInWithPassword = async () => {
-    if (!ready || busy) return;
+    if (!ready || busy || held) return;
     if (!user.trim() || !password) {
       setError(strings.loginMissing);
       return;
@@ -206,7 +210,7 @@ export function LoginScreen({
   };
 
   const signInOnWebsite = async (provider?: string) => {
-    if (!ready || busy) return;
+    if (!ready || busy || held) return;
     setBusy(true);
     setError(null);
     const result =
@@ -293,6 +297,7 @@ export function LoginScreen({
               </Pressable>
             )}
             {termsSlot}
+            {held ? <Text style={[styles.body, { color: colors.ink3 }]}>{strings.loginTermsRequired}</Text> : null}
 
             {doors.password ? (
               <View style={styles.form}>
@@ -304,7 +309,7 @@ export function LoginScreen({
                   keyboard="email-address"
                 />
                 <FormField label={strings.loginPasswordLabel} value={password} onChangeText={setPassword} secure />
-                <Button label={strings.loginSubmit} block busy={busy} onPress={() => void signInWithPassword()} />
+                <Button label={strings.loginSubmit} block busy={busy} disabled={held} onPress={() => void signInWithPassword()} />
               </View>
             ) : null}
 
@@ -344,7 +349,7 @@ export function LoginScreen({
                   label={providerLabel(provider, strings)}
                   variant="secondary"
                   block
-                  disabled={busy}
+                  disabled={busy || held}
                   onPress={() => void signInOnWebsite(provider.id)}
                 />
               ))}
@@ -352,7 +357,7 @@ export function LoginScreen({
                 label={strings.loginWebsite}
                 variant={doors.password ? 'secondary' : 'primary'}
                 block
-                disabled={busy}
+                disabled={busy || held}
                 onPress={() => void signInOnWebsite()}
               />
             </View>

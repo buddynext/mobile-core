@@ -179,3 +179,8 @@ export function siteUrlFromInput(input: string): string | null {
 export function platformLabel(os: string): string {
   return os === 'ios' ? 'iOS' : os === 'web' ? 'Web' : 'Android';
 }
+
+/** True while the site's terms are pending: only an explicit `false` holds sign-in (undefined = no gate). */
+export function signInHeld(termsAccepted?: boolean): boolean {
+  return termsAccepted === false;
+}

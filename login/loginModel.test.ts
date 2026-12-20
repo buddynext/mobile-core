@@ -6,6 +6,7 @@ import {
   passwordErrorMessage,
   providerLabel,
   selectDoors,
+  signInHeld,
   siteUrlFromInput,
 } from './loginModel';
 
@@ -161,5 +162,13 @@ import { platformLabel } from './loginModel';
 describe('platformLabel', () => {
   test.each([['ios', 'iOS'], ['android', 'Android'], ['web', 'Web']])('%s -> %s', (os, label) => {
     expect(platformLabel(os)).toBe(label);
+  });
+});
+
+describe('signInHeld', () => {
+  it('holds only on an explicit false', () => {
+    expect(signInHeld(false)).toBe(true);
+    expect(signInHeld(true)).toBe(false);
+    expect(signInHeld(undefined)).toBe(false);
   });
 });
