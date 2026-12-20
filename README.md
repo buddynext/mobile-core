@@ -360,10 +360,11 @@ Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 = 1.10.5 =
 
-Fix: offline cache lasts 7 days again, and the gate sees an app switched off at once.
+Fix: offline cache lasts 7 days again, the gate sees an app switched off at once, and optimistic patches reach `data` lists.
 
 * Fix      - `startSitePersistence` takes `maxAge` (ms), default 7 days (TanStack drops the cache after 24 h by default); it raises the QueryClient default `gcTime` to `maxAge` when lower, so restored queries are not garbage-collected.
 * Fix      - `/app/config` reads (`verifySite`, the boot gate, `fetchAuthConfig`) bypass the HTTP cache, so a site whose app was just switched off no longer looks on at sign-in.
+* Fix      - `patchInData` (so `patchEntityEverywhere`) also patches `pages[].data` infinite lists and a plain top-level `{ data: [...] }` response, besides `items`; a cache with no match keeps its reference.
 
 = 1.10.4 =
 

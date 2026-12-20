@@ -39,7 +39,8 @@ import { isRef, scopeFor, type EntityRef } from './entities';
 
 /**
  * Apply `fn` to every record matching `ref` inside ONE cached value, whatever its shape:
- * a bare entity, an array, or an infinite query's `{ pages: [{ items }] }`.
+ * a bare entity, an array, or an infinite query's `{ pages: [{ items }] }` or `{ pages: [{ data, meta }] }`,
+ * or a plain `{ data: [...] }` / `{ items: [...] }` envelope.
  *
  * Returns a new reference only when something actually changed. That is not a
  * micro-optimisation — React Query re-renders on identity change, so returning a fresh
@@ -70,28 +71,42 @@ export function patchInData<T>(data: unknown, ref: EntityRef, fn: (entity: T) =>
     return changed ? next : data;
   }
 
-  const paged = data as { pages?: Array<{ items?: unknown[] }> };
+  const paged = data as { pages?: unknown[] };
   if (Array.isArray(paged.pages)) {
     let anyChanged = false;
     const pages = paged.pages.map((page) => {
-      if (!Array.isArray(page.items)) {
-        return page;
-      }
-      let changed = false;
-      const items = page.items.map((element) => {
-        if (!isRef(element, ref)) {
-          return element;
-        }
-        changed = true;
-        anyChanged = true;
-        return fn(element as T);
-      });
-      return changed ? { ...page, items } : page;
+      const next = patchRecordLists(page, ref, fn);
+      anyChanged ||= next !== page;
+      return next;
     });
     return anyChanged ? { ...paged, pages } : data;
   }
 
-  return data;
+  // A plain, non-paged envelope: `{ data: [...] }` or `{ items: [...] }`.
+  return patchRecordLists(data, ref, fn);
+}
+
+/** The array keys a list envelope (a page, or a plain response) may carry its rows under. */
+const LIST_KEYS = ['items', 'data'] as const;
+
+/** Patch the rows under `items` / `data` of one envelope; same reference when none matched. */
+function patchRecordLists<T>(envelope: unknown, ref: EntityRef, fn: (entity: T) => T): unknown {
+  if (!envelope || typeof envelope !== 'object') {
+    return envelope;
+  }
+  const record = envelope as Record<string, unknown>;
+  let patched: Record<string, unknown> | null = null;
+  for (const key of LIST_KEYS) {
+    const list = record[key];
+    if (!Array.isArray(list)) {
+      continue;
+    }
+    const next = patchInData<T>(list, ref, fn);
+    if (next !== list) {
+      patched = { ...(patched ?? record), [key]: next };
+    }
+  }
+  return patched ?? envelope;
 }
 
 /**
