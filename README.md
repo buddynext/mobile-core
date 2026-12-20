@@ -277,6 +277,7 @@ Local-first data: per-site storage, an offline outbox, drafts and conditional GE
 * Security - A 401 is bound to the request that got it, so a late 401 from another site never ends this session.
 * Fix      - The kit typechecks in an app without node types.
 * Dev      - Additive only. New optional peers: `react-native-mmkv` ^3 (development build), `@react-native-community/netinfo`, `@react-native-async-storage/async-storage`, `@tanstack/react-query-persist-client`, `@tanstack/query-async-storage-persister`, `expo-modules-core`.
+* Dev      - The kit now ships a small iOS Expo module (`MobileCoreHttpCache`), autolinked into the next development or store build; Expo Go runs without it.
 
 
 = 1.7.0 =
