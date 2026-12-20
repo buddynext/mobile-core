@@ -71,6 +71,17 @@ export interface ClientRegistryOptions {
   timeoutMs?: number;
 }
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /**
+     * Send this request only with exactly this Authorization header (1.8.0). When the live
+     * credential differs (sign-out, another member or site), the request is cancelled
+     * before it leaves. The outbox sets it through `SendContext.request`.
+     */
+    bindCredential?: string | null;
+  }
+}
+
 const DEFAULT_TIMEOUT_MS = 20_000;
 
 /** `${site}/wp-json/${namespace}` with exactly one slash at each seam. */
@@ -127,6 +138,10 @@ export function createClientRegistry({
       const credentialSite = getCredentialSiteUrl ? getCredentialSiteUrl() : site;
       const sameSite = credentialSite !== null && normalizeSiteUrl(credentialSite) === site && targetsSite(config, site);
       const header = sameSite ? getAuthHeader() : null;
+      // A request bound to a credential (1.8.0, the outbox) goes only with that credential.
+      if (config.bindCredential !== undefined && header !== config.bindCredential) {
+        throw new axios.CanceledError('The session changed; not sent.', config);
+      }
       if (header) {
         config.headers.set('Authorization', header);
         // Bind a later 401 to this credential's site (1.8.0), not whatever is active by then.

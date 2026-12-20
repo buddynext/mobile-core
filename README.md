@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.7.0/buddynext-mobile-core-1.7.0.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.8.0/buddynext-mobile-core-1.8.0.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -199,7 +199,80 @@ import { LoginScreen } from '@buddynext/mobile-core/login';
 - `ErrorBoundary` and `RouteErrorBoundary` (`/ui`) show the kit error state with Retry.
   In expo-router: `export { RouteErrorBoundary as ErrorBoundary } from '@buddynext/mobile-core/ui'`.
 
+## Local-first data (1.8.0)
+
+From the barrel (pure, node-tested) and `@buddynext/mobile-core/offline` (React, native
+modules, the TanStack persister):
+
+- **Storage per site.** `openSiteStorage(siteUrl)` (`/offline`) picks the backend at runtime:
+  MMKV (`react-native-mmkv` ^3) when its native module loads, else AsyncStorage with every key
+  prefixed by the site. **MMKV needs a development build**: Expo Go cannot load it and falls
+  back to AsyncStorage on its own, so one bundle runs in both. Members are kept apart by key
+  (`persistKey`, `outboxKey`, `draftKey` all hash the member). Credentials never go here.
+- **The kit persister.** `startSitePersistence({ queryClient, storage, siteUrl, memberId, buster })`
+  restores and keeps writing one member's cache, skips viewer-state, trims infinite lists to
+  page 1, keeps the blob under `capBytes` (default 2 MB, oldest queries dropped first through
+  `planEviction`), and resolves to `stop`. Apps add `@tanstack/react-query-persist-client` and
+  `@tanstack/query-async-storage-persister`.
+- **Prefetch.** `prefetchNextPage(infiniteQuery, { connection, wifiOnly })` and
+  `idlePrefetch(queryClient, queries, { connection, wifiOnly })` run only on a good connection.
+- **Connectivity.** `startConnectivity({ probe, setOnline })` (`/offline`) uses NetInfo when
+  installed, and in any case marks the app offline when a request gets no response
+  (`trackConnectivity(client, connectivity)`) and probes until the site answers. Pass
+  `setOnline: (on) => onlineManager.setOnline(on)` so queries pause offline.
+  `useConnectivity(connectivity)` re-renders on change.
+- **Outbox.** `createOutbox({ storage, siteUrl, memberId, handlers, isOnline })`: ordered
+  sends, `pending` / `sending` / `failed`, retry with backoff (`nextRetryDelay`), refused
+  statuses set aside (`isTerminalStatus`), 409 counts as sent, `retry(id)`, `discard(id)`.
+  Every send carries an `Idempotency-Key` header (`context.headers`), reused when an item is
+  resent after a restart, so a plugin that honours it never posts twice; one that does not
+  ignores it. Each item records its site and member and is sent only while that is the live
+  session, checked again right before each send; pass `context.request` as the axios config so a
+  kit client cancels the request if the credential changed before it left (`bindCredential`).
+  Sign-out and site switch stop every outbox (`stopAllOutboxes`). `useOutbox(outbox)`.
+- **Drafts.** `createDrafts(storage, siteUrl, memberId)`: `get`, `set`, `remove` per target,
+  surviving a restart.
+- **Conditional GET.** `withConditional(client)` sends `If-None-Match` / `If-Modified-Since`
+  and turns a 304 into a 200 with the kept body, in a memory-only LRU keyed by URL, params and
+  the live session, cleared on sign-out and switch. `sinceParam(lastSeen)` and
+  `mergeSince(old, delta, key)` for delta lists.
+- **Sign-out revokes the app password.** `registerSignOutCleanup('revoke-app-password',
+  revokeAppPassword)`: core's `/wp/v2/users/me/application-passwords/introspect` finds the one
+  in use and deletes only that one, best effort. `signOutSite` also removes every outbox and
+  draft key of the site.
+- **The OS HTTP cache.** `clearHttpCache()` (`/offline`) empties iOS's `URLCache.shared`
+  through the kit's own Expo module (autolinked in a development or store build; returns
+  false in Expo Go). Pass it to `signOutSite` and `switchSite` as `clearHttpCache`.
+- **Account links on the login screen.** Under the password form: "Forgot password?" whenever
+  the password door shows, and "Create account" only when the site's `auth.register` is true.
+  Each opens the site's own page in the in-app browser: `auth.lostpassword_url` /
+  `auth.register_url` when the site sends one on its own address, else core's
+  `wp-login.php?action=lostpassword|register` (`accountLinks`). Strings `loginForgotPassword`
+  and `loginCreateAccount`. `footerSlot={(siteUrl, auth) => ...}` adds app-specific extras.
+- **401s are bound to their request.** `onUnauthorized` now gets `{ header, siteUrl }`; end
+  the session only when `isCurrentCredential(context)`, so a late 401 from another site
+  never signs the member out of this one.
+
 ## Changelog
+
+= 1.8.0 =
+
+Local-first data: per-site storage, an offline outbox, drafts and conditional GET.
+
+* New      - Per-site storage on MMKV in a development build and AsyncStorage in Expo Go, picked at runtime.
+* New      - The kit persister with a disk cap and oldest-first eviction, and prefetch helpers that respect the connection.
+* New      - A connectivity signal from NetInfo or from request outcomes, wired to the query client.
+* New      - An offline outbox: ordered sends, pending and failed states, retry with backoff and an idempotency key header on every send.
+* New      - Drafts that survive a restart.
+* New      - Conditional GET with ETag and Last-Modified, and `since` helpers for delta lists.
+* New      - Sign-out revokes the app password in use on the site, best effort.
+* New      - The login screen shows Forgot password and, when the site allows registration, Create account, opening the site's own pages, plus a `footerSlot` for app extras.
+* Security - Sign-out and site switch empty the OS HTTP response cache, stop every outbox and forget kept 304 bodies.
+* Security - A queued write is sent only as the member and to the site that wrote it.
+* Security - A 401 is bound to the request that got it, so a late 401 from another site never ends this session.
+* Fix      - The kit typechecks in an app without node types.
+* Dev      - Additive only. New optional peers: `react-native-mmkv` ^3 (development build), `@react-native-community/netinfo`, `@react-native-async-storage/async-storage`, `@tanstack/react-query-persist-client`, `@tanstack/query-async-storage-persister`, `expo-modules-core`.
+
 
 = 1.7.0 =
 

@@ -18,7 +18,7 @@
  */
 
 import { normalizeSiteUrl, scopedKey } from '../api/siteKey';
-import { sessionStore } from '../session/sessionStore';
+import { getAuthHeader, sessionStore } from '../session/sessionStore';
 import { createSerialQueue } from '../session/serial';
 import type { KeyValueStorage } from '../storage/keyValueStorage';
 import { isTerminalStatus, nextRetryDelay } from './backoff';
@@ -53,6 +53,14 @@ export interface SendContext {
   /** Spread into the request's headers. */
   headers: Record<string, string>;
   attempt: number;
+  /** The member's Authorization header, captured when the send was cleared to go. */
+  authHeader: string | null;
+  /**
+   * Pass as the axios request config (`client.post(url, body, context.request)`): the
+   * idempotency header plus `bindCredential`, so a kit client refuses to send the request
+   * if the session changed to another member or site before it left.
+   */
+  request: { headers: Record<string, string>; bindCredential: string | null };
 }
 
 export type OutboxHandler<P = any> = (payload: P, context: SendContext) => Promise<unknown>;
@@ -235,11 +243,7 @@ export function createOutbox({
         return;
       }
       // Never replay as someone else or to another site: stop, send nothing.
-      if (
-        normalizeSiteUrl(head.siteUrl) !== normalizeSiteUrl(siteUrl) ||
-        head.memberId !== memberId ||
-        !isCurrent(siteUrl, memberId)
-      ) {
+      if (!stillLive(head)) {
         return;
       }
       if (head.nextAttemptAt > now()) {
@@ -248,11 +252,20 @@ export function createOutbox({
       }
       const attempt = head.attempts + 1;
       await patch(head.id, { status: 'sending', attempts: attempt });
+      // The await above can span a sign-out or a switch: check again right before sending.
+      if (!stillLive(head)) {
+        await patch(head.id, { status: 'pending', attempts: head.attempts });
+        return;
+      }
+      const authHeader = getAuthHeader();
+      const headers = { [IDEMPOTENCY_HEADER]: head.idempotencyKey };
       try {
         const result = await handler(head.payload, {
           idempotencyKey: head.idempotencyKey,
-          headers: { [IDEMPOTENCY_HEADER]: head.idempotencyKey },
+          headers,
           attempt,
+          authHeader,
+          request: { headers, bindCredential: authHeader },
         });
         await sent(head, result);
       } catch (error) {
@@ -264,6 +277,11 @@ export function createOutbox({
         }
         if (!items.some((item) => item.id === head.id)) {
           continue; // discarded or cleared while sending
+        }
+        if ((error as { code?: unknown })?.code === 'ERR_CANCELED' || !stillLive(head)) {
+          // Refused before it left (the session changed): not sent, not a failure.
+          await patch(head.id, { status: 'pending', attempts: head.attempts });
+          return;
         }
         const failure = { status, message: messageOf(error) };
         if (isTerminalStatus(status) || attempt >= maxAttempts) {
@@ -277,6 +295,12 @@ export function createOutbox({
       }
     }
   };
+
+  const stillLive = (item: OutboxItem) =>
+    !stopped &&
+    normalizeSiteUrl(item.siteUrl) === normalizeSiteUrl(siteUrl) &&
+    item.memberId === memberId &&
+    isCurrent(siteUrl, memberId);
 
   const sent = async (item: OutboxItem, result: unknown) => {
     await update(items.filter((other) => other.id !== item.id));

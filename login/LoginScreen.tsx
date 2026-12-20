@@ -24,9 +24,11 @@ import {
   Text,
   View,
 } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { useStore } from 'zustand';
 
 import type { AppCredential } from '../auth/appPassword';
+import type { AuthConfig } from '../auth/authConfig';
 import { createAppSession } from '../auth/appSession';
 import type { ProductProfile } from '../config/productConfig';
 import { createSiteStore, type SiteStore } from '../sites/siteStore';
@@ -36,7 +38,7 @@ import { useColors } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
 import { FormField } from '../ui/FormField';
 import { useUiStrings, type UiStrings } from '../ui/uiStrings';
-import { passwordErrorKind, passwordErrorMessage, providerLabel, selectDoors, siteUrlFromInput } from './loginModel';
+import { accountLinks, passwordErrorKind, passwordErrorMessage, providerLabel, selectDoors, siteUrlFromInput } from './loginModel';
 import { SiteSwitcher } from './SiteSwitcher';
 
 /** The product, plus what the sign-in handshakes need. Usually spread from the brand profile. */
@@ -69,6 +71,8 @@ export interface LoginScreenProps {
   termsSlot?: ReactNode;
   /** Credential label in wp-admin. Defaults to "<appName> on iOS|Android". */
   deviceName?: string;
+  /** App-specific extras under the doors (1.8.0), given the verified site and its auth block. */
+  footerSlot?: (siteUrl: string, auth: AuthConfig) => ReactNode;
 }
 
 type Ready = Extract<SiteVerdict, { kind: 'ok' }>;
@@ -94,6 +98,7 @@ export function LoginScreen({
   notice,
   termsSlot,
   deviceName,
+  footerSlot,
 }: LoginScreenProps) {
   const colors = useColors();
   const strings = useUiStrings();
@@ -218,6 +223,9 @@ export function LoginScreen({
   };
 
   const doors = ready ? selectDoors(ready.auth, Platform.OS, ready.siteUrl, __DEV__) : null;
+  const links = ready && doors ? accountLinks(ready.siteUrl, ready.auth, doors) : { register: null, lostPassword: null };
+  // The site's own account pages open in the in-app browser; the app never asks for a URL.
+  const openPage = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => undefined);
 
   return (
     <KeyboardAvoidingView style={[styles.fill, { backgroundColor: colors.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -294,6 +302,21 @@ export function LoginScreen({
               </View>
             ) : null}
 
+            {links.register || links.lostPassword ? (
+              <View style={styles.links}>
+                {links.lostPassword ? (
+                  <Pressable onPress={() => void openPage(links.lostPassword!)} accessibilityRole="link" hitSlop={8}>
+                    <Text style={[styles.link, { color: colors.accentInk }]}>{strings.loginForgotPassword}</Text>
+                  </Pressable>
+                ) : null}
+                {links.register ? (
+                  <Pressable onPress={() => void openPage(links.register!)} accessibilityRole="link" hitSlop={8}>
+                    <Text style={[styles.link, { color: colors.accentInk }]}>{strings.loginCreateAccount}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+
             {doors.passwordInsecure ? (
               <Text style={[styles.body, { color: colors.ink3 }]} accessibilityLiveRegion="polite">
                 {strings.loginInsecureSite}
@@ -327,6 +350,7 @@ export function LoginScreen({
                 onPress={() => void signInOnWebsite()}
               />
             </View>
+            {footerSlot ? footerSlot(ready.siteUrl, ready.auth) : null}
           </View>
         ) : null}
       </ScrollView>
@@ -347,6 +371,7 @@ const styles = StyleSheet.create({
   spinner: { marginVertical: 24 },
   change: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
   link: { fontSize: 14, fontWeight: '600' },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, minHeight: 44, alignItems: 'center' },
   form: { gap: 12 },
   or: { textAlign: 'center', fontSize: 13, marginVertical: 4 },
   error: { fontSize: 14, lineHeight: 20, textAlign: 'center' },

@@ -267,6 +267,7 @@ export {
   passwordErrorMessage,
   providerLabel,
   isSecureForPassword,
+  accountLinks,
   selectDoors,
   siteUrlFromInput,
 } from './login/loginModel';

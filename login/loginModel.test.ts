@@ -112,3 +112,46 @@ describe('the password door needs https (1.7.0)', () => {
     expect(selectDoors(on, 'ios', 'http://buddynext.local', true).password).toBe(true);
   });
 });
+
+describe('accountLinks (1.8.0)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { accountLinks } = require('./loginModel') as typeof import('./loginModel');
+  const SITE = 'https://site.example/community';
+  const shown = { password: true };
+
+  it('shows Create account only when registration is open, and Forgot password with the password door', () => {
+    expect(accountLinks(SITE, { register: true }, shown)).toEqual({
+      register: 'https://site.example/community/wp-login.php?action=register',
+      lostPassword: 'https://site.example/community/wp-login.php?action=lostpassword',
+    });
+    expect(accountLinks(SITE, { register: false }, shown)).toEqual({
+      register: null,
+      lostPassword: 'https://site.example/community/wp-login.php?action=lostpassword',
+    });
+    expect(accountLinks(SITE, { register: false }, { password: false })).toEqual({ register: null, lostPassword: null });
+    expect(accountLinks(SITE, { register: true }, { password: false }).register).not.toBeNull();
+  });
+
+  it('uses the site’s own URLs when sent, never another site’s', () => {
+    const links = accountLinks(
+      SITE,
+      { register: true, registerUrl: 'https://site.example/community/join/', lostPasswordUrl: 'https://evil.example/reset' },
+      shown
+    );
+    expect(links.register).toBe('https://site.example/community/join/');
+    expect(links.lostPassword).toBe('https://site.example/community/wp-login.php?action=lostpassword');
+    expect(accountLinks(SITE, { register: true, registerUrl: 'javascript:alert(1)' }, shown).register).toBe(
+      'https://site.example/community/wp-login.php?action=register'
+    );
+    expect(accountLinks(SITE, { register: true, registerUrl: 'https://site.example/other/' }, shown).register).toBe(
+      'https://site.example/community/wp-login.php?action=register'
+    );
+  });
+
+  it('reads the URLs from the auth block', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { sanitizeAuthBlock } = require('../auth/authConfig') as typeof import('../auth/authConfig');
+    const auth = sanitizeAuthBlock({ auth: { register: true, register_url: 'https://s/x', lostpassword_url: 7 } });
+    expect([auth.register, auth.registerUrl, auth.lostPasswordUrl]).toEqual([true, 'https://s/x', undefined]);
+  });
+});

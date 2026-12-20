@@ -260,3 +260,57 @@ describe('1.8.0: an outbox only ever sends as its own member, to its own site', 
     expect(Object.keys(storage.snapshot())).toEqual([draftKey(OTHER, 'alice', 'compose')]);
   });
 });
+
+describe('1.8.0: a session change during the send step never sends', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { sessionStore } = require('../session/sessionStore') as typeof import('../session/sessionStore');
+  afterEach(() => sessionStore.getState().reset());
+
+  it('a switch while the item is being marked sending: put back, not sent', async () => {
+    const memory = createMemoryStorage();
+    let onWrite: (() => void) | null = null;
+    // Storage whose write runs a hook first: that is where the switch lands.
+    const storage = {
+      ...memory,
+      setItem: async (key: string, value: string) => {
+        const hook = onWrite;
+        onWrite = null;
+        hook?.();
+        await memory.setItem(key, value);
+      },
+    };
+    const server = fakeServer();
+    let online = false;
+    sessionStore.getState().setSession(SITE, { userLogin: 'alice', password: 'pw' });
+    const outbox = createOutbox({ storage, siteUrl: SITE, memberId: 'alice', handlers: { post: server.handler }, isOnline: () => online });
+    await outbox.enqueue({ kind: 'post', payload: 'from alice' });
+
+    onWrite = () => sessionStore.getState().setSession('https://two.example', { userLogin: 'alice', password: 'pw' });
+    online = true;
+    await outbox.flush();
+
+    expect(server.posted).toEqual([]);
+    expect(outbox.getState().items[0]).toMatchObject({ status: 'pending', attempts: 0 });
+  });
+
+  it('a kit client cancels a bound request when the credential changed before it left', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { createClientRegistry } = require('../api/clients') as typeof import('../api/clients');
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { getAuthHeader } = require('../session/sessionStore') as typeof import('../session/sessionStore');
+    sessionStore.getState().setSession(SITE, { userLogin: 'alice', password: 'pw' });
+    const bound = getAuthHeader();
+    const client = createClientRegistry({ getSiteUrl: () => SITE, getAuthHeader }).getClient('bn/v1');
+    const sentHeaders: unknown[] = [];
+    client.defaults.adapter = async (config) => {
+      sentHeaders.push(config.headers?.Authorization);
+      return { data: {}, status: 201, statusText: '', headers: {}, config };
+    };
+    sessionStore.getState().setSession(SITE, { userLogin: 'bob', password: 'pb' });
+    await expect(client.post('/posts', {}, { headers: {}, bindCredential: bound })).rejects.toMatchObject({ code: 'ERR_CANCELED' });
+    expect(sentHeaders).toEqual([]);
+
+    await client.post('/posts', {}, { bindCredential: getAuthHeader() });
+    expect(sentHeaders).toHaveLength(1);
+  });
+});
