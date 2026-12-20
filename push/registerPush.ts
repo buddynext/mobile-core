@@ -192,7 +192,9 @@ export async function registerPush(input: PushRegistrationInput, { siteUrl, push
   if (res.status < 200 || res.status >= 300) {
     throw new Error(`push register answered ${res.status}`);
   }
-  const raw = (res.data as { id?: unknown } | null)?.id;
+  // Flat `{ id }`, or the `{ data: { id } }` envelope (Learnomy).
+  const answer = res.data as { id?: unknown; data?: { id?: unknown } | null } | null;
+  const raw = answer?.id ?? answer?.data?.id;
   const id = typeof raw === 'number' || (typeof raw === 'string' && raw) ? String(raw) : '';
   const key = siteKey(siteUrl);
   const member = sessionStore.getState().credential?.userLogin ?? '';

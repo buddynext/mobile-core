@@ -66,6 +66,17 @@ describe('registerPush and its sign-out cleanup', () => {
     expect(calls[0]!.headers!.Authorization).toMatch(/^Basic /);
   });
 
+  it('reads the id from a flat body, a data envelope, or treats anything else as none', async () => {
+    sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
+    const answer = (data: unknown) =>
+      axios.create({ baseURL: `${SITE}/wp-json`, validateStatus: () => true, adapter: async (config) => ({ status: 201, statusText: '', headers: {}, config, data }) });
+    expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ id: 7 }) })).toBe('7');
+    expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ data: { id: 12 } }) })).toBe('12');
+    expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ data: { id: 'abc' } }) })).toBe('abc');
+    expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ registered: true }) })).toBeNull();
+    expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ data: { id: { x: 1 } } }) })).toBeNull();
+  });
+
   it('never registers on a site the credential does not belong to', async () => {
     const { http, calls } = fakeSite();
     sessionStore.getState().setSession('https://other.example', { userLogin: 'ann', password: 'pw' });
