@@ -32,7 +32,7 @@ export { useRefreshControl } from './useRefreshControl';
 export type { BackRouter } from './navigation';
 export { ConfirmSheetProvider, useConfirm } from './ConfirmSheet';
 export type { ConfirmOptions } from './ConfirmSheet';
-export { ToastProvider, useToast } from './Toast';
+export { ToastProvider, showToast, useToast } from './Toast';
 export { ActionSheet } from './ActionSheet';
 export type { ActionSheetProps, SheetAction } from './ActionSheet';
 export { CachedImage } from './CachedImage';
@@ -87,3 +87,7 @@ export { normalizeReactions, reactionRows } from './reactionPickerModel';
 export type { ReactionOption } from './reactionPickerModel';
 export { ChatBubbleSkeleton, GridTileSkeleton, MediaCardSkeleton, Shimmer, SkeletonBlock, StoryRingSkeleton } from './skeletons';
 export type { GridTileSkeletonProps, MediaCardSkeletonProps } from './skeletons';
+
+// 1.12.0: share a link; kit-level default for AsyncBoundary's offline bar.
+export { shareLink } from './shareLink';
+export { setStaleBarDefault } from './asyncState';

@@ -77,3 +77,19 @@ export function selectAsyncState({ status, hasData, isEmpty, isOffline }: AsyncI
 export function errorView(error: unknown, onNotFound: 'empty' | 'error'): 'empty' | 'error' {
   return onNotFound === 'empty' && isNotFound(error) ? 'empty' : 'error';
 }
+
+let staleBarDefault = true;
+
+/**
+ * Kit-level default for AsyncBoundary's own offline bar in the stale state. An app that draws
+ * one OfflineBar at its root calls `setStaleBarDefault(false)` once at boot; the per-boundary
+ * `staleBar` prop still wins. Default true: apps that never call this are unchanged.
+ */
+export function setStaleBarDefault(show: boolean): void {
+  staleBarDefault = show;
+}
+
+/** Does this boundary draw its own offline bar? The prop beats the kit default. */
+export function resolveStaleBar(prop: boolean | undefined): boolean {
+  return prop ?? staleBarDefault;
+}

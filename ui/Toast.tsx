@@ -17,6 +17,14 @@ type ToastFn = (message: string) => void;
 
 const ToastContext = createContext<ToastFn | null>(null);
 
+// The mounted host's toast, so non-React code (shareLink) can acknowledge. Null until a provider mounts.
+let hostToast: ToastFn | null = null;
+
+/** Show a toast from outside React. Does nothing when no ToastProvider is mounted. */
+export function showToast(message: string): void {
+  hostToast?.(message);
+}
+
 /** Mount once near the root. Provides `useToast()` to everything below. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const colors = useColors();
@@ -29,6 +37,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const toast = useCallback<ToastFn>((next) => {
     setMessage(next);
   }, []);
+
+  useEffect(() => {
+    hostToast = toast;
+    return () => {
+      if (hostToast === toast) hostToast = null;
+    };
+  }, [toast]);
 
   // Lift the toast above the keyboard (iOS fires the Will* events before the animation starts).
   useEffect(() => {

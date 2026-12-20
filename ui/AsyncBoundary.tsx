@@ -10,7 +10,7 @@
  * matching view and passes cached data through in the stale case.
  */
 
-import { errorView, selectAsyncState } from './asyncState';
+import { errorView, resolveStaleBar, selectAsyncState } from './asyncState';
 import { describeApiError } from './describeApiError';
 import { EmptyState, type EmptyStateProps, ErrorState, OfflineBar, OfflineState } from './states';
 import { type ReactNode } from 'react';
@@ -28,6 +28,12 @@ export interface AsyncBoundaryProps<T> {
   isEmpty?: (data: T) => boolean;
   /** Current connectivity. */
   isOffline?: boolean;
+  /**
+   * Draw this boundary's own offline bar above cached content while offline. Defaults to the
+   * kit setting (setStaleBarDefault, true unless the app changed it). Pass false when the app
+   * already draws an OfflineBar at its root.
+   */
+  staleBar?: boolean;
   /** REQUIRED — a skeleton shaped like the real layout. No blank screens. */
   skeleton: ReactNode;
   /** REQUIRED — an empty state that tells the member what to do next. */
@@ -51,6 +57,7 @@ export function AsyncBoundary<T>({
   query,
   isEmpty,
   isOffline = false,
+  staleBar,
   skeleton,
   empty,
   describeError = describeApiError,
@@ -82,7 +89,7 @@ export function AsyncBoundary<T>({
     case 'stale':
       return (
         <View style={styles.fill}>
-          <OfflineBar />
+          {resolveStaleBar(staleBar) ? <OfflineBar /> : null}
           {children(query.data as T)}
         </View>
       );
