@@ -270,8 +270,10 @@ export {
   accountLinks,
   selectDoors,
   siteUrlFromInput,
+  legalLinks,
+  termsGate,
 } from './login/loginModel';
-export type { LoginDoors, PasswordErrorKind } from './login/loginModel';
+export type { LegalLinks, LoginDoors, PasswordErrorKind, TermsGate } from './login/loginModel';
 // Saved sites and the storage seam they write through.
 export { createSiteStore } from './sites/siteStore';
 export type { SavedSite, SiteState, SiteStore, SiteStoreOptions } from './sites/siteStore';

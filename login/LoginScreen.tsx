@@ -25,6 +25,7 @@ import {
   View,
 } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
+import { Check } from 'lucide-react-native';
 import { useStore } from 'zustand';
 
 import type { AppCredential } from '../auth/appPassword';
@@ -38,7 +39,22 @@ import { useColors } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
 import { FormField } from '../ui/FormField';
 import { useUiStrings, type UiStrings } from '../ui/uiStrings';
-import { accountLinks, passwordErrorKind, passwordErrorMessage, platformLabel, providerLabel, selectDoors, signInHeld, siteUrlFromInput } from './loginModel';
+import { openAppStorage } from '../offline/runtime';
+import {
+  accountLinks,
+  legalLinks,
+  passwordErrorKind,
+  passwordErrorMessage,
+  platformLabel,
+  providerLabel,
+  readTermsAccepted,
+  rememberTermsAccepted,
+  selectDoors,
+  signInHeld,
+  siteUrlFromInput,
+  termsGate,
+  termsStep,
+} from './loginModel';
 import { SiteSwitcher } from './SiteSwitcher';
 
 /** The product, plus what the sign-in handshakes need. Usually spread from the brand profile. */
@@ -67,9 +83,16 @@ export interface LoginScreenProps {
   onSiteChosen?: (siteUrl: string) => Promise<boolean>;
   /** A message above the doors, e.g. `loginExpired` after a 401 reset. */
   notice?: string | null;
-  /** A pre-sign-in step the site requires (terms), rendered above the doors. */
+  /**
+   * A pre-sign-in step the site requires (terms), rendered above the doors. Passing it (or
+   * `termsAccepted`) replaces the kit's built-in terms step (1.11.1).
+   */
   termsSlot?: ReactNode;
-  /** Exactly `false` disables every sign-in door with a hint under `termsSlot`; undefined = no gate. */
+  /**
+   * Exactly `false` disables every sign-in door with a hint under `termsSlot`; undefined = no
+   * gate from the app. Without this and `termsSlot`, the kit asks for the site's terms itself
+   * whenever the site's `legal` block sets a terms URL (1.11.1).
+   */
   termsAccepted?: boolean;
   /** Credential label in wp-admin. Defaults to "<appName> on iOS|Android". */
   deviceName?: string;
@@ -111,7 +134,6 @@ export function LoginScreen({
 }: LoginScreenProps) {
   const colors = useColors();
   const strings = useUiStrings();
-  const held = signInHeld(termsAccepted);
   const appName = product.appName ?? product.name;
   const session = useMemo(
     () => createAppSession({ scheme: product.scheme, appName, storagePrefix: product.storagePrefix }),
@@ -128,6 +150,30 @@ export function LoginScreen({
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The built-in terms step (1.11.1): accepted per site and terms URL, in the app's storage.
+  const legal = useMemo(() => legalLinks(ready?.legal), [ready]);
+  const [accepted, setAccepted] = useState(false);
+  const gate = termsGate(legal, { termsAccepted, hasTermsSlot: termsSlot !== undefined }, accepted);
+  const held = signInHeld(gate.termsAccepted);
+  useEffect(() => {
+    setAccepted(false);
+    if (!ready || !legal.terms || !gate.builtIn) return;
+    let live = true;
+    void readTermsAccepted(openAppStorage(), ready.siteUrl, legal.terms).then((yes) => {
+      if (live) setAccepted(yes);
+    });
+    return () => {
+      live = false;
+    };
+    // gate.builtIn only flips with the app's own props.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, legal.terms, gate.builtIn]);
+  const toggleAccepted = () => {
+    if (!ready || !legal.terms) return;
+    const next = !accepted;
+    setAccepted(next);
+    void rememberTermsAccepted(openAppStorage(), ready.siteUrl, next ? legal.terms : null);
+  };
 
   const openSite = async (siteUrl: string, remember: boolean) => {
     setChecking(true);
@@ -297,6 +343,46 @@ export function LoginScreen({
               </Pressable>
             )}
             {termsSlot}
+            {gate.builtIn ? (() => {
+              const step = termsStep(legal, strings);
+              return (
+                <View style={styles.terms}>
+                  <Text style={[styles.body, { color: colors.ink2 }]}>{step.conduct}</Text>
+                  <Pressable
+                    testID="terms-accept"
+                    onPress={toggleAccepted}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: accepted }}
+                    accessibilityLabel={step.agree}
+                    style={styles.check}
+                  >
+                    <View
+                      style={[
+                        styles.box,
+                        { borderColor: accepted ? colors.accent : colors.ink3, backgroundColor: accepted ? colors.accent : 'transparent' },
+                      ]}
+                    >
+                      {accepted ? <Check size={16} color={colors.accentFg} strokeWidth={3} /> : null}
+                    </View>
+                    <Text style={[styles.agree, { color: colors.ink }]}>{step.agree}</Text>
+                  </Pressable>
+                  <View style={styles.legalLinks}>
+                    {step.links.map((link) => (
+                      <Pressable
+                        key={link.key}
+                        testID={link.key === 'terms' ? 'terms-link' : `${link.key}-link`}
+                        onPress={() => void openPage(link.url)}
+                        accessibilityRole="link"
+                        hitSlop={8}
+                        style={styles.legalLink}
+                      >
+                        <Text style={[styles.link, { color: colors.accentInk }]}>{link.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              );
+            })() : null}
             {held ? <Text style={[styles.body, { color: colors.ink3 }]}>{strings.loginTermsRequired}</Text> : null}
 
             {doors.password ? (
@@ -387,4 +473,10 @@ const styles = StyleSheet.create({
   or: { textAlign: 'center', fontSize: 13, marginVertical: 4 },
   error: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   saved: { marginTop: 16 },
+  terms: { gap: 4 },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  agree: { flex: 1, fontSize: 15, lineHeight: 22 },
+  legalLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16 },
+  legalLink: { minHeight: 40, justifyContent: 'center' },
 });
