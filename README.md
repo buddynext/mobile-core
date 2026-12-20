@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.10/buddynext-mobile-core-1.10.10.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.11.0/buddynext-mobile-core-1.11.0.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -368,7 +368,56 @@ under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen read
 `surfaceSunken`, so light and dark are both right; the shimmer pulses and stands still under
 Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
+## i18n (1.11.0)
+
+One i18n runtime for every app, from `@buddynext/mobile-core/i18n`. The app ships its catalogs;
+the kit owns the i18next instance, the device locale, overlays, the RTL flag and the kit's own
+UI strings. Add `i18next` (`^23`) and `react-i18next` (`^14`); `expo-localization` (`~58.0.0`) is
+optional (without it the app boots in the fallback locale).
+
+```ts
+import { createI18n } from '@buddynext/mobile-core/i18n';
+import en from './en.json';
+import es from './es.json';
+
+export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = createI18n({
+  resources: { en, es },
+  fallback: 'en',
+  brandOverrides: { en: { 'feed.home': 'Clubhouse' } },
+  overlayNamespaces: ['feed', 'space', 'dm'],
+  uiStringKey: (key) => `ui.${key}`,
+});
+```
+
+- **Locale.** The first device locale (expo-localization) the app ships, matching the exact tag
+  and then the language, else `fallback`. Change it with `i18n.changeLanguage()`; `locale` is live.
+- **Precedence.** Overlay > the locale's catalog > `fallback`. `brandOverrides` (owner copy, flat
+  dot keys per locale) apply at boot and survive `resetOverlays()`. `applyOverlay(locale, map)`
+  lays a site's translations on top; with `overlayNamespaces` set, keys outside those namespaces
+  are dropped, so one site can never rewrite login or site-picker copy. Call `resetOverlays()`
+  on every site change. Keys with an empty, `__proto__`, `constructor` or `prototype` segment are
+  always dropped.
+- **Kit strings.** Every `UiStrings` key the catalog has (`ui.<key>` by default, or your
+  `uiStringKey`) goes through `t()`, on boot, on a language change and on an overlay; the rest
+  keep the kit's English. Without `createI18n` nothing changes.
+- **Plurals.** `t('count.post', { count })` with `_one` / `_other` keys, via `Intl.PluralRules`.
+  On Hermes without it, import `intl-pluralrules` once at the app entry.
+- **RTL.** `isRTL` reads `I18nManager.isRTL` (the native layout). The kit never calls
+  `forceRTL` or restarts the app.
+- `useT()` is `t` for components; `flatCatalog(locale?)` flattens a bundled catalog (for a
+  server string lookup); `deviceLanguage()` is the raw device language code.
+
 ## Changelog
+
+= 1.11.0 =
+
+New: one shared i18n runtime, `@buddynext/mobile-core/i18n`.
+
+* New      - `createI18n({ resources, fallback, brandOverrides, overlayNamespaces, uiStringKey })` returns `{ i18n, t, useT, locale, isRTL, applyOverlay, resetOverlays, flatCatalog }`, lifted from the BuddyNext app.
+* New      - The device locale comes from `expo-localization`, matched to the locales the app ships; `isRTL` reads `I18nManager` and never forces a restart.
+* New      - Kit UI strings (`uiStrings`) resolve through the app's `t()` once `createI18n` runs; English stays the default without it.
+* Security - Overlay and brand keys with an empty, `__proto__`, `constructor` or `prototype` segment are dropped, so site strings cannot pollute object prototypes.
+* Dev      - `i18next` (`^23`), `react-i18next` (`^14`) and `expo-localization` (`~58.0.0`) are optional peers.
 
 = 1.10.10 =
 
