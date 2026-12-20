@@ -13,6 +13,26 @@ export interface LoginDoors {
   providers: AuthProvider[];
   /** "Continue on the website": the site's own login in the in-app browser. Always there. */
   website: true;
+  /** The site offers the password door but is not https, so the door is hidden (1.7.0). */
+  passwordInsecure: boolean;
+}
+
+/**
+ * True when a password may be sent to this site: https, or loopback (localhost, 127.0.0.1,
+ * [::1]). A development build (`dev`, pass `__DEV__`) also allows plain http, for `*.local`
+ * and LAN test sites. Anything else would send the member's password in cleartext.
+ */
+export function isSecureForPassword(siteUrl: string, dev = false): boolean {
+  let url: URL;
+  try {
+    url = new URL(siteUrl);
+  } catch {
+    return false;
+  }
+  if (url.protocol === 'https:') return true;
+  if (url.protocol !== 'http:') return false;
+  const host = url.hostname.toLowerCase();
+  return dev || host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
 }
 
 /**
@@ -20,13 +40,14 @@ export interface LoginDoors {
  * also offer Sign in with Apple, so on iOS a provider list without Apple is dropped and the
  * member gets the password form and the website door (where every provider still works).
  */
-export function selectDoors(auth: AuthConfig, platform: string): LoginDoors {
+export function selectDoors(auth: AuthConfig, platform: string, siteUrl: string, allowInsecure = false): LoginDoors {
   let providers = auth.providers;
   if (platform === 'ios') {
     const apple = providers.find((p) => p.id === 'apple');
     providers = apple ? [apple, ...providers.filter((p) => p !== apple)] : [];
   }
-  return { password: auth.password, providers, website: true };
+  const passwordInsecure = auth.password && !isSecureForPassword(siteUrl, allowInsecure);
+  return { password: auth.password && !passwordInsecure, providers, website: true, passwordInsecure };
 }
 
 /** Button label for a provider. Apple's wording is fixed by its brand rules. */
@@ -44,11 +65,13 @@ export type PasswordErrorKind =
   | 'unavailable'
   | 'rate-limited'
   | 'network'
+  | 'insecure'
   | 'other';
 
 /** Sort a password-door failure into one the screen has copy for. */
 export function passwordErrorKind(code: string, status: number | null): PasswordErrorKind {
   if (code === 'network') return 'network';
+  if (code === 'insecure_site') return 'insecure';
   if (code === 'twofa_required' || /_2fa_required$/.test(code)) return 'twofa';
   // The site refuses an app password typed as the password (wpss_token_cannot_mint, ...).
   if (/_token_cannot_mint$/.test(code)) return 'token-cannot-mint';
@@ -73,6 +96,8 @@ export function passwordErrorMessage(
   switch (passwordErrorKind(code, status)) {
     case 'network':
       return strings.loginNetwork;
+    case 'insecure':
+      return strings.loginInsecureSite;
     case 'twofa':
       return strings.loginTwoFactor;
     case 'token-cannot-mint':

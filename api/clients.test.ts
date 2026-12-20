@@ -7,7 +7,7 @@
  * inside axios's own request pipeline, which a hand-rolled fake would not run.
  */
 
-import type { AxiosRequestConfig } from 'axios';
+import axios, { type AxiosRequestConfig } from 'axios';
 
 import { createClientRegistry } from './clients';
 
@@ -250,4 +250,66 @@ describe('1.7.0: late site URL and the 401 reset', () => {
     await new Promise((r) => setImmediate(r));
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
+});
+
+describe('1.7.0: a credential goes only to its own site', () => {
+  const auth = (config: AxiosRequestConfig) => (config.headers as { Authorization?: string } | undefined)?.Authorization;
+
+  it('never sends site A credential to site B after a switch', async () => {
+    let site = 'https://a.example';
+    const reg = createClientRegistry({
+      getSiteUrl: () => site,
+      getAuthHeader: () => 'Basic for-a',
+      getCredentialSiteUrl: () => 'https://a.example/',
+    });
+    const client = reg.getClient('buddynext/v1');
+    expect(auth(await capture(client))).toBe('Basic for-a');
+    site = 'https://b.example';
+    const seen = await capture(client);
+    expect(seen.baseURL).toBe('https://b.example/wp-json/buddynext/v1');
+    expect(auth(seen)).toBeUndefined();
+  });
+
+  it('defaults to the session store site with getSiteUrl', async () => {
+    const { sessionStore, getAuthHeader } = await import('../session/sessionStore');
+    let site = 'https://a.example';
+    const reg = createClientRegistry({ getSiteUrl: () => site, getAuthHeader });
+    const client = reg.getClient('buddynext/v1');
+    sessionStore.getState().setSession('https://a.example', { userLogin: 'ann', password: 'pw' });
+    expect(auth(await capture(client))).toMatch(/^Basic /);
+    site = 'https://b.example';
+    expect(auth(await capture(client))).toBeUndefined();
+    sessionStore.getState().reset();
+  });
+
+  /** Where the request really went, and whether it carried the credential. */
+  async function sent(client: ReturnType<ReturnType<typeof createClientRegistry>['getClient']>, url: string) {
+    const seen = await capture(client, { url });
+    return { to: new URL(axios.getUri(seen)), auth: auth(seen) };
+  }
+
+  it('never carries the credential off the site, however the URL is spelled', async () => {
+    const reg = createClientRegistry({ siteUrl: 'https://site.com', getAuthHeader: () => 'Basic for-site' });
+    const client = reg.getClient('buddynext/v1');
+    for (const url of ['//evil.com/x', 'https://site.com.evil.com/x', '\\\\evil.com', 'https://evil.com/x', '/feed']) {
+      const { to, auth: header } = await sent(client, url);
+      if (header) {
+        expect(to.host).toBe('site.com');
+      }
+      expect(to.host === 'site.com' || header === undefined).toBe(true);
+    }
+    expect((await sent(client, '/feed')).auth).toBe('Basic for-site');
+  });
+
+  it('keeps a subfolder site inside its folder', async () => {
+    const reg = createClientRegistry({ siteUrl: 'https://host.com/community', getAuthHeader: () => 'Basic sub' });
+    const client = reg.getClient('buddynext/v1');
+    const ok = await sent(client, '/feed');
+    expect(ok.to.pathname).toBe('/community/wp-json/buddynext/v1/feed');
+    expect(ok.auth).toBe('Basic sub');
+    // Another install on the same host is another site.
+    const other = await capture(client, { baseURL: 'https://host.com/other/wp-json/buddynext/v1', url: '/feed' });
+    expect(auth(other)).toBeUndefined();
+  });
+
 });

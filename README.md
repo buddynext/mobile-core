@@ -212,6 +212,8 @@ Sign-in, saved sites and a sign-out that leaves nothing behind.
 * New      - `signOutSite` clears the credential, the persister, the query cache and the site's persisted caches, with a cleanup registry.
 * New      - Error boundaries with Retry for screens and expo-router routes.
 * Fix      - The persisted cache key can be per site and per member, so the next member on a site never restores the previous member's data.
+* Security - A credential is sent only to the site it was issued for, checked against where each request really resolves, and kit clients no longer follow absolute URLs.
+* Security - The password door needs https; on a plain-http site it is hidden and the member continues on the website. Loopback is allowed, and development builds also allow plain http such as `*.local`.
 * Dev      - `createAppSession({ scheme, appName })` takes the brand's scheme and name. Additive only: every 1.6 export behaves as before.
 
 = 1.6.1 =

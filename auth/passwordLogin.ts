@@ -16,6 +16,7 @@
  * the member already holds; nothing new is minted.
  */
 
+import { isSecureForPassword } from '../login/loginModel';
 import axios, { type AxiosInstance } from 'axios';
 
 import { normalizeSiteUrl } from '../api/siteKey';
@@ -35,6 +36,8 @@ export interface PasswordLoginParams {
   deviceName?: string;
   client?: AxiosInstance;
   timeoutMs?: number;
+  /** Send a password over plain http to a non-local host. Development builds only. */
+  allowInsecure?: boolean;
 }
 
 export type PasswordLoginResult =
@@ -85,8 +88,13 @@ export async function passwordLogin({
   deviceName,
   client,
   timeoutMs = TIMEOUT_MS,
+  allowInsecure = false,
 }: PasswordLoginParams): Promise<PasswordLoginResult> {
   const site = normalizeSiteUrl(siteUrl);
+  // Never put a password on the wire in cleartext.
+  if (!isSecureForPassword(site, allowInsecure)) {
+    return { ok: false, code: 'insecure_site', status: null, message: null };
+  }
   const ns = namespace.replace(/^\/+|\/+$/g, '');
   const path = loginPath.startsWith('/') ? loginPath : `/${loginPath}`;
   const http =

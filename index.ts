@@ -183,7 +183,7 @@ export type { AuthConfig, AuthProvider, FetchAuthConfigOptions } from './auth/au
 // The auth slice of session state (zustand/vanilla — no React). getAuthHeader is the
 // synchronous source the client registry reads at request time; the app subscribes to
 // `sessionStore` with zustand's useStore hook for the sign-in/out UI.
-export { getAuthHeader, isSignedIn, sessionStore } from './session/sessionStore';
+export { getAuthHeader, getCredentialSiteUrl, isSignedIn, sessionStore } from './session/sessionStore';
 export { createSerialQueue } from './session/serial';
 export { uploadRefusal, uploadTimeoutMs } from './upload/uploadRules';
 export type { UploadCandidate, UploadRules } from './upload/uploadRules';
@@ -266,6 +266,7 @@ export {
   passwordErrorKind,
   passwordErrorMessage,
   providerLabel,
+  isSecureForPassword,
   selectDoors,
   siteUrlFromInput,
 } from './login/loginModel';

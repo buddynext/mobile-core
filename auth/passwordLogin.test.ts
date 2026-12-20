@@ -96,3 +96,22 @@ describe('an app password typed as the password', () => {
     expect(seen).toHaveLength(1);
   });
 });
+
+describe('cleartext guard (1.7.0)', () => {
+  it('refuses to send a password to a plain-http public site', async () => {
+    const client = { post: jest.fn(), get: jest.fn() };
+    const result = await passwordLogin({ ...base, siteUrl: 'http://site.com', client: client as never });
+    expect(result).toMatchObject({ ok: false, code: 'insecure_site' });
+    expect(client.post).not.toHaveBeenCalled();
+  });
+
+  it('allows a *.local host only in a development build', async () => {
+    const client = { post: jest.fn().mockResolvedValue({ status: 401, data: { code: 'rest_login_failed' } }), get: jest.fn() };
+    expect(await passwordLogin({ ...base, siteUrl: 'http://buddynext.local', client: client as never })).toMatchObject({
+      code: 'insecure_site',
+    });
+    expect(client.post).not.toHaveBeenCalled();
+    await passwordLogin({ ...base, siteUrl: 'http://buddynext.local', client: client as never, allowInsecure: true });
+    expect(client.post).toHaveBeenCalledWith('http://buddynext.local/wp-json/buddynext/v1/auth/login', expect.anything(), expect.anything());
+  });
+});
