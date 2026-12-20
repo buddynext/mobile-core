@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.11.2/buddynext-mobile-core-1.11.2.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.11.3/buddynext-mobile-core-1.11.3.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -409,9 +409,16 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 
 ## Checking native peers
 
-Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile-core-check-peers && tsc --noEmit`). Run from the app root, it exits non-zero and lists every required peer of the kit that is missing from your `dependencies` or installed outside the kit's range; optional peers are only listed.
+Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile-core-check-peers && tsc --noEmit`). Run from the app root, it exits non-zero and lists every required peer of the kit that is missing from your `dependencies` or installed outside the kit's range; optional peers are only listed. Required peers are every native module the kit loads at start (`expo-crypto`, `expo-secure-store`, `expo-web-browser`, `react-native-safe-area-context`, `lucide-react-native`); optional ones are loaded lazily or only by an opt-in entry (`/push`, `/i18n`, `/offline`).
 
 ## Changelog
+
+= 1.11.3 =
+
+Fix: a missing start-up peer is caught before the build.
+
+* Fix      - expo-crypto (and any other peer the kit loads at start) is a required peer, so mobile-core-check-peers catches a missing one.
+* Dev      - `expo-secure-store`, `expo-web-browser`, `react-native-safe-area-context`, `lucide-react-native`, `react` and `react-native` are required peers too; a test keeps the optional set in step with the lazily loaded modules.
 
 = 1.11.2 =
 
