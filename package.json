@@ -113,6 +113,9 @@
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
+  "bin": {
+    "mobile-core-check-peers": "tooling/check-peers.js"
+  },
   "files": [
     "api",
     "auth",
