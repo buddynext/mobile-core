@@ -1,6 +1,6 @@
 import { runShareLink, shareFailureText, type ShareLinkDeps } from './shareLinkModel';
 
-const strings = { shareFailed: 'Could not open the share sheet', shareOpeningPage: 'Opening the page instead.', unknownError: 'Unknown error' };
+const strings = { shareFailed: 'Could not open the share sheet', shareOpeningPage: 'Opening the page instead.', shareUnavailable: "This link can't be shared.", unknownError: 'Unknown error' };
 const make = (share: ShareLinkDeps['share']) => {
   const notify = jest.fn();
   const openPage = jest.fn().mockResolvedValue(undefined);
@@ -8,45 +8,64 @@ const make = (share: ShareLinkDeps['share']) => {
 };
 
 describe('runShareLink', () => {
+  const url = 'https://x.test/a';
+
   it('passes url and message separately', async () => {
     const share = jest.fn().mockResolvedValue(undefined);
-    await runShareLink('https://x.test/a', 'Look', make(share).deps);
-    expect(share).toHaveBeenCalledWith({ message: 'Look', url: 'https://x.test/a' });
+    await runShareLink(url, 'Look', make(share).deps);
+    expect(share).toHaveBeenCalledWith({ message: 'Look', url });
   });
 
-  it('success with an undefined result does nothing', async () => {
+  it('native sharedAction (with iOS activityType) is shared', async () => {
+    const m = make(jest.fn().mockResolvedValue({ action: 'sharedAction', activityType: 'com.apple.UIKit.activity.Message' }));
+    await expect(runShareLink(url, 'Look', m.deps)).resolves.toBe('shared');
+    expect(m.notify).not.toHaveBeenCalled();
+    expect(m.openPage).not.toHaveBeenCalled();
+  });
+
+  it('native dismissedAction is dismissed, silently', async () => {
+    const m = make(jest.fn().mockResolvedValue({ action: 'dismissedAction' }));
+    await expect(runShareLink(url, 'Look', m.deps)).resolves.toBe('dismissed');
+    expect(m.notify).not.toHaveBeenCalled();
+    expect(m.openPage).not.toHaveBeenCalled();
+  });
+
+  it('web success (resolves with nothing) is shared', async () => {
     const m = make(jest.fn().mockResolvedValue(undefined));
-    await runShareLink('https://x.test/a', 'Look', m.deps);
+    await expect(runShareLink(url, 'Look', m.deps)).resolves.toBe('shared');
     expect(m.notify).not.toHaveBeenCalled();
     expect(m.openPage).not.toHaveBeenCalled();
   });
 
-  it('AbortError returns silently', async () => {
+  it('web AbortError is dismissed, silently', async () => {
     const m = make(jest.fn().mockRejectedValue({ name: 'AbortError', message: 'Share canceled' }));
-    await runShareLink('https://x.test/a', 'Look', m.deps);
+    await expect(runShareLink(url, 'Look', m.deps)).resolves.toBe('dismissed');
     expect(m.notify).not.toHaveBeenCalled();
     expect(m.openPage).not.toHaveBeenCalled();
   });
 
-  it('another error toasts and opens the page', async () => {
-    const m = make(jest.fn().mockRejectedValue(new Error('NotAllowedError.')));
-    await runShareLink('https://x.test/a', 'Look', m.deps);
-    expect(m.notify).toHaveBeenCalledWith('Could not open the share sheet: NotAllowedError. Opening the page instead.');
-    expect(m.openPage).toHaveBeenCalledWith('https://x.test/a');
+  it.each([
+    ['native', new Error('Activity failed')],
+    ['web', new Error('NotAllowedError.')],
+  ])('%s: any other error toasts, opens the page and is failed', async (_p, err) => {
+    const m = make(jest.fn().mockRejectedValue(err));
+    await expect(runShareLink(url, 'Look', m.deps)).resolves.toBe('failed');
+    expect(m.notify).toHaveBeenCalledWith(shareFailureText(err, strings));
+    expect(m.openPage).toHaveBeenCalledWith(url);
   });
 
-  it('a failing browser open does not throw', async () => {
+  it('a failing browser open does not throw and is failed', async () => {
     const m = make(jest.fn().mockRejectedValue(new Error('x')));
     m.openPage.mockRejectedValue(new Error('no browser'));
-    await expect(runShareLink('https://x.test/a', 'Look', m.deps)).resolves.toBeUndefined();
+    await expect(runShareLink(url, 'Look', m.deps)).resolves.toBe('failed');
   });
 
-  it.each(['javascript:alert(1)', 'file:///etc/passwd', 'not a url', 'https://user:pw@x.test/'])('refuses %s before sharing or opening', async (bad) => {
+  it.each(['javascript:alert(1)', 'file:///etc/passwd', 'not a url', 'https://user:pw@x.test/'])('refuses %s: toast, failed, nothing shared or opened', async (bad) => {
     const share = jest.fn().mockResolvedValue(undefined);
     const m = make(share);
-    await runShareLink(bad, 'Look', m.deps);
+    await expect(runShareLink(bad, 'Look', m.deps)).resolves.toBe('failed');
     expect(share).not.toHaveBeenCalled();
-    expect(m.notify).not.toHaveBeenCalled();
+    expect(m.notify).toHaveBeenCalledWith("This link can't be shared.");
     expect(m.openPage).not.toHaveBeenCalled();
   });
 

@@ -11,3 +11,12 @@ export function toastBottom(safeAreaBottom: number, keyboardHeight: number): num
 export function toastDuration(message: string): number {
   return Math.min(8000, Math.max(3000, message.length * 60));
 }
+
+/** Route an imperative toast to the mounted host; with none, warn in development only (release stays silent). */
+export function routeToast(host: ((message: string) => void) | null, message: string, dev: boolean, warn: (text: string) => void): void {
+  if (host) {
+    host(message);
+  } else if (dev) {
+    warn('showToast: no ToastProvider is mounted, so the toast was dropped. Mount <ToastProvider> at the app root.');
+  }
+}

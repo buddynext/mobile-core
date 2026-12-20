@@ -11,7 +11,7 @@ import { useColors } from '../theme/ThemeProvider';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Keyboard, Platform, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { toastBottom, toastDuration } from './toastModel';
+import { routeToast, toastBottom, toastDuration } from './toastModel';
 
 type ToastFn = (message: string) => void;
 
@@ -20,9 +20,9 @@ const ToastContext = createContext<ToastFn | null>(null);
 // The mounted host's toast, so non-React code (shareLink) can acknowledge. Null until a provider mounts.
 let hostToast: ToastFn | null = null;
 
-/** Show a toast from outside React. Does nothing when no ToastProvider is mounted. */
+/** Show a toast from outside React. With no ToastProvider mounted it is dropped (a console.warn in __DEV__ only). */
 export function showToast(message: string): void {
-  hostToast?.(message);
+  routeToast(hostToast, message, typeof __DEV__ !== 'undefined' && __DEV__, console.warn);
 }
 
 /** Mount once near the root. Provides `useToast()` to everything below. */

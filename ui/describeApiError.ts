@@ -7,6 +7,7 @@
  * - 401: fixed copy, no Retry.
  * - 403, 404 (not rest_no_route): fixed title; the server's reason when it gave one ("This space is
  *   private."), else fixed copy; no Retry (retrying cannot fix them). A rest_no_route 404 is an error with Retry.
+ * - rest_no_route 404, or a 5xx with no message: friendly `featureUnavailable` copy with Retry, never server text.
  * - anything else: the server's message when it gave one, with Retry.
  *
  * The server's message is `response.data.message` (raw axios error) or `message` (an
@@ -40,6 +41,11 @@ export function isNotFound(error: unknown): boolean {
   return errorStatus(error) === 404 && (e.response?.data?.code ?? e.code) !== 'rest_no_route';
 }
 
+function isRouteMissing(error: unknown): boolean {
+  const e = (error ?? {}) as ErrorLike;
+  return errorStatus(error) === 404 && (e.response?.data?.code ?? e.code) === 'rest_no_route';
+}
+
 export function errorStatus(error: unknown): number | undefined {
   const e = (error ?? {}) as ErrorLike;
   const s = e.response?.status ?? e.status;
@@ -66,6 +72,10 @@ export function describeApiError(error: unknown, strings: UiStrings = getUiStrin
       if (isNotFound(error)) {
         return { title: strings.notFoundTitle, message: message ?? strings.notFoundMessage, retry: false };
       }
+  }
+  const status = errorStatus(error);
+  if (isRouteMissing(error) || (!message && status !== undefined && status >= 500)) {
+    return { message: strings.featureUnavailable, retry: true };
   }
   return message ? { message, retry: true } : { retry: true };
 }
