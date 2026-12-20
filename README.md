@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.9.1/buddynext-mobile-core-1.9.1.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.9.2/buddynext-mobile-core-1.9.2.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -325,6 +325,12 @@ never navigates). `showForegroundPushInApp()` turns the system alert off in fron
 `invalidateForPush(queryClient, data, { keys, fallback })` refreshes exactly what a push names.
 
 ## Changelog
+
+= 1.9.2 =
+
+Fix: push registration keeps the device id from Learnomy's enveloped answer, so sign-out can unregister it.
+
+* Fix      - `registerPush()` reads the device id from `res.data.id`, or from `res.data.data.id` when the body has a `data` envelope; a number or a string is kept, anything else counts as no id.
 
 = 1.9.1 =
 
