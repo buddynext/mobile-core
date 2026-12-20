@@ -195,7 +195,8 @@ export async function registerPush(input: PushRegistrationInput, { siteUrl, push
   // Flat `{ id }`, or the `{ data: { id } }` envelope (Learnomy).
   const answer = res.data as { id?: unknown; data?: { id?: unknown } | null } | null;
   const raw = answer?.id ?? answer?.data?.id;
-  const id = typeof raw === 'number' || (typeof raw === 'string' && raw) ? String(raw) : '';
+  // No usable id (plugins that delete by token): the token just registered is the id, for `?token={id}`-style unregister paths.
+  const id = typeof raw === 'number' || (typeof raw === 'string' && raw) ? String(raw) : input.token;
   const key = siteKey(siteUrl);
   const member = sessionStore.getState().credential?.userLogin ?? '';
   const previous = devices.get(key);

@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.0/buddynext-mobile-core-1.10.0.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.1/buddynext-mobile-core-1.10.1.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -357,6 +357,13 @@ under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen read
 Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 ## Changelog
+
+= 1.10.1 =
+
+Fix: a plugin that answers no device id still gets unregistered on sign-out.
+
+* Fix      - `registerPush()` stores the Expo token it just registered as the device id when the answer carries no usable id; a real id is still preferred.
+* Dev      - `unregisterPath` profile values for token-deleting plugins (DELETE, token in the query): Jetonomy Pro `/jetonomy/v1/push/register-device?expo_push_token={id}`, Career Board Pro `/wcb/v1/push/register-device?expo_push_token={id}`, Eventonomy `/eventonomy/v1/push/devices?token={id}`.
 
 = 1.10.0 =
 
