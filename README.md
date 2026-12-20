@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.8.2/buddynext-mobile-core-1.8.2.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.8.3/buddynext-mobile-core-1.8.3.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -284,6 +284,13 @@ leading `icon` (`({ color, size }) => node`) and a layout `style`; `EmptyState` 
 optional `icon` and its `message` is optional.
 
 ## Changelog
+
+= 1.8.3 =
+
+`useOutbox` no longer crashes a screen on first sign-in.
+
+* Fix      - `outbox.getState()` returns the same snapshot until the outbox changes, so `useOutbox` and any `useSyncExternalStore` reader no longer loop forever.
+* Dev      - Tests pin the snapshot identity of `getState()` and `useOutbox`.
 
 = 1.8.2 =
 
