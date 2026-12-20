@@ -1,0 +1,5 @@
+{
+  "//": "Typechecks every public entry against the SDK 58 type packages (expo-notifications ~58 in devDependencies). Run by CI as `npm run typecheck:sdk58`; 1.9.0 failed here on the NotificationBehavior change.",
+  "extends": "./tsconfig.json",
+  "include": ["typecheck/entries.ts"]
+}

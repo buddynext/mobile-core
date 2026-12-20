@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.9.0/buddynext-mobile-core-1.9.0.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.9.1/buddynext-mobile-core-1.9.1.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -325,6 +325,13 @@ never navigates). `showForegroundPushInApp()` turns the system alert off in fron
 `invalidateForPush(queryClient, data, { keys, fallback })` refreshes exactly what a push names.
 
 ## Changelog
+
+= 1.9.1 =
+
+Fix: the foreground push handler no longer fails `tsc` on Expo SDK 58.
+
+* Fix      - `showForegroundPushInApp()` returns `shouldShowBanner` and `shouldShowList` (both false), as `NotificationBehavior` requires in expo-notifications 53 and later.
+* Dev      - CI typechecks every public entry against the SDK 58 type packages (`npm run typecheck:sdk58`); the kit's expo-notifications dev dependency is now `~58.1.12`.
 
 = 1.9.0 =
 
