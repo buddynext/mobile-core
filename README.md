@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.5/buddynext-mobile-core-1.10.5.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.6/buddynext-mobile-core-1.10.6.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -212,7 +212,13 @@ modules, the TanStack persister):
 - **The kit persister.** `startSitePersistence({ queryClient, storage, siteUrl, memberId, buster })`
   restores and keeps writing one member's cache, skips viewer-state, trims infinite lists to
   page 1, keeps the blob under `capBytes` (default 2 MB, oldest queries dropped first through
-  `planEviction`), and resolves to `stop`. Apps add `@tanstack/react-query-persist-client` and
+  `planEviction`), and resolves to `stop`. Pass `shouldPersistQuery: (queryKey) => boolean` to keep
+  more off disk (it can only tighten the kit rule, never loosen it; default allows all).
+  **MMKV is not encrypted**, so exclude personal rows (DMs, notifications, notes, answers):
+  `shouldPersistQuery: excludeQueryRoots(['attempt', ['core', 'bookmarks'], ['core', 'notifications'], ['dm']])`.
+  Keys are module-first (`moduleKey(module, resource, ...)`): a string root is the module
+  (`queryKey[0]`); an array root is a prefix matched from the start, e.g.
+  `['core', 'notifications']` or `['dm']`. Exact, case-sensitive, never past the prefix. Apps add `@tanstack/react-query-persist-client` and
   `@tanstack/query-async-storage-persister`.
 - **Prefetch.** `prefetchNextPage(infiniteQuery, { connection, wifiOnly })` and
   `idlePrefetch(queryClient, queries, { connection, wifiOnly })` run only on a good connection.
@@ -357,6 +363,13 @@ under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen read
 Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 ## Changelog
+
+= 1.10.6 =
+
+New: keep personal rows off disk.
+
+* New      - `startSitePersistence` takes `shouldPersistQuery(queryKey)`; a query is persisted only if the kit rule (viewer-state stays off disk) and this callback both allow it.
+* New      - `excludeQueryRoots(roots)` (`/offline`) builds that callback; a string is the module (`queryKey[0]`), an array is a key prefix such as `['core', 'notifications']`.
 
 = 1.10.5 =
 

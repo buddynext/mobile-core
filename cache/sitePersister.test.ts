@@ -3,7 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { createMemoryStorage } from '../storage/keyValueStorage';
 import { persistKey } from './persist';
 import { persistQueryClientRestore } from '@tanstack/react-query-persist-client';
-import { DEFAULT_PERSIST_MAX_AGE_MS, startSitePersistence } from './sitePersister';
+import { DEFAULT_PERSIST_MAX_AGE_MS, excludeQueryRoots, startSitePersistence } from './sitePersister';
 
 jest.mock('@tanstack/react-query-persist-client', () => {
   const actual = jest.requireActual('@tanstack/react-query-persist-client');
@@ -77,5 +77,46 @@ describe('startSitePersistence', () => {
     (await startSitePersistence({ ...base, queryClient: b, maxAge: 1000 }))();
     expect(restore.mock.calls[1]![0].maxAge).toBe(1000);
     expect(b.getDefaultOptions().queries).toMatchObject({ gcTime: Infinity, retry: false });
+  });
+
+  it('shouldPersistQuery can only tighten: false drops, viewer-state stays out, default unchanged', async () => {
+    const storage = createMemoryStorage();
+    const client = new QueryClient();
+    const stop = await startSitePersistence({
+      queryClient: client,
+      storage,
+      siteUrl: SITE,
+      memberId: 'ann',
+      buster: 'v1',
+      throttleTime: 1,
+      shouldPersistQuery: (key) => key[1] !== 'secret',
+    });
+    await client.fetchQuery({ queryKey: ['bn', 'feed'], queryFn: async () => 'public-row' });
+    await client.fetchQuery({ queryKey: ['bn', 'secret'], queryFn: async () => 'private-row' });
+    await client.fetchQuery({ queryKey: ['bn', 'viewer-state', 1], queryFn: async () => 'liked-row' });
+    await wait(20);
+    stop();
+    const raw = storage.snapshot()[persistKey(SITE, 'ann')]!;
+    expect(raw).toContain('public-row');
+    expect(raw).not.toContain('private-row');
+    expect(raw).not.toContain('liked-row'); // callback returned true, kit rule still refuses
+  });
+});
+
+describe('excludeQueryRoots', () => {
+  const keep = excludeQueryRoots(['attempt', ['core', 'notifications'], ['dm', 'thread']]);
+  it('string = module at key[0]; array = prefix from the start', () => {
+    expect(keep(['attempt'])).toBe(false);
+    expect(keep(['attempt', 'x', 1])).toBe(false);
+    expect(keep(['core', 'notifications', 1])).toBe(false);
+    expect(keep(['dm', 'thread', 9])).toBe(false);
+    expect(keep(['core', 'feed'])).toBe(true);
+    expect(keep(['dm', 'inbox'])).toBe(true);
+    expect(keep(['core'])).toBe(true); // shorter than the prefix
+    expect(keep(['core', 'feed', 'notifications'])).toBe(true); // deeper segments never match
+    expect(keep(['bn', 'attempt'])).toBe(true); // a string is key[0] only
+    expect(excludeQueryRoots(['dm'])(['dm', 'thread'])).toBe(false);
+    expect(excludeQueryRoots([[]])(['dm'])).toBe(true);
+    expect(excludeQueryRoots([])(['dm'])).toBe(true);
   });
 });
