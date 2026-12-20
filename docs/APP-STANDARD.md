@@ -72,7 +72,7 @@ Default, loading (a skeleton matching the final layout), empty (what this is and
 
 ## 9. Accessibility, language, theming
 
-- Screen reader labels on every control, a logical focus order, and dynamic type up to the largest accessibility size without clipping. Contrast is at least 4.5:1 for text and 3:1 for UI, and the kit darkens a light site accent automatically.
+- Screen reader labels on every control, a logical focus order, and dynamic type up to the largest accessibility size without clipping. Containers of scalable text use `minHeight` plus padding, never a fixed `height` (the kit scan `ui/fixedHeightSource.test.ts` fails on one; fixed sizes are only for pinned text or pure icons). A site name wraps at word breaks and a host or URL stays on one line with a middle ellipsis, both with a scale cap (`ROW_TITLE_MAX_SCALE`, `ROW_HOST_MAX_SCALE`). Contrast is at least 4.5:1 for text and 3:1 for UI, and the kit darkens a light site accent automatically.
 - Light and dark from the start, using tokens only, with no raw colour values in screens.
 - Right-to-left layouts mirror correctly. Every string comes from the translation files, and dates and numbers use the locale. Times follow the timestamp standard: UTC from the server, shown in the site's time zone, never the device clock.
 

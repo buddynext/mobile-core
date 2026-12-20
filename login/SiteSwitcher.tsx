@@ -36,6 +36,7 @@ export function SiteSwitcher({ sites, onSelect, onRemove, title }: SiteSwitcherP
               <ListRow
                 title={site.name}
                 subtitle={host}
+                subtitleSingleLine
                 onPress={() => onSelect(site.siteUrl)}
                 accessibilityLabel={`${site.name}, ${host}`}
               />

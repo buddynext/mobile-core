@@ -10,7 +10,7 @@
 import { useColors } from '../theme/ThemeProvider';
 import { ChevronRight } from 'lucide-react-native';
 import { DirectionalIcon } from './DirectionalIcon';
-import { isLargeText } from './largeText';
+import { isLargeText, ROW_HOST_MAX_SCALE, ROW_TITLE_MAX_SCALE } from './largeText';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -21,6 +21,8 @@ export interface ListRowProps {
   trailing?: ReactNode;
   /** Show a chevron (navigational row). Ignored when `trailing` is set. */
   chevron?: boolean;
+  /** Keep the subtitle on one line, cut in the middle (a host or URL). Default wraps at large text. */
+  subtitleSingleLine?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
 }
@@ -31,6 +33,7 @@ export function ListRow({
   leading,
   trailing,
   chevron,
+  subtitleSingleLine,
   onPress,
   accessibilityLabel,
 }: ListRowProps) {
@@ -42,11 +45,20 @@ export function ListRow({
     <View style={styles.row}>
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.text}>
-        <Text style={[styles.title, { color: colors.ink }]} numberOfLines={isLargeText() ? undefined : 2}>
+        <Text
+          style={[styles.title, { color: colors.ink }]}
+          numberOfLines={isLargeText() ? undefined : 2}
+          maxFontSizeMultiplier={ROW_TITLE_MAX_SCALE}
+        >
           {title}
         </Text>
         {subtitle ? (
-          <Text style={[styles.subtitle, { color: colors.ink3 }]} numberOfLines={isLargeText() ? undefined : 1}>
+          <Text
+            style={[styles.subtitle, { color: colors.ink3 }]}
+            numberOfLines={subtitleSingleLine || !isLargeText() ? 1 : undefined}
+            ellipsizeMode={subtitleSingleLine ? 'middle' : undefined}
+            maxFontSizeMultiplier={subtitleSingleLine ? ROW_HOST_MAX_SCALE : undefined}
+          >
             {subtitle}
           </Text>
         ) : null}
@@ -86,7 +98,7 @@ export function ListRow({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 60, paddingVertical: 8 },
   leading: {},
-  text: { flex: 1, justifyContent: 'center' },
+  text: { flex: 1, minWidth: 0, justifyContent: 'center' },
   title: { fontSize: 16, fontWeight: '600' },
   subtitle: { fontSize: 14, marginTop: 2 },
   trailing: { marginStart: 'auto' },

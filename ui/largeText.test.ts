@@ -21,3 +21,9 @@ it('headingMaxScale: ceiling over font size, 48pt by default', async () => {
   expect(headingMaxScale(30)).toBeCloseTo(1.6);
   expect(headingMaxScale(20, 40)).toBe(2);
 });
+
+it('row caps: title 36pt over 16, host 28pt over 14', async () => {
+  const { ROW_TITLE_MAX_SCALE, ROW_HOST_MAX_SCALE } = await import('./largeText');
+  expect(ROW_TITLE_MAX_SCALE).toBe(2.25);
+  expect(ROW_HOST_MAX_SCALE).toBe(2);
+});

@@ -103,11 +103,13 @@ const styles = StyleSheet.create({
   base: { alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: space.sm },
   medium: {
     minHeight: 48, // HIG 44 / Android 48 -> take the stricter (UX.md §11).
+    paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: radius.md,
   },
   small: {
     minHeight: 34,
+    paddingVertical: 6,
     paddingHorizontal: 16,
     borderRadius: 17, // pill
   },
