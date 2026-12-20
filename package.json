@@ -1,6 +1,6 @@
 {
   "name": "@buddynext/mobile-core",
-  "version": "1.11.2",
+  "version": "1.11.3",
   "description": "The shared React Native shell for every Wbcom app: auth, gate, API clients, theme, contribution registry and UI primitives.",
   "main": "index.ts",
   "types": "index.ts",
@@ -42,31 +42,10 @@
     "@tanstack/react-query": {
       "optional": true
     },
-    "expo-crypto": {
-      "optional": true
-    },
-    "expo-secure-store": {
-      "optional": true
-    },
     "expo-haptics": {
       "optional": true
     },
     "expo-image": {
-      "optional": true
-    },
-    "expo-web-browser": {
-      "optional": true
-    },
-    "lucide-react-native": {
-      "optional": true
-    },
-    "react": {
-      "optional": true
-    },
-    "react-native": {
-      "optional": true
-    },
-    "react-native-safe-area-context": {
       "optional": true
     },
     "@tanstack/react-query-persist-client": {
