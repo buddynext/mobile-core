@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.3/buddynext-mobile-core-1.10.3.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.4/buddynext-mobile-core-1.10.4.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -357,6 +357,12 @@ under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen read
 Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 ## Changelog
+
+= 1.10.4 =
+
+New: `ActionSheet` can carry your own content.
+
+* New      - `ActionSheet` takes an optional `header` node, drawn between the title and the actions inside the sheet's normal padding; leave it out and the sheet renders as before.
 
 = 1.10.3 =
 
