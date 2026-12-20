@@ -16,3 +16,12 @@ export function headingMaxScale(fontSize: number, ceilingPt = 48): number {
 /** Row caps: a title may reach 36pt, a one-line host or URL 28pt, so a site name wraps at word breaks and the host stays readable. */
 export const ROW_TITLE_MAX_SCALE = headingMaxScale(16, 36);
 export const ROW_HOST_MAX_SCALE = headingMaxScale(14, 28);
+
+/**
+ * Short-label caps (Chip, Button, SegmentedControl). iOS cannot hyphenate, so a word wider than its box splits mid-word.
+ * A pill has ~190pt of text width: at 28pt "Following" (~140pt) and "Notifications" (~185pt) still fit whole. A segment gets
+ * a third of 390pt (~110pt of text): at 20pt (still ~1.4x, above the large-text threshold) "Followers" (~100pt) fits.
+ * Past the cap the label stops growing, so wrapping only ever happens between words.
+ */
+export const PILL_LABEL_MAX_SCALE = headingMaxScale(14, 28);
+export const SEGMENT_LABEL_MAX_SCALE = headingMaxScale(14, 20);

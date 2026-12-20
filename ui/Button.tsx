@@ -9,7 +9,7 @@
 import { resolveButtonTreatment, type ButtonVariant } from './buttonStyle';
 import { useColors } from '../theme/ThemeProvider';
 import { radius, space, type } from '../theme/tokens';
-import { isLargeText } from './largeText';
+import { isLargeText, PILL_LABEL_MAX_SCALE } from './largeText';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -88,7 +88,7 @@ export function Button({
         ) : (
           <>
             {icon ? icon({ color: treatment.color, size: small ? 16 : 18 }) : null}
-            <Text style={[small ? styles.labelSmall : styles.label, { color: treatment.color }]} numberOfLines={isLargeText() ? undefined : 1}>
+            <Text style={[small ? styles.labelSmall : styles.label, { color: treatment.color }]} numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE}>
               {label}
             </Text>
           </>

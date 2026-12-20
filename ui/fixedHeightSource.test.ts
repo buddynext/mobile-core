@@ -67,3 +67,30 @@ it('ListRow and SiteSwitcher cap row text and keep the host on one line', () => 
   expect(row).toMatch(/ellipsizeMode=\{subtitleSingleLine \? 'middle'/);
   expect(fs.readFileSync(path.join(ROOT, 'login/SiteSwitcher.tsx'), 'utf8')).toMatch(/subtitleSingleLine/);
 });
+
+/** Every <Text> tag in `src` that clamps on isLargeText() (the short-label pattern) without a font-scale cap. */
+export function uncappedShortLabels(src: string): number {
+  return (src.match(/<Text\b[^>]*>/g) ?? []).filter((t) => t.includes('isLargeText()') && !/maxFontSizeMultiplier=\{(\w+_MAX_SCALE|headingMaxScale\(\d+\))\}/.test(t)).length;
+}
+
+it('detects a short label without a scale cap', () => {
+  expect(uncappedShortLabels('<Text numberOfLines={isLargeText() ? undefined : 1} style={s}>')).toBe(1);
+  expect(uncappedShortLabels('<Text numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE} style={s}>')).toBe(0);
+});
+
+/** Full-width titles and subtitles wrap at word breaks in a whole row; ListRow has its own cap test above. */
+const FULL_WIDTH_TEXT = new Set(['ui/ScreenHeader.tsx', 'ui/ListRow.tsx']);
+
+it('Chip, Button and SegmentedControl labels carry a scale cap so a word never splits across lines', () => {
+  const bad: string[] = [];
+  let controls = 0;
+  for (const file of walk(ROOT)) {
+    const src = fs.readFileSync(file, 'utf8');
+    const rel = path.relative(ROOT, file);
+    if (!src.includes('isLargeText()') || FULL_WIDTH_TEXT.has(rel)) continue;
+    controls++;
+    if (uncappedShortLabels(src)) bad.push(rel);
+  }
+  expect(bad).toEqual([]);
+  expect(controls).toBeGreaterThanOrEqual(3); // Badge, Button, SegmentedControl : the scan must still see them
+});
