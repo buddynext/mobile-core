@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.9/buddynext-mobile-core-1.10.9.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.10/buddynext-mobile-core-1.10.10.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -369,6 +369,12 @@ under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen read
 Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 ## Changelog
+
+= 1.10.10 =
+
+Dev: `AvailableOnWebsite` takes a `testID` for e2e.
+
+* Dev      - `AvailableOnWebsite` takes a `testID` (default `'available-on-website'`) for e2e; `WebsiteRow` passes its own `testID` to the plain-text fallback.
 
 = 1.10.9 =
 

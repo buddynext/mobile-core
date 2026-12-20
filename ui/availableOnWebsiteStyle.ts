@@ -1,3 +1,6 @@
+/** Default `testID` of `AvailableOnWebsite` (its one combined label defeats text matching in e2e). */
+export const AVAILABLE_ON_WEBSITE_TEST_ID = 'available-on-website';
+
 /** Layout of `AvailableOnWebsite`, pure so it is node-tested. */
 export type AvailableOnWebsiteVariant = 'row' | 'inline';
 

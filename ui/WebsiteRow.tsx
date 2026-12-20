@@ -18,13 +18,15 @@ export interface WebsiteRowProps {
   path: string;
   /** Row title; defaults to the kit's "Open on the website". */
   title?: string;
+  /** e2e id for the plain-text fallback (see `AvailableOnWebsite`). */
+  testID?: string;
 }
 
-export function WebsiteRow({ siteUrl, path, title }: WebsiteRowProps) {
+export function WebsiteRow({ siteUrl, path, title, testID }: WebsiteRowProps) {
   const colors = useColors();
   const strings = useUiStrings();
   if (!resolveWebsiteUrl(siteUrl, path)) {
-    return <AvailableOnWebsite title={title} />;
+    return <AvailableOnWebsite title={title} testID={testID} />;
   }
   return (
     <ListRow

@@ -8,7 +8,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme/ThemeProvider';
-import { availableOnWebsiteInset, type AvailableOnWebsiteVariant } from './availableOnWebsiteStyle';
+import { AVAILABLE_ON_WEBSITE_TEST_ID, availableOnWebsiteInset, type AvailableOnWebsiteVariant } from './availableOnWebsiteStyle';
 import { useUiStrings } from './uiStrings';
 
 export interface AvailableOnWebsiteProps {
@@ -16,14 +16,16 @@ export interface AvailableOnWebsiteProps {
   title?: string;
   /** 'row' (default) is a list row with the 16px inset; 'inline' sits inside a content block. */
   variant?: AvailableOnWebsiteVariant;
+  /** e2e id on the outer element (default 'available-on-website'). */
+  testID?: string;
 }
 
-export function AvailableOnWebsite({ title, variant = 'row' }: AvailableOnWebsiteProps) {
+export function AvailableOnWebsite({ title, variant = 'row', testID = AVAILABLE_ON_WEBSITE_TEST_ID }: AvailableOnWebsiteProps) {
   const colors = useColors();
   const strings = useUiStrings();
   const label = title ? `${title}, ${strings.availableOnWebsite}` : strings.availableOnWebsite;
   return (
-    <View style={[styles.row, availableOnWebsiteInset(variant)]} accessible accessibilityRole="text" accessibilityLabel={label}>
+    <View style={[styles.row, availableOnWebsiteInset(variant)]} testID={testID} accessible accessibilityRole="text" accessibilityLabel={label}>
       {title ? <Text style={[styles.title, { color: colors.ink }]}>{title}</Text> : null}
       <Text style={[styles.note, { color: colors.ink3 }]}>{strings.availableOnWebsite}</Text>
     </View>
