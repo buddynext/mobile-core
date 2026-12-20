@@ -12,7 +12,7 @@
 
 import { errorView, selectAsyncState } from './asyncState';
 import { describeApiError } from './describeApiError';
-import { EmptyState, ErrorState, OfflineBar, OfflineState } from './states';
+import { EmptyState, type EmptyStateProps, ErrorState, OfflineBar, OfflineState } from './states';
 import { type ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 
@@ -31,7 +31,7 @@ export interface AsyncBoundaryProps<T> {
   /** REQUIRED — a skeleton shaped like the real layout. No blank screens. */
   skeleton: ReactNode;
   /** REQUIRED — an empty state that tells the member what to do next. */
-  empty: { title: string; message: string; action?: { label: string; onPress: () => void } };
+  empty: { title: string; message: string; icon?: EmptyStateProps['icon']; action?: { label: string; onPress: () => void } };
   /**
    * Optional: turn an error into specific copy. Return `retry: false` for errors a retry
    * cannot fix (forbidden, not found) so no Retry button is drawn. Defaults to
@@ -70,7 +70,7 @@ export function AsyncBoundary<T>({
       return <>{skeleton}</>;
     case 'error': {
       if (errorView(query.error, onNotFound) === 'empty') {
-        return <EmptyState title={empty.title} message={empty.message} action={empty.action} />;
+        return <EmptyState title={empty.title} message={empty.message} icon={empty.icon} action={empty.action} />;
       }
       const d = describeError(query.error);
       return <ErrorState title={d?.title} message={d?.message} onRetry={d?.retry === false ? undefined : query.refetch} />;
@@ -78,7 +78,7 @@ export function AsyncBoundary<T>({
     case 'offline':
       return <OfflineState />;
     case 'empty':
-      return <EmptyState title={empty.title} message={empty.message} action={empty.action} />;
+      return <EmptyState title={empty.title} message={empty.message} icon={empty.icon} action={empty.action} />;
     case 'stale':
       return (
         <View style={styles.fill}>
