@@ -13,9 +13,10 @@
  * grey circles. Never crashes on an empty name.
  */
 
-import { useColors } from '../theme/ThemeProvider';
+import { useColors, useTheme } from '../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { avatarTint, hueFor } from './avatarTint';
 import { isRenderable } from './avatarUri';
 
 export interface AvatarProps {
@@ -38,17 +39,9 @@ function initials(name: string): string {
   return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
 }
 
-/** Stable hue from the name, so each member's fallback is consistent and distinguishable. */
-function hueFor(name: string): number {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) {
-    h = (h * 31 + name.charCodeAt(i)) % 360;
-  }
-  return h;
-}
-
 export function Avatar({ uri, name, size = 44, online = false }: AvatarProps) {
   const colors = useColors();
+  const tint = avatarTint(hueFor(name), useTheme().theme.scheme === 'dark');
   const [failed, setFailed] = useState(false);
 
   // A new uri gets a fresh chance to load.
@@ -58,7 +51,6 @@ export function Avatar({ uri, name, size = 44, online = false }: AvatarProps) {
 
   const dimension = { width: size, height: size, borderRadius: size / 2 };
   const showImage = isRenderable(uri) && !failed;
-  const hue = hueFor(name);
 
   const face = showImage ? (
     <Image
@@ -69,10 +61,10 @@ export function Avatar({ uri, name, size = 44, online = false }: AvatarProps) {
     />
   ) : (
     <View
-      style={[dimension, styles.fallback, { backgroundColor: `hsl(${hue}, 45%, 88%)` }]}
+      style={[dimension, styles.fallback, { backgroundColor: tint.backgroundColor }]}
       accessible={false}
     >
-      <Text style={[styles.text, { color: `hsl(${hue}, 55%, 32%)`, fontSize: size * 0.4 }]}>
+      <Text style={[styles.text, { color: tint.color, fontSize: size * 0.4 }]}>
         {initials(name)}
       </Text>
     </View>
