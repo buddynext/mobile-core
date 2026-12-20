@@ -190,3 +190,64 @@ describe('request hardening', () => {
     expect(reg.getClient('buddynext/v1').defaults.timeout).toBe(5_000);
   });
 });
+
+describe('1.7.0: late site URL and the 401 reset', () => {
+  /** A client whose adapter answers with `status`. */
+  function failing(instance: ReturnType<ReturnType<typeof createClientRegistry>['getClient']>, status: number) {
+    instance.defaults.adapter = async (config) => {
+      const error = Object.assign(new Error(`status ${status}`), {
+        isAxiosError: true,
+        config,
+        response: { status, data: {}, headers: {}, statusText: '', config },
+      });
+      throw error;
+    };
+    return instance;
+  }
+
+  it('reads the site at request time when getSiteUrl is given', async () => {
+    let site = 'https://a.example';
+    const reg = createClientRegistry({ getSiteUrl: () => site, getAuthHeader: () => null });
+    const client = reg.getClient('buddynext/v1');
+    expect((await capture(client)).baseURL).toBe('https://a.example/wp-json/buddynext/v1');
+    site = 'https://b.example/';
+    expect((await capture(client)).baseURL).toBe('https://b.example/wp-json/buddynext/v1');
+    expect(reg.siteUrl).toBe('https://b.example');
+  });
+
+  it('parallel 401s across namespaces sign out once', async () => {
+    const onUnauthorized = jest.fn();
+    const reg = createClientRegistry({ siteUrl: 'https://a.example', getAuthHeader: () => 'Basic abc', onUnauthorized });
+    const calls = [failing(reg.getClient('buddynext/v1'), 401), failing(reg.getClient('mvs/v1'), 401)].flatMap((c) => [
+      c.get('/x').catch(() => undefined),
+      c.get('/y').catch(() => undefined),
+    ]);
+    await Promise.all(calls);
+    await new Promise((r) => setImmediate(r));
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('a new credential arms the reset again', async () => {
+    let header = 'Basic old';
+    const onUnauthorized = jest.fn();
+    const reg = createClientRegistry({ siteUrl: 'https://a.example', getAuthHeader: () => header, onUnauthorized });
+    const client = failing(reg.getClient('buddynext/v1'), 401);
+    await client.get('/x').catch(() => undefined);
+    header = 'Basic new';
+    await client.get('/x').catch(() => undefined);
+    await new Promise((r) => setImmediate(r));
+    expect(onUnauthorized).toHaveBeenCalledTimes(2);
+  });
+
+  it('never resets on a 403, a request without a credential, or a skipUnauthorized call', async () => {
+    const onUnauthorized = jest.fn();
+    let header: string | null = 'Basic abc';
+    const reg = createClientRegistry({ siteUrl: 'https://a.example', getAuthHeader: () => header, onUnauthorized });
+    await failing(reg.getClient('a/v1'), 403).get('/x').catch(() => undefined);
+    await failing(reg.getClient('b/v1'), 401).post('/auth/login', {}, { skipUnauthorized: true }).catch(() => undefined);
+    header = null;
+    await failing(reg.getClient('c/v1'), 401).get('/x').catch(() => undefined);
+    await new Promise((r) => setImmediate(r));
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+});

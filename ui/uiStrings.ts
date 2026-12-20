@@ -60,6 +60,35 @@ export interface UiStrings {
   availableOnWebsite: string;
   /** The link row that opens the same page on the website. */
   openOnWebsite: string;
+  /** Login screen (1.7.0). {product}: the product name; {site}: the site name. */
+  loginSiteTitle: string;
+  loginSiteMessage: string;
+  loginSiteLabel: string;
+  loginSitePlaceholder: string;
+  loginSiteContinue: string;
+  loginSiteInvalid: string;
+  loginSavedSites: string;
+  loginRemoveSite: string;
+  loginTitle: string;
+  loginChangeSite: string;
+  loginUserLabel: string;
+  loginPasswordLabel: string;
+  loginSubmit: string;
+  loginOr: string;
+  loginWebsite: string;
+  /** Exact wording required by Apple's brand rules. */
+  signInWithApple: string;
+  /** {provider}: e.g. "Google". */
+  continueWithProvider: string;
+  loginExpired: string;
+  loginMissing: string;
+  loginWrong: string;
+  loginTokenCannotMint: string;
+  loginTwoFactor: string;
+  loginPasswordUnavailable: string;
+  loginNetwork: string;
+  loginFailed: string;
+  loginWebsiteFailed: string;
 }
 
 /** English defaults — the fallback when the host app never calls setUiStrings. */
@@ -92,6 +121,33 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   gateDisabledMessage: 'This site has not turned on the {product} app. You can still use the website.',
   availableOnWebsite: 'Available on the website',
   openOnWebsite: 'Open on the website',
+  loginSiteTitle: 'Connect to your community',
+  loginSiteMessage: 'Enter the address of the site you use with the {product} app.',
+  loginSiteLabel: 'Site address',
+  loginSitePlaceholder: 'example.com',
+  loginSiteContinue: 'Continue',
+  loginSiteInvalid: 'Enter a site address such as example.com.',
+  loginSavedSites: 'Your sites',
+  loginRemoveSite: 'Remove {site}',
+  loginTitle: 'Sign in to {site}',
+  loginChangeSite: 'Change site',
+  loginUserLabel: 'Email or username',
+  loginPasswordLabel: 'Password',
+  loginSubmit: 'Sign in',
+  loginOr: 'or',
+  loginWebsite: 'Continue on the website',
+  signInWithApple: 'Sign in with Apple',
+  continueWithProvider: 'Continue with {provider}',
+  loginExpired: 'Your sign-in has ended. Please sign in again.',
+  loginMissing: 'Enter your email or username and your password.',
+  loginWrong: 'That email, username or password is not right.',
+  loginTokenCannotMint:
+    'That looks like an app password. Sign in with your account password, or continue on the website.',
+  loginTwoFactor: 'Your account uses two-step sign-in. Continue on the website to finish signing in.',
+  loginPasswordUnavailable: 'This site does not allow password sign-in from the app. Continue on the website.',
+  loginNetwork: 'We could not reach the site. Check your connection and try again.',
+  loginFailed: 'We could not sign you in. Please try again.',
+  loginWebsiteFailed: 'The website did not finish signing you in. Please try again.',
 };
 
 let current: UiStrings = DEFAULT_UI_STRINGS;

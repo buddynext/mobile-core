@@ -1,0 +1,77 @@
+import axios, { type AxiosAdapter } from 'axios';
+
+import { createConditionalCache } from '../api/conditional';
+import { createMemoryStorage } from '../storage/keyValueStorage';
+import { createSiteStore } from './siteStore';
+import { verifySite } from './verifySite';
+
+describe('createSiteStore', () => {
+  it('dedupes spellings of one site and makes the added site active', async () => {
+    const store = createSiteStore({ storage: createMemoryStorage() });
+    await store.getState().addSite({ siteUrl: 'http://x.com/', name: 'X' });
+    await store.getState().addSite({ siteUrl: 'http://X.com', name: 'X again' });
+    expect(store.getState().sites.map((s) => s.name)).toEqual(['X again']);
+    expect(store.getState().activeSiteUrl).toBe('http://x.com');
+  });
+
+  it('switches, removes, and survives a reload', async () => {
+    const storage = createMemoryStorage();
+    const store = createSiteStore({ storage });
+    await store.getState().addSite({ siteUrl: 'https://a.com', name: 'A' });
+    await store.getState().addSite({ siteUrl: 'https://b.com', name: 'B' });
+    await store.getState().setActive('https://a.com/');
+    expect(store.getState().activeSiteUrl).toBe('https://a.com');
+
+    await store.getState().removeSite('https://a.com');
+    expect(store.getState().activeSiteUrl).toBeNull();
+    expect(store.getState().sites.map((s) => s.name)).toEqual(['B']);
+
+    const reloaded = createSiteStore({ storage });
+    await reloaded.getState().hydrate();
+    expect(reloaded.getState().sites.map((s) => s.siteUrl)).toEqual(['https://b.com']);
+    expect(reloaded.getState().hydrated).toBe(true);
+  });
+
+  it('reads corrupt storage as no sites', async () => {
+    const store = createSiteStore({ storage: createMemoryStorage({ 'kit.sites': '{oops' }) });
+    await store.getState().hydrate();
+    expect(store.getState().sites).toEqual([]);
+  });
+});
+
+describe('verifySite', () => {
+  const profile = { name: 'BuddyNext', namespace: 'buddynext/v1' };
+  const answer = (status: number, data: unknown, fail = false) => {
+    const adapter: AxiosAdapter = async (config) => {
+      if (fail) throw new Error('offline');
+      return { status, data, statusText: '', headers: {}, config };
+    };
+    return { client: axios.create({ adapter, validateStatus: () => true }), cache: createConditionalCache() };
+  };
+
+  it('ok: name, logo and doors from the config', async () => {
+    const verdict = await verifySite('https://site.com/', profile, answer(200, {
+      app_enabled: true,
+      branding: { app_name: 'My Club', logo_url: 'https://site.com/l.png' },
+      auth: { social_providers: [{ id: 'apple', label: 'Apple' }], connect_url: 'https://site.com/c/' },
+    }));
+    expect(verdict).toMatchObject({ kind: 'ok', siteUrl: 'https://site.com', name: 'My Club', logo: 'https://site.com/l.png' });
+    expect(verdict.kind === 'ok' && verdict.auth.password).toBe(true);
+  });
+
+  it('wrong-site for a site without the plugin', async () => {
+    expect(await verifySite('https://site.com', profile, answer(404, { code: 'rest_no_route' }))).toEqual({ kind: 'wrong-site' });
+    expect(await verifySite('https://site.com', profile, answer(200, '<html>'))).toEqual({ kind: 'wrong-site' });
+  });
+
+  it('app-off with the plugin reason', async () => {
+    expect(
+      await verifySite('https://site.com', profile, answer(200, { app_enabled: false, disabled: { code: 'x', message: 'Licence lapsed.' } }))
+    ).toEqual({ kind: 'app-off', message: 'Licence lapsed.' });
+  });
+
+  it('unreachable when offline or a 5xx', async () => {
+    expect(await verifySite('https://site.com', profile, answer(0, null, true))).toEqual({ kind: 'unreachable' });
+    expect(await verifySite('https://site.com', profile, answer(503, {}))).toEqual({ kind: 'unreachable' });
+  });
+});

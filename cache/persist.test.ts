@@ -100,3 +100,29 @@ describe('capToFirstPage', () => {
     expect((single.queries[0]!.state.data as { pages: unknown[] }).pages).toHaveLength(1);
   });
 });
+
+describe('persistKey per member (1.7.0)', () => {
+  const { persistKey } = require('./persist');
+  const { isSiteCacheKey } = require('../api/siteKey');
+  const site = 'https://example.com';
+
+  it('keeps the one-argument key unchanged', () => {
+    expect(persistKey(site)).toMatch(/^bn-rq-[0-9a-f]{32}$/);
+  });
+
+  it('gives two members on one site different keys, both under the site', () => {
+    const a = persistKey(site, 'alice');
+    const b = persistKey(site, 'bob');
+    expect(a).not.toBe(b);
+    expect(a.startsWith(`${persistKey(site)}-`)).toBe(true);
+    expect(isSiteCacheKey(a, site)).toBe(true);
+    expect(isSiteCacheKey(b, site)).toBe(true);
+    expect(isSiteCacheKey(persistKey(site), site)).toBe(true);
+  });
+
+  it('never matches another site and never carries the login in clear', () => {
+    const key = persistKey(site, 'alice');
+    expect(isSiteCacheKey(key, 'https://other.com')).toBe(false);
+    expect(key).not.toContain('alice');
+  });
+});

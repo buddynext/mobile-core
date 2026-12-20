@@ -108,7 +108,11 @@ const toHex8 = (n: number): string => n.toString(16).padStart(8, '0');
  * produce a key SecureStore rejects at write time.
  */
 export function siteKey(siteUrl: string): string {
-  const [a, b, c, d] = cyrb128(normalizeSiteUrl(siteUrl));
+  return hash32(normalizeSiteUrl(siteUrl));
+}
+
+function hash32(input: string): string {
+  const [a, b, c, d] = cyrb128(input);
   return toHex8(a) + toHex8(b) + toHex8(c) + toHex8(d);
 }
 
@@ -117,9 +121,21 @@ export function credentialKey(siteUrl: string): string {
   return `bn.cred.${siteKey(siteUrl)}`;
 }
 
-/** Persisted React Query cache bucket for this site (0.18 keys the persister with this). */
-export function queryCacheKey(siteUrl: string): string {
-  return `bn-rq-${siteKey(siteUrl)}`;
+/**
+ * Persisted React Query cache bucket. With a member (1.7.0) the key is per site AND per
+ * member, so the next member to sign in on the same site can never restore the previous
+ * one's cache. The member id is hashed, so no login name sits in a storage key. Without a
+ * member it is the 1.6 per-site key, unchanged.
+ */
+export function queryCacheKey(siteUrl: string, memberId?: string | number): string {
+  const base = `bn-rq-${siteKey(siteUrl)}`;
+  return memberId === undefined || memberId === '' ? base : `${base}-${hash32(String(memberId))}`;
+}
+
+/** True when `key` is a persisted cache of this site: the per-site key or any member's. */
+export function isSiteCacheKey(key: string, siteUrl: string): boolean {
+  const base = queryCacheKey(siteUrl);
+  return key === base || key.startsWith(`${base}-`);
 }
 
 /** SecureStore's permitted key charset, exported so a test can assert against it. */

@@ -18,9 +18,12 @@
 
 import { queryCacheKey } from '../api/siteKey';
 
-/** The AsyncStorage key for a site's persisted cache. */
-export function persistKey(siteUrl: string): string {
-  return queryCacheKey(siteUrl);
+/**
+ * The storage key for a persisted cache: per site, and per member when `memberId` is given
+ * (1.7.0; pass the signed-in login). The one-argument form is the 1.6 per-site key.
+ */
+export function persistKey(siteUrl: string, memberId?: string | number): string {
+  return queryCacheKey(siteUrl, memberId);
 }
 
 /**

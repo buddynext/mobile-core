@@ -255,3 +255,42 @@ export { externalUrl, resolveWebsiteUrl } from './web/resolveWebsiteUrl';
 // Site time: the site's zone, the server's clock, the locale's week start.
 export { countdown, formatInSiteZone, serverNow, weekStart } from './format/siteTime';
 export type { Countdown } from './format/siteTime';
+
+// ── 1.7.0: sign-in, sites and sign-out ───────────────────────────────────────────
+//
+// The decisions behind the kit login screen (the screen and the site switcher are on
+// `@buddynext/mobile-core/login`; `createAppSession` is on `.../auth/appSession`).
+export { looksLikeAppPassword, passwordLogin, readMintedCredential } from './auth/passwordLogin';
+export type { PasswordLoginParams, PasswordLoginResult } from './auth/passwordLogin';
+export {
+  passwordErrorKind,
+  passwordErrorMessage,
+  providerLabel,
+  selectDoors,
+  siteUrlFromInput,
+} from './login/loginModel';
+export type { LoginDoors, PasswordErrorKind } from './login/loginModel';
+// Saved sites and the storage seam they write through.
+export { createSiteStore } from './sites/siteStore';
+export type { SavedSite, SiteState, SiteStore, SiteStoreOptions } from './sites/siteStore';
+export { verifySite } from './sites/verifySite';
+export type { SiteVerdict } from './sites/verifySite';
+export { createGatedStorage, createMemoryStorage } from './storage/keyValueStorage';
+export type { KeyValueStorage } from './storage/keyValueStorage';
+export { isSiteCacheKey } from './api/siteKey';
+// The 401 reset and site-scoped sign-out.
+export {
+  attachUnauthorizedHandler,
+  createUnauthorizedLatch,
+  shouldResetOn401,
+} from './session/unauthorized';
+export type { UnauthorizedHandlerOptions } from './session/unauthorized';
+export { registerSignOutCleanup } from './session/cleanup';
+export type { CleanupContext, SignOutCleanup } from './session/cleanup';
+export { signOutSite, switchSite } from './session/signOutSite';
+export type {
+  ClearableQueryClient,
+  SignOutOptions,
+  SignOutReport,
+  SwitchSiteOptions,
+} from './session/signOutSite';

@@ -17,7 +17,7 @@ Every release is additive, follows `APP-STANDARD.md` and `APP-SKELETON.md`, has 
 - **K6-6 `openOnWebsite` and the plain-text "Available on the website" row** (moved up from 1.10.0: the product plans' W1 and W2 hand-off items need it, so it cannot wait for 1.10.0). (JET-KR-04, MVA-KR-07, LST-KR-07, EVT-KR-04, KR-LRN-7, KR-CB-12)
 - **K6-7 Time helpers:** format a UTC instant in the site's timezone from the config `time` block, a countdown anchored to the server clock, and the week start for a locale. (EVT-KR-12)
 
-## 1.7.0: sign-in, sites and sign-out
+## 1.7.0: sign-in, sites and sign-out (shipped; the create-account door moves to a later release)
 - **K7-1 The kit login screen,** driven by `/app/config` `auth`: password, providers, "Continue on the website", the Apple rule, create account; the scheme, namespace, password route and app name are parameters; a pre-sign-in terms slot; the address field starts empty and replaces. (JET-KR-03, MVA-KR-01, LST-KR-03, EVT-KR-03, KR-LRN-1, KR-CB-5)
 - **K7-2 Site connect and saved sites** with a switcher. (same requests)
 - **K7-3 401 reset and error boundary** with Retry. (MVA-KR-06, KR-CB-6)

@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.6.1/buddynext-mobile-core-1.6.1.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.7.0/buddynext-mobile-core-1.7.0.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -152,7 +152,67 @@ Register a scope per list with `registerEntityScope` and `patchEntityEverywhere`
 - `tooling/check.sh`: `"check": "bash node_modules/@buddynext/mobile-core/tooling/check.sh"`
   runs typecheck, lint (when there is an `eslint.config.*`) and tests. The kit runs it too.
 
+## Sign-in, sites and sign-out (1.7.0)
+
+One login screen for every app, from `@buddynext/mobile-core/login`:
+
+```tsx
+import { LoginScreen } from '@buddynext/mobile-core/login';
+
+<LoginScreen
+  product={{ ...brand.product, scheme: brand.scheme, appName: brand.name }}
+  sites={siteStore}               // omit with lockedSiteUrl for a white-label build
+  onSiteChosen={restoreSavedSignIn} // true when a saved site still has a credential
+  onSignedIn={({ siteUrl, credential }) => startSession(siteUrl, credential)}
+  notice={expired ? strings.loginExpired : null}
+/>
+```
+
+- Doors come from the site's `/app/config` `auth` block (`selectDoors`): the password form
+  (the plugin mints an app password from the WordPress password; only that is stored), a
+  button per social provider, and "Continue on the website" (the connect-app bridge, or
+  core's authorize-application screen on an older plugin). On iOS a provider list without
+  Apple is dropped (App Store rule 4.8); Apple's button says "Sign in with Apple".
+- The password route is `/<namespace>/auth/login` (`loginPath` to change it). An app
+  password typed as the password is never minted from: when the route refuses it, it is
+  checked against core's `/wp/v2/users/me` and kept if core accepts it; otherwise
+  `*_token_cannot_mint` and a two-factor account each get a clear message that points to the
+  website door.
+- The scheme and app name are the brand's: `createAppSession({ scheme, appName })` from
+  `@buddynext/mobile-core/auth/appSession`. The 1.6 `signIn` / `connectViaBridge` exports
+  stay BuddyNext's.
+- The site address field starts empty, and `siteUrlFromInput` keeps the last URL when a paste
+  is appended to old text. `createSiteStore({ storage })` keeps saved sites (deduped by site
+  key) and the active one; `verifySite` answers `ok`, `wrong-site`, `unreachable` or `app-off`.
+- `createClientRegistry({ getSiteUrl, getAuthHeader, onUnauthorized })`: the site is read per
+  request, so one registry follows a site switch, and a 401 on a request that carried the
+  credential calls `onUnauthorized` once (never for a 403, a public call, or a call with
+  `skipUnauthorized: true`).
+- Sign-out: `signOutSite({ siteUrl, queryClient, stopPersister, storage, deleteCredential })`
+  runs registered cleanups (`registerSignOutCleanup`), clears the credential, stops the
+  persister, clears the query cache, removes every persisted cache of that site, then
+  deletes the stored credential. Other sites are untouched.
+- Persist per member: `persistKey(siteUrl, login)`, and write through
+  `createGatedStorage(storage)` so a throttled write cannot land after sign-out.
+- Switch site: `switchSite({ queryClient, stopPersister, activate })` keeps the old site's
+  credential and disk cache.
+- `ErrorBoundary` and `RouteErrorBoundary` (`/ui`) show the kit error state with Retry.
+  In expo-router: `export { RouteErrorBoundary as ErrorBoundary } from '@buddynext/mobile-core/ui'`.
+
 ## Changelog
+
+= 1.7.0 =
+
+Sign-in, saved sites and a sign-out that leaves nothing behind.
+
+* New      - One login screen for every app: password door, social and Apple buttons, and Continue on the website, driven by the site's auth block.
+* New      - The password door mints an app password from the WordPress password; an app password typed as the password gets a clear message.
+* New      - Saved sites with a switcher, site verification, and an address field that replaces instead of appending.
+* New      - The client registry can read the site per request and resets the session once on a 401.
+* New      - `signOutSite` clears the credential, the persister, the query cache and the site's persisted caches, with a cleanup registry.
+* New      - Error boundaries with Retry for screens and expo-router routes.
+* Fix      - The persisted cache key can be per site and per member, so the next member on a site never restores the previous member's data.
+* Dev      - `createAppSession({ scheme, appName })` takes the brand's scheme and name. Additive only: every 1.6 export behaves as before.
 
 = 1.6.1 =
 
