@@ -21,6 +21,7 @@
 
 import axios, { type AxiosInstance } from 'axios';
 
+import { getCredentialSiteUrl as storeCredentialSiteUrl } from '../session/sessionStore';
 import { createUnauthorizedLatch, attachUnauthorizedHandler } from '../session/unauthorized';
 import { normalizeSiteUrl } from './siteKey';
 
@@ -57,6 +58,13 @@ export interface ClientRegistryOptions {
   /** Read at REQUEST time on every call. Never captured at build time. */
   getAuthHeader: AuthHeaderSource;
   /**
+   * The site the credential was issued for (1.7.0), read at request time. The header is sent
+   * only when it equals the request's site, so a credential never reaches another site.
+   * Defaults to the session store's `credentialSiteUrl` when `getSiteUrl` is given; with a
+   * fixed `siteUrl` and no source, the header is sent as in 1.6.
+   */
+  getCredentialSiteUrl?: () => string | null;
+  /**
    * Per-request timeout in ms. A mobile network stalls; a request with no ceiling hangs a
    * screen's loading state forever. Defaults to 20s.
    */
@@ -71,10 +79,17 @@ function baseUrlFor(normalizedSite: string, namespace: string): string {
   return `${normalizedSite}/wp-json/${ns}`;
 }
 
+/** False when the request names an absolute URL on another origin, or a baseURL off the site. */
+function targetsSite(config: { url?: string; baseURL?: string }, site: string): boolean {
+  const target = /^[a-z][a-z0-9+.-]*:\/\//i.test(config.url ?? '') ? config.url ?? '' : config.baseURL ?? '';
+  return target === site || target.startsWith(`${site}/`);
+}
+
 export function createClientRegistry({
   siteUrl = '',
   getSiteUrl,
   getAuthHeader,
+  getCredentialSiteUrl = getSiteUrl ? storeCredentialSiteUrl : undefined,
   onUnauthorized,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }: ClientRegistryOptions): ClientRegistry {
@@ -90,11 +105,15 @@ export function createClientRegistry({
     });
 
     instance.interceptors.request.use((config) => {
+      const site = getSiteUrl ? normalizeSiteUrl(getSiteUrl()) : normalizedSite;
       if (getSiteUrl) {
-        config.baseURL = baseUrlFor(normalizeSiteUrl(getSiteUrl()), namespace);
+        config.baseURL = baseUrlFor(site, namespace);
       }
       // The late read. Evaluated now, on this request, not when the instance was made.
-      const header = getAuthHeader();
+      // A credential goes only to the site it was issued for.
+      const credentialSite = getCredentialSiteUrl ? getCredentialSiteUrl() : site;
+      const sameSite = credentialSite !== null && normalizeSiteUrl(credentialSite) === site && targetsSite(config, site);
+      const header = sameSite ? getAuthHeader() : null;
       if (header) {
         config.headers.set('Authorization', header);
       } else {

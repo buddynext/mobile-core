@@ -19,6 +19,7 @@
 
 import { createStore } from 'zustand/vanilla';
 
+import { normalizeSiteUrl } from '../api/siteKey';
 import { basicAuthHeader, type AppCredential } from '../auth/appPassword';
 
 export interface SessionState {
@@ -26,6 +27,11 @@ export interface SessionState {
   activeSiteUrl: string | null;
   /** The active site's credential, or null when signed out there. */
   credential: AppCredential | null;
+  /**
+   * The site `credential` was issued for, normalised (1.7.0). The client registry sends the
+   * credential only to this site, so a site switch can never carry it to another one.
+   */
+  credentialSiteUrl: string | null;
 
   /** Establish a signed-in session. Called after a successful sign-in or a boot restore. */
   setSession: (siteUrl: string, credential: AppCredential) => void;
@@ -40,11 +46,13 @@ export interface SessionState {
 export const sessionStore = createStore<SessionState>((set) => ({
   activeSiteUrl: null,
   credential: null,
+  credentialSiteUrl: null,
 
-  setSession: (siteUrl, credential) => set({ activeSiteUrl: siteUrl, credential }),
-  setActiveSite: (siteUrl) => set({ activeSiteUrl: siteUrl, credential: null }),
-  clearCredential: () => set({ credential: null }),
-  reset: () => set({ activeSiteUrl: null, credential: null }),
+  setSession: (siteUrl, credential) =>
+    set({ activeSiteUrl: siteUrl, credential, credentialSiteUrl: normalizeSiteUrl(siteUrl) }),
+  setActiveSite: (siteUrl) => set({ activeSiteUrl: siteUrl, credential: null, credentialSiteUrl: null }),
+  clearCredential: () => set({ credential: null, credentialSiteUrl: null }),
+  reset: () => set({ activeSiteUrl: null, credential: null, credentialSiteUrl: null }),
 }));
 
 /**
@@ -63,4 +71,9 @@ export function getAuthHeader(): string | null {
 /** True when the active site has a credential. */
 export function isSignedIn(): boolean {
   return sessionStore.getState().credential !== null;
+}
+
+/** The site the in-memory credential belongs to, or null when signed out (1.7.0). */
+export function getCredentialSiteUrl(): string | null {
+  return sessionStore.getState().credentialSiteUrl;
 }

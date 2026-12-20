@@ -45,6 +45,8 @@ export interface PasswordSignInParams {
   user: string;
   password: string;
   deviceName?: string;
+  /** Development builds only: allow the password door over plain http. */
+  allowInsecure?: boolean;
 }
 
 export interface AppSession {

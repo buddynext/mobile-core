@@ -180,6 +180,7 @@ export function LoginScreen({
       loginPath: product.loginPath,
       user: user.trim(),
       password,
+      allowInsecure: __DEV__,
       deviceName: deviceName ?? `${appName} on ${Platform.OS === 'ios' ? 'iOS' : 'Android'}`,
     });
     setBusy(false);
@@ -216,7 +217,7 @@ export function LoginScreen({
     await sites?.getState().setActive(null);
   };
 
-  const doors = ready ? selectDoors(ready.auth, Platform.OS) : null;
+  const doors = ready ? selectDoors(ready.auth, Platform.OS, ready.siteUrl, __DEV__) : null;
 
   return (
     <KeyboardAvoidingView style={[styles.fill, { backgroundColor: colors.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -291,6 +292,12 @@ export function LoginScreen({
                 <FormField label={strings.loginPasswordLabel} value={password} onChangeText={setPassword} secure />
                 <Button label={strings.loginSubmit} block busy={busy} onPress={() => void signInWithPassword()} />
               </View>
+            ) : null}
+
+            {doors.passwordInsecure ? (
+              <Text style={[styles.body, { color: colors.ink3 }]} accessibilityLiveRegion="polite">
+                {strings.loginInsecureSite}
+              </Text>
             ) : null}
 
             {error ? (

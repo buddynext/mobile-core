@@ -251,3 +251,42 @@ describe('1.7.0: late site URL and the 401 reset', () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
 });
+
+describe('1.7.0: a credential goes only to its own site', () => {
+  const auth = (config: AxiosRequestConfig) => (config.headers as { Authorization?: string } | undefined)?.Authorization;
+
+  it('never sends site A credential to site B after a switch', async () => {
+    let site = 'https://a.example';
+    const reg = createClientRegistry({
+      getSiteUrl: () => site,
+      getAuthHeader: () => 'Basic for-a',
+      getCredentialSiteUrl: () => 'https://a.example/',
+    });
+    const client = reg.getClient('buddynext/v1');
+    expect(auth(await capture(client))).toBe('Basic for-a');
+    site = 'https://b.example';
+    const seen = await capture(client);
+    expect(seen.baseURL).toBe('https://b.example/wp-json/buddynext/v1');
+    expect(auth(seen)).toBeUndefined();
+  });
+
+  it('defaults to the session store site with getSiteUrl', async () => {
+    const { sessionStore, getAuthHeader } = await import('../session/sessionStore');
+    let site = 'https://a.example';
+    const reg = createClientRegistry({ getSiteUrl: () => site, getAuthHeader });
+    const client = reg.getClient('buddynext/v1');
+    sessionStore.getState().setSession('https://a.example', { userLogin: 'ann', password: 'pw' });
+    expect(auth(await capture(client))).toMatch(/^Basic /);
+    site = 'https://b.example';
+    expect(auth(await capture(client))).toBeUndefined();
+    sessionStore.getState().reset();
+  });
+
+  it('drops the header for an absolute URL on another origin, or a look-alike host', async () => {
+    const reg = createClientRegistry({ siteUrl: 'https://a.example', getAuthHeader: () => 'Basic for-a' });
+    const client = reg.getClient('buddynext/v1');
+    expect(auth(await capture(client, { url: 'https://evil.example/x' }))).toBeUndefined();
+    expect(auth(await capture(client, { url: 'https://a.example.evil.example/x' }))).toBeUndefined();
+    expect(auth(await capture(client, { url: 'https://a.example/wp-json/x' }))).toBe('Basic for-a');
+  });
+});
