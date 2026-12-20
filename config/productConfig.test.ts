@@ -115,6 +115,42 @@ describe('readProductConfig: the unwrap hook', () => {
         throw new Error('boom');
       },
     };
-    expect(readProductConfig({ app_enabled: true }, broken)).toBeNull();
+    expect(readProductConfig({ data: { app_enabled: true } }, broken)).toBeNull();
+  });
+});
+
+describe('top level first (Learnomy moved to the standard shape)', () => {
+  const learnomy: ProductProfile = {
+    name: 'Learnomy',
+    namespace: 'learnomy/v1',
+    unwrap: (raw) => (raw as { data?: unknown }).data,
+  };
+
+  it('reads a top-level body without calling unwrap', () => {
+    const unwrap = jest.fn();
+    const body = {
+      app_enabled: true,
+      features: { quizzes: true },
+      auth: {},
+      time: { site_timezone: 'Europe/Berlin', gmt_offset: 1, server_utc: '2026-12-20T10:00:00Z' },
+      links: { privacy: 'https://l/p' },
+      contract_version: 1,
+      min_app_version: '1.0.0',
+    };
+    const config = readProductConfig(body, { ...learnomy, unwrap })!;
+    expect(unwrap).not.toHaveBeenCalled();
+    expect(config).toMatchObject({ app_enabled: true, features: { quizzes: true }, contract_version: 1 });
+    expect(config.time?.site_timezone).toBe('Europe/Berlin');
+  });
+
+  it('still unwraps the old `data` body from a site not yet updated', () => {
+    expect(readProductConfig({ data: { app_enabled: true, auth: {} } }, learnomy)?.app_enabled).toBe(true);
+  });
+
+  it('serverUtc replaces a stale time.server_utc, and leaves an absent time block absent', () => {
+    const body = { app_enabled: true, time: { site_timezone: '', gmt_offset: 0, server_utc: '2026-01-01T00:00:00Z' } };
+    expect(readProductConfig(body, learnomy, '2026-12-20T10:05:00.000Z')?.time?.server_utc).toBe('2026-12-20T10:05:00.000Z');
+    expect(readProductConfig(body, learnomy, null)?.time?.server_utc).toBe('2026-01-01T00:00:00Z');
+    expect(readProductConfig({ app_enabled: true }, learnomy, '2026-12-20T10:05:00.000Z')?.time).toBeNull();
   });
 });

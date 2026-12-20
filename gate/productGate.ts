@@ -40,7 +40,10 @@ export type ProductGateStatus =
   | { ok: false; reason: ProductGateReason; disabled?: DisabledReason | null; minAppVersion?: string };
 
 /** What the fetch hands the gate. `status` lets a 404 read as wrong-site, not offline. */
-export type ProductConfigFetch = { reachable: false } | { reachable: true; status: number; body: unknown };
+export type ProductConfigFetch =
+  | { reachable: false }
+  /** `serverUtc`: the HTTP Date of a 304, the only fresh server clock a kept body has. */
+  | { reachable: true; status: number; body: unknown; serverUtc?: string | null };
 
 export interface FetchProductConfigOptions {
   /** Injectable for tests; defaults to a fresh axios instance that never throws on status. */
@@ -76,7 +79,12 @@ export async function fetchProductConfig(
   if (!result.ok || result.status >= SERVER_ERROR_FLOOR) {
     return { reachable: false };
   }
-  return { reachable: true, status: result.status, body: result.body };
+  return {
+    reachable: true,
+    status: result.status,
+    body: result.body,
+    serverUtc: result.revalidated ? result.date : null,
+  };
 }
 
 export interface ProductGateParams {
@@ -92,7 +100,7 @@ export function evaluateProductGate(
   if (!fetched.reachable) {
     return { ok: false, reason: 'unreachable' };
   }
-  const config = fetched.status < 400 ? readProductConfig(fetched.body, profile) : null;
+  const config = fetched.status < 400 ? readProductConfig(fetched.body, profile, fetched.serverUtc) : null;
   if (!config) {
     return { ok: false, reason: 'wrong-site' };
   }

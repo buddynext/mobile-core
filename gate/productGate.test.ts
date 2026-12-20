@@ -106,10 +106,23 @@ describe('ETag revalidation', () => {
     const second = await fetchProductConfig('https://site.com', BN, { client, cache });
 
     expect(seen[0]!.headers['If-None-Match']).toBeUndefined();
+    expect(second).toMatchObject({ reachable: true, body: OPEN });
     expect(seen[1]!.headers['If-None-Match']).toBe('"v1"');
     expect(seen[1]!.url).toBe('https://site.com/wp-json/buddynext/v1/app/config');
-    expect(second).toEqual(first);
     expect(evaluateProductGate(second, BN, APP).ok).toBe(true);
+  });
+
+  it('on a 304 the server time is the HTTP Date header, not the cached server_utc', async () => {
+    const cache = createConditionalCache();
+    const timed = { ...OPEN, time: { site_timezone: '', gmt_offset: 0, server_utc: '2026-12-20T10:00:00Z' } };
+    const { client } = scripted([
+      { status: 200, data: timed, headers: { etag: '"v1"', date: 'Sun, 20 Dec 2026 10:00:00 GMT' } },
+      { status: 304, headers: { date: 'Sun, 20 Dec 2026 10:45:30 GMT' } },
+    ]);
+    const first = evaluateProductGate(await fetchProductConfig('https://site.com', BN, { client, cache }), BN, APP);
+    const second = evaluateProductGate(await fetchProductConfig('https://site.com', BN, { client, cache }), BN, APP);
+    expect(first.ok && first.config.time?.server_utc).toBe('2026-12-20T10:00:00Z');
+    expect(second.ok && second.config.time?.server_utc).toBe('2026-12-20T10:45:30.000Z');
   });
 
   it('a changed body (licence lapsed) replaces the kept one', async () => {

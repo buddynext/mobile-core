@@ -84,6 +84,10 @@ function readTime(value: unknown): AppTime | null {
   };
 }
 
+function withServerUtc(time: AppTime | null, serverUtc?: string | null): AppTime | null {
+  return time && serverUtc ? { ...time, server_utc: serverUtc } : time;
+}
+
 function readDisabled(value: unknown): DisabledReason | null {
   if (!isObject(value)) {
     return null;
@@ -103,13 +107,21 @@ export function productConfigPath(profile: ProductProfile): string {
  * Read a raw `/app/config` body into the one shape, or null when the body is not this
  * product's config at all (an HTML page, a WordPress `rest_no_route` error, a stranger's API).
  * A body counts as a config when it carries at least one of `app_enabled`, `features`, `auth`.
+ *
+ * The top level is read first: a body that already has `app_enabled` there is the standard
+ * shape and `unwrap` is skipped, so a plugin that moves to the shape needs no app release.
+ *
+ * `serverUtc` replaces `time.server_utc` when given: on a 304 the kept body's `server_utc`
+ * is stale (plugins leave it out of the ETag), so the caller passes the HTTP `Date` header.
  */
-export function readProductConfig(raw: unknown, profile: ProductProfile): ProductConfig | null {
-  let body: unknown;
-  try {
-    body = profile.unwrap ? profile.unwrap(raw) : raw;
-  } catch {
-    return null;
+export function readProductConfig(raw: unknown, profile: ProductProfile, serverUtc?: string | null): ProductConfig | null {
+  let body: unknown = raw;
+  if (profile.unwrap && !(isObject(raw) && 'app_enabled' in raw)) {
+    try {
+      body = profile.unwrap(raw);
+    } catch {
+      return null;
+    }
   }
   if (!isObject(body) || !SHAPE_KEYS.some((key) => key in body)) {
     return null;
@@ -119,7 +131,7 @@ export function readProductConfig(raw: unknown, profile: ProductProfile): Produc
     app_enabled: body.app_enabled === true,
     features: pick(body.features, isBool),
     auth: isObject(body.auth) ? body.auth : null,
-    time: readTime(body.time),
+    time: withServerUtc(readTime(body.time), serverUtc),
     links: pick(body.links, isString),
     config_version:
       typeof version === 'number' || (typeof version === 'string' && version !== '') ? version : null,
