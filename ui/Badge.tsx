@@ -37,7 +37,7 @@ export function Chip({ label, selected = false, onPress, maxWidth = 220 }: ChipP
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      // The pill stays 34pt for dense filter rows; the slop makes the target 44pt.
+      // The pill is 34pt at normal text and grows with large text (minHeight, never a fixed height); the slop makes the target 44pt.
       hitSlop={CHIP_HIT_SLOP}
       style={[
         styles.chip,
@@ -60,6 +60,6 @@ const CHIP_HIT_SLOP = { top: 5, bottom: 5, left: 0, right: 0 };
 const styles = StyleSheet.create({
   badge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
-  chip: { paddingHorizontal: 14, height: 34, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  chip: { paddingHorizontal: 14, paddingVertical: 6, minHeight: 34, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontSize: 14, fontWeight: '600' },
 });

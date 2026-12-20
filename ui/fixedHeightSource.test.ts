@@ -1,0 +1,69 @@
+/**
+ * Source scan: a style may not pin a fixed `height` where scalable text can sit in it - the text
+ * is cut in half at the largest accessibility size (Chip had `height: 34`). Use minHeight plus
+ * padding. A fixed height is only for pinned text (allowFontScaling off / maxFontSizeMultiplier 1)
+ * or a pure icon/shape; those are listed below with the reason. Adding to the list is a review call.
+ * Rule is by key, not by "style also holds a <Text>", because the Text is usually a child element
+ * the scan cannot tie to the style reliably.
+ */
+import fs from 'fs';
+import path from 'path';
+
+const ROOT = path.resolve(__dirname, '..');
+const SKIP = new Set(['node_modules', 'ios', 'docs']);
+
+const ALLOWED: Record<string, string> = {
+  'ui/Avatar.tsx#*': 'initials pinned (maxFontSizeMultiplier 1)',
+  'ui/ReactionPicker.tsx#*': 'emoji pinned (allowFontScaling false)',
+  'ui/Badge.tsx#badge': 'count pinned (maxFontSizeMultiplier 1)',
+  'ui/OptionCard.tsx#check': 'icon-only tick',
+  'ui/ScreenHeader.tsx#back': 'icon-only back button',
+  'ui/ListSection.tsx#hairline': 'divider',
+  'login/LoginScreen.tsx#box': 'checkbox glyph',
+};
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (SKIP.has(e.name)) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, out);
+    else if (/\.tsx$/.test(e.name) && !/\.test\./.test(e.name)) out.push(p);
+  }
+  return out;
+}
+
+/** Every `height:` key (not minHeight/maxHeight/lineHeight) with the style name it sits in. */
+export function fixedHeights(src: string): string[] {
+  const hits: string[] = [];
+  let style = '';
+  for (const line of src.split('\n')) {
+    const open = line.match(/^\s*(\w+):\s*\{/);
+    if (open) style = open[1];
+    if (/(^|[\s{,])height:\s/.test(line)) hits.push(open && /\bheight:/.test(line) ? open[1] : style);
+  }
+  return hits;
+}
+
+it('detects a fixed height and ignores minHeight / lineHeight', () => {
+  expect(fixedHeights("  chip: { height: 34, borderRadius: 17 },")).toEqual(['chip']);
+  expect(fixedHeights('  chip: { minHeight: 34, lineHeight: 20 },')).toEqual([]);
+  expect(fixedHeights('  x: {\n    height: 4,\n  },')).toEqual(['x']);
+});
+
+it('no kit style pins a height around scalable text', () => {
+  const bad: string[] = [];
+  for (const file of walk(ROOT)) {
+    const rel = path.relative(ROOT, file);
+    for (const style of fixedHeights(fs.readFileSync(file, 'utf8'))) {
+      if (!(`${rel}#*` in ALLOWED) && !(`${rel}#${style}` in ALLOWED)) bad.push(`${rel}#${style}`);
+    }
+  }
+  expect(bad).toEqual([]);
+});
+
+it('ListRow and SiteSwitcher cap row text and keep the host on one line', () => {
+  const row = fs.readFileSync(path.join(ROOT, 'ui/ListRow.tsx'), 'utf8');
+  expect(row).toMatch(/maxFontSizeMultiplier=\{ROW_TITLE_MAX_SCALE\}/);
+  expect(row).toMatch(/ellipsizeMode=\{subtitleSingleLine \? 'middle'/);
+  expect(fs.readFileSync(path.join(ROOT, 'login/SiteSwitcher.tsx'), 'utf8')).toMatch(/subtitleSingleLine/);
+});
