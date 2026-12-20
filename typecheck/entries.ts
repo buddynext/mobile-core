@@ -15,5 +15,6 @@ import * as _ui_cachedImage from '../ui/CachedImage';
 import * as _ui_haptics from '../ui/haptics';
 import * as _ui_reactionPicker from '../ui/ReactionPicker';
 import * as _ui_skeletons from '../ui/skeletons';
+import * as _i18n from '../i18n';
 
-export const entries = [_root, _login, _offline, _push, _theme, _ui, _ui_cachedImage, _ui_haptics, _ui_reactionPicker, _ui_skeletons];
+export const entries = [_root, _login, _offline, _push, _theme, _ui, _ui_cachedImage, _ui_haptics, _ui_reactionPicker, _ui_skeletons, _i18n];
