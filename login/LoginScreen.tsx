@@ -26,6 +26,7 @@ import {
 } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { Check } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 
 import type { AppCredential } from '../auth/appPassword';
@@ -52,6 +53,7 @@ import {
   selectDoors,
   signInHeld,
   siteUrlFromInput,
+  loginContentPadding,
   termsGate,
   termsStep,
 } from './loginModel';
@@ -133,6 +135,7 @@ export function LoginScreen({
   onRemoveSite,
 }: LoginScreenProps) {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const strings = useUiStrings();
   const appName = product.appName ?? product.name;
   const session = useMemo(
@@ -285,7 +288,7 @@ export function LoginScreen({
 
   return (
     <KeyboardAvoidingView style={[styles.fill, { backgroundColor: colors.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, loginContentPadding(insets)]} keyboardShouldPersistTaps="handled">
         {notice ? (
           <Text style={[styles.notice, { color: colors.ink2, backgroundColor: colors.surfaceSunken }]} accessibilityLiveRegion="polite">
             {notice}
