@@ -7,7 +7,7 @@
  * inside axios's own request pipeline, which a hand-rolled fake would not run.
  */
 
-import type { AxiosRequestConfig } from 'axios';
+import axios, { type AxiosRequestConfig } from 'axios';
 
 import { createClientRegistry } from './clients';
 
@@ -282,11 +282,34 @@ describe('1.7.0: a credential goes only to its own site', () => {
     sessionStore.getState().reset();
   });
 
-  it('drops the header for an absolute URL on another origin, or a look-alike host', async () => {
-    const reg = createClientRegistry({ siteUrl: 'https://a.example', getAuthHeader: () => 'Basic for-a' });
+  /** Where the request really went, and whether it carried the credential. */
+  async function sent(client: ReturnType<ReturnType<typeof createClientRegistry>['getClient']>, url: string) {
+    const seen = await capture(client, { url });
+    return { to: new URL(axios.getUri(seen)), auth: auth(seen) };
+  }
+
+  it('never carries the credential off the site, however the URL is spelled', async () => {
+    const reg = createClientRegistry({ siteUrl: 'https://site.com', getAuthHeader: () => 'Basic for-site' });
     const client = reg.getClient('buddynext/v1');
-    expect(auth(await capture(client, { url: 'https://evil.example/x' }))).toBeUndefined();
-    expect(auth(await capture(client, { url: 'https://a.example.evil.example/x' }))).toBeUndefined();
-    expect(auth(await capture(client, { url: 'https://a.example/wp-json/x' }))).toBe('Basic for-a');
+    for (const url of ['//evil.com/x', 'https://site.com.evil.com/x', '\\\\evil.com', 'https://evil.com/x', '/feed']) {
+      const { to, auth: header } = await sent(client, url);
+      if (header) {
+        expect(to.host).toBe('site.com');
+      }
+      expect(to.host === 'site.com' || header === undefined).toBe(true);
+    }
+    expect((await sent(client, '/feed')).auth).toBe('Basic for-site');
   });
+
+  it('keeps a subfolder site inside its folder', async () => {
+    const reg = createClientRegistry({ siteUrl: 'https://host.com/community', getAuthHeader: () => 'Basic sub' });
+    const client = reg.getClient('buddynext/v1');
+    const ok = await sent(client, '/feed');
+    expect(ok.to.pathname).toBe('/community/wp-json/buddynext/v1/feed');
+    expect(ok.auth).toBe('Basic sub');
+    // Another install on the same host is another site.
+    const other = await capture(client, { baseURL: 'https://host.com/other/wp-json/buddynext/v1', url: '/feed' });
+    expect(auth(other)).toBeUndefined();
+  });
+
 });

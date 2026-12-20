@@ -19,7 +19,7 @@
  * credential, so one registry built at import time follows the site picker.
  */
 
-import axios, { type AxiosInstance } from 'axios';
+import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 
 import { getCredentialSiteUrl as storeCredentialSiteUrl } from '../session/sessionStore';
 import { createUnauthorizedLatch, attachUnauthorizedHandler } from '../session/unauthorized';
@@ -79,10 +79,21 @@ function baseUrlFor(normalizedSite: string, namespace: string): string {
   return `${normalizedSite}/wp-json/${ns}`;
 }
 
-/** False when the request names an absolute URL on another origin, or a baseURL off the site. */
-function targetsSite(config: { url?: string; baseURL?: string }, site: string): boolean {
-  const target = /^[a-z][a-z0-9+.-]*:\/\//i.test(config.url ?? '') ? config.url ?? '' : config.baseURL ?? '';
-  return target === site || target.startsWith(`${site}/`);
+/**
+ * True when the request resolves to the site: same protocol and host, and inside the
+ * site's path (a subfolder install). Resolved the way axios resolves it, so `//host`,
+ * backslashes and absolute URLs are judged by where the request really goes.
+ */
+function targetsSite(config: InternalAxiosRequestConfig, site: string): boolean {
+  let base: URL;
+  let target: URL;
+  try {
+    base = new URL(`${site}/`);
+    target = new URL(axios.getUri(config), base);
+  } catch {
+    return false;
+  }
+  return target.protocol === base.protocol && target.host === base.host && target.pathname.startsWith(base.pathname);
 }
 
 export function createClientRegistry({
@@ -102,6 +113,8 @@ export function createClientRegistry({
       baseURL: baseUrlFor(normalizedSite, namespace),
       timeout: timeoutMs,
       headers: { Accept: 'application/json' },
+      // Every call stays under the namespace's base URL; an absolute URL is not followed.
+      allowAbsoluteUrls: false,
     });
 
     instance.interceptors.request.use((config) => {

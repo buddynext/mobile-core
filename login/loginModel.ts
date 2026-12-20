@@ -18,12 +18,11 @@ export interface LoginDoors {
 }
 
 /**
- * True when a password may be sent to this site: https, or a local development host
- * (localhost, 127.0.0.1, *.local), or a development build (`allowInsecure`). Anything else
- * would send the member's password in cleartext.
+ * True when a password may be sent to this site: https, or loopback (localhost, 127.0.0.1,
+ * [::1]). A development build (`dev`, pass `__DEV__`) also allows plain http, for `*.local`
+ * and LAN test sites. Anything else would send the member's password in cleartext.
  */
-export function isSecureForPassword(siteUrl: string, allowInsecure = false): boolean {
-  if (allowInsecure) return true;
+export function isSecureForPassword(siteUrl: string, dev = false): boolean {
   let url: URL;
   try {
     url = new URL(siteUrl);
@@ -31,8 +30,9 @@ export function isSecureForPassword(siteUrl: string, allowInsecure = false): boo
     return false;
   }
   if (url.protocol === 'https:') return true;
+  if (url.protocol !== 'http:') return false;
   const host = url.hostname.toLowerCase();
-  return url.protocol === 'http:' && (host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host.endsWith('.local'));
+  return dev || host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
 }
 
 /**

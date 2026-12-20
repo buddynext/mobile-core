@@ -96,13 +96,19 @@ describe('the password door needs https (1.7.0)', () => {
     expect(passwordErrorMessage('insecure_site', null, null, getUiStrings())).toBe(getUiStrings().loginInsecureSite);
   });
 
-  it('keeps it on https, local hosts and development builds', () => {
+  it('production builds: https and loopback only', () => {
     expect(selectDoors(on, 'android', 'https://site.com').password).toBe(true);
-    for (const url of ['http://localhost:8080', 'http://127.0.0.1', 'http://buddynext.local']) {
+    for (const url of ['http://localhost:8080', 'http://127.0.0.1', 'http://[::1]:8080']) {
       expect(isSecureForPassword(url)).toBe(true);
     }
-    expect(isSecureForPassword('http://site.com')).toBe(false);
-    expect(isSecureForPassword('http://site.com', true)).toBe(true);
-    expect(isSecureForPassword('http://evil.local.example.com')).toBe(false);
+    for (const url of ['http://buddynext.local', 'http://site.com', 'http://localhost.evil.com', 'ftp://site.com']) {
+      expect(isSecureForPassword(url)).toBe(false);
+    }
+    expect(selectDoors(on, 'ios', 'http://buddynext.local').passwordInsecure).toBe(true);
+  });
+
+  it('development builds also allow *.local over http', () => {
+    expect(isSecureForPassword('http://buddynext.local', true)).toBe(true);
+    expect(selectDoors(on, 'ios', 'http://buddynext.local', true).password).toBe(true);
   });
 });

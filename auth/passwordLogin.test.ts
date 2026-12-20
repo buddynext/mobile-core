@@ -105,9 +105,13 @@ describe('cleartext guard (1.7.0)', () => {
     expect(client.post).not.toHaveBeenCalled();
   });
 
-  it('allows a local development host', async () => {
+  it('allows a *.local host only in a development build', async () => {
     const client = { post: jest.fn().mockResolvedValue({ status: 401, data: { code: 'rest_login_failed' } }), get: jest.fn() };
-    await passwordLogin({ ...base, siteUrl: 'http://buddynext.local', client: client as never });
+    expect(await passwordLogin({ ...base, siteUrl: 'http://buddynext.local', client: client as never })).toMatchObject({
+      code: 'insecure_site',
+    });
+    expect(client.post).not.toHaveBeenCalled();
+    await passwordLogin({ ...base, siteUrl: 'http://buddynext.local', client: client as never, allowInsecure: true });
     expect(client.post).toHaveBeenCalledWith('http://buddynext.local/wp-json/buddynext/v1/auth/login', expect.anything(), expect.anything());
   });
 });
