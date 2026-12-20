@@ -89,7 +89,7 @@ function targetsSite(config: InternalAxiosRequestConfig, site: string): boolean 
   let target: URL;
   try {
     base = new URL(`${site}/`);
-    target = new URL(axios.getUri(config), base);
+    target = new URL(axios.getUri(config), base.href);
   } catch {
     return false;
   }
