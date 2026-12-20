@@ -116,17 +116,51 @@ describe('createOutbox', () => {
     expect(outbox.pendingCount()).toBe(0);
   });
 
-  it('a 409 counts as sent', async () => {
+  const conflict = (code: string, message: string) =>
+    Object.assign(new Error(message), { response: { status: 409, data: { code, message } } });
+
+  it('a 409 request_in_progress is retried with the same key, then counts as sent', async () => {
+    const onSent = jest.fn();
+    const keys: string[] = [];
+    const handler: OutboxHandler = async (_payload, { idempotencyKey, attempt }) => {
+      keys.push(idempotencyKey);
+      if (attempt === 1) {
+        throw conflict('bn_request_in_progress', 'Still saving.');
+      }
+      return { id: 7 };
+    };
+    const outbox = createOutbox({ storage: createMemoryStorage(), siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: { c: handler }, onSent, newKey });
+    await outbox.enqueue({ kind: 'c', payload: 'x' });
+    await outbox.flush();
+    expect(outbox.getState().items[0]).toMatchObject({ status: 'pending', attempts: 1 });
+    expect(onSent).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(outbox.pendingCount()).toBe(0);
+    expect(onSent).toHaveBeenCalledTimes(1);
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('any other 409 is kept as failed with the server message, never dropped', async () => {
     const onSent = jest.fn();
     const outbox = createOutbox({
       storage: createMemoryStorage(),
       siteUrl: SITE,
       memberId: 'alice',
       isCurrent: () => true,
-      handlers: { c: async () => Promise.reject(httpError(409)) },
+      handlers: { c: async () => Promise.reject(conflict('jt_duplicate_reply', 'You already posted this reply.')) },
       onSent,
       newKey,
     });
+    await outbox.enqueue({ kind: 'c', payload: 'x' });
+    await outbox.flush();
+    expect(onSent).not.toHaveBeenCalled();
+    expect(outbox.getState().items[0]).toMatchObject({ status: 'failed', payload: 'x', error: { status: 409, message: 'You already posted this reply.' } });
+  });
+
+  it('a 200 replay of an already-created item counts as sent', async () => {
+    const onSent = jest.fn();
+    const outbox = createOutbox({ storage: createMemoryStorage(), siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: { c: async () => ({ id: 42 }) }, onSent, newKey });
     await outbox.enqueue({ kind: 'c', payload: 'x' });
     await outbox.flush();
     expect(outbox.pendingCount()).toBe(0);

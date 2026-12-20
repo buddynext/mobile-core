@@ -17,7 +17,7 @@ export function nextRetryDelay(
 /**
  * A status that will not change by sending the same request again: the write is refused,
  * gone, or malformed. These are not retried; the item is set aside as failed for the member.
- * 409 is not here: the outbox treats it as "already done" (the idempotency key matched).
+ * 409 is not here: the outbox reads its error code (`_request_in_progress` retries, any other 409 fails).
  */
 export function isTerminalStatus(status: number | undefined): boolean {
   return status === 400 || status === 401 || status === 403 || status === 404 || status === 410 || status === 413 || status === 422;

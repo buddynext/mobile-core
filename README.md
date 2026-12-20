@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.8.1/buddynext-mobile-core-1.8.1.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.8.2/buddynext-mobile-core-1.8.2.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -223,7 +223,7 @@ modules, the TanStack persister):
   `useConnectivity(connectivity)` re-renders on change.
 - **Outbox.** `createOutbox({ storage, siteUrl, memberId, handlers, isOnline })`: ordered
   sends, `pending` / `sending` / `failed`, retry with backoff (`nextRetryDelay`), refused
-  statuses set aside (`isTerminalStatus`), 409 counts as sent, `retry(id)`, `discard(id)`.
+  statuses set aside (`isTerminalStatus`), a 409 `*_request_in_progress` retries with the same key and any other 409 is failed, `retry(id)`, `discard(id)`.
   Every send carries an `Idempotency-Key` header (`context.headers`), reused when an item is
   resent after a restart, so a plugin that honours it never posts twice; one that does not
   ignores it. Each item records its site and member and is sent only while that is the live
@@ -284,6 +284,14 @@ leading `icon` (`({ color, size }) => node`) and a layout `style`; `EmptyState` 
 optional `icon` and its `message` is optional.
 
 ## Changelog
+
+= 1.8.2 =
+
+The outbox no longer loses an item when the server answers 409.
+
+* Fix      - A 409 `*_request_in_progress` (the first send with the same key is still saving) is retried with backoff and the same Idempotency-Key, instead of counting as sent.
+* Fix      - Any other 409 keeps the item as failed with the server's message, so the member can edit or discard it.
+* Dev      - A 2xx, including a plugin's replay of an already-created item, is the only result that counts as sent.
 
 = 1.8.1 =
 

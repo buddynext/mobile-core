@@ -5,14 +5,16 @@
  *   - persisted per site and member, so a kill or restart loses nothing; an item that was
  *     mid-send when the app died is sent again with the SAME idempotency key;
  *   - each item carries an `Idempotency-Key` header. A plugin that knows it returns the
- *     first result (or 409) for a repeat, so a retry is never posted twice; a plugin that
+ *     first result (a 2xx replay) for a repeat, so a retry is never posted twice; a plugin that
  *     does not ignores the header, which is harmless;
  *   - ordered: the head item blocks the ones behind it while it retries, so a reply never
  *     lands before the post it answers. A refused item (`isTerminalStatus`) is set aside as
  *     `failed` and the queue moves on;
  *   - retry with backoff (`nextRetryDelay`), up to `maxAttempts`, then `failed`. `retry(id)`
  *     and `discard(id)` are the member's choices for a failed item;
- *   - a 409 means the server already has it: the item counts as sent.
+ *   - a 409 whose error code ends in `_request_in_progress` means the first send with this
+ *     key is still saving: retried with backoff and the same key. Any other 409 is a refusal
+ *     (`failed`, with the server's message), never counted as sent.
  *
  * Node-safe: no React, no native module. `useOutbox` is on `@buddynext/mobile-core/offline`.
  */
@@ -148,6 +150,12 @@ function statusOf(error: unknown): number | undefined {
   return typeof status === 'number' ? status : undefined;
 }
 
+/** The plugin's "first send with this key is still saving" 409, e.g. `bn_request_in_progress`. */
+function isInProgress(error: unknown): boolean {
+  const code = (error as { response?: { data?: { code?: unknown } } })?.response?.data?.code;
+  return typeof code === 'string' && code.endsWith('_request_in_progress');
+}
+
 function messageOf(error: unknown): string {
   const data = (error as { response?: { data?: { message?: unknown } } })?.response?.data;
   if (typeof data?.message === 'string') {
@@ -270,11 +278,6 @@ export function createOutbox({
         await sent(head, result);
       } catch (error) {
         const status = statusOf(error);
-        if (status === 409) {
-          // The server already has this key's write: it was sent.
-          await sent(head, (error as { response?: { data?: unknown } }).response?.data);
-          continue;
-        }
         if (!items.some((item) => item.id === head.id)) {
           continue; // discarded or cleared while sending
         }
@@ -284,7 +287,9 @@ export function createOutbox({
           return;
         }
         const failure = { status, message: messageOf(error) };
-        if (isTerminalStatus(status) || attempt >= maxAttempts) {
+        // A 409 other than "still saving" is a refusal: keep it failed so the member can edit or discard.
+        const refused = isTerminalStatus(status) || (status === 409 && !isInProgress(error));
+        if (refused || attempt >= maxAttempts) {
           await patch(head.id, { status: 'failed', error: failure });
           continue; // set aside; the next item may go
         }
