@@ -1,8 +1,8 @@
 # mobile-core roadmap: what each kit release brings
 
-Owned by the BuddyNext app session. Product terminals never edit the kit. They list a need as a kit request in their TASKS.md, and it lands here. Built from the locked Jetonomy, MediaVerse, Learnomy, Listora, Career Board and Eventonomy plans and the BuddyNext plan (2026-12-20). Sell Services is not locked yet and has raised no request ids; its draft needs are covered (config path and shape in 1.6.0, device registration in 1.9.0).
+Owned by the BuddyNext app session. Product terminals never edit the kit. They list a need as a kit request in their TASKS.md, and it lands here. Built from the locked Jetonomy, MediaVerse, Learnomy, Listora, Career Board and Eventonomy plans and the BuddyNext plan (2026-12-20). Sell Services is locked (SWS-KR-01 to 16): config path and shape in 1.6.0, entity types `service` and `order` in 1.6.0, the error-code copy map in 1.6.0, device registration in 1.9.0, and its attachment picker and upload queue is new item K8-7 in 1.8.0.
 
-The file-level build plan for every item (files in the kit, tests, exports added to `index.ts`, the requests each one closes) is `buddynext-app/docs/app-plan/KIT-PLAN.md`. This file is the summary: **75 request ids from six apps (74 kit asks, one host request for BuddyNext) deduplicate into 28 kit items in five releases, and every request has a version.**
+The file-level build plan for every item (files in the kit, tests, exports added to `index.ts`, the requests each one closes) is `buddynext-app/docs/app-plan/KIT-PLAN.md`. This file is the summary: **75 request ids from six apps (74 kit asks, one host request for BuddyNext) plus the Sell Services asks (SWS-KR-01 to 16, plan locked 2026-12-20) deduplicate into 29 kit items in five releases, and every request has a version.**
 
 Every release is additive, follows `APP-STANDARD.md` and `APP-SKELETON.md`, has unit tests, is tagged so apps pin it, and ships a public tarball. An item an app needs before a release exists stays `blocked: kit <version>` in that app's plan.
 
@@ -27,6 +27,7 @@ Every release is additive, follows `APP-STANDARD.md` and `APP-SKELETON.md`, has 
 - **K8-3 Offline outbox and drafts:** ordered sends, pending and failed states, retry with backoff, an idempotency key, terminal statuses, drafts that survive restarts. (JET-KR-02, MVA-KR-04, LST-KR-05, EVT-KR-02, KR-LRN-4, KR-CB-8)
 - **K8-4 Conditional GET and `since`:** ETag and Last-Modified with 304 in the API client, and list merging. (JET-KR-09, LST-KR-09, EVT-KR-11, KR-LRN-6, KR-CB-9)
 - **K8-5 `removeFromCollectionsEverywhere`** beside `patchEntityEverywhere`. (LST-KR-14)
+- **K8-7 Attachment picker and upload queue** (SWS-KR-14).
 - **K8-6 Freshness table and a query client factory** so no app invents its own `staleTime`.
 
 ## 1.9.0: push
