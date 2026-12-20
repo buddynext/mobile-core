@@ -90,6 +90,13 @@ export interface UiStrings {
   loginTokenCannotMint: string;
   loginInsecureSite: string;
   loginTermsRequired: string;
+  /** Built-in terms step (1.11.1): the line above the checkbox (Apple guideline 1.2). */
+  loginTermsConduct: string;
+  /** Built-in terms step (1.11.1): the checkbox label. */
+  loginTermsAgree: string;
+  loginTermsLink: string;
+  loginPrivacyLink: string;
+  loginGuidelinesLink: string;
   loginTwoFactor: string;
   loginPasswordUnavailable: string;
   loginNetwork: string;
@@ -154,6 +161,11 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   loginMissing: 'Enter your email or username and your password.',
   loginWrong: 'That email, username or password is not right.',
   loginTermsRequired: 'Accept the terms to sign in',
+  loginTermsConduct: 'This community has no tolerance for objectionable content or abusive behaviour.',
+  loginTermsAgree: 'I agree to the Terms of Use',
+  loginTermsLink: 'Terms of Use',
+  loginPrivacyLink: 'Privacy Policy',
+  loginGuidelinesLink: 'Community guidelines',
   loginInsecureSite: 'This site needs a secure (https) connection to sign in with a password here. Continue on the website instead.',
   loginTokenCannotMint:
     'That looks like an app password. Sign in with your account password, or continue on the website.',

@@ -10,7 +10,7 @@ import { fetchProductConfig, type FetchProductConfigOptions } from '../gate/prod
 import { normalizeSiteUrl } from '../api/siteKey';
 
 export type SiteVerdict =
-  | { kind: 'ok'; siteUrl: string; name: string; logo?: string; accent?: string; auth: AuthConfig }
+  | { kind: 'ok'; siteUrl: string; name: string; logo?: string; accent?: string; auth: AuthConfig; legal: unknown }
   /** The site answered, but not with this product's app config. */
   | { kind: 'wrong-site' }
   /** Offline, timeout or a server error: try again. */
@@ -47,5 +47,7 @@ export async function verifySite(
     logo: text(branding.logo_url) ?? text(branding.logo),
     accent: text(branding.accent_color) ?? text(branding.accent),
     auth: sanitizeAuthBlock(config.raw),
+    // The site's `legal` block, raw; the login screen normalises it with `legalLinks` (1.11.1).
+    legal: config.raw.legal ?? null,
   };
 }

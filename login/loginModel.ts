@@ -4,7 +4,8 @@
  */
 
 import type { AuthConfig, AuthProvider } from '../auth/authConfig';
-import { normalizeSiteUrl } from '../api/siteKey';
+import { normalizeSiteUrl, siteKey } from '../api/siteKey';
+import type { KeyValueStorage } from '../storage/keyValueStorage';
 import type { UiStrings } from '../ui/uiStrings';
 
 export interface LoginDoors {
@@ -183,4 +184,102 @@ export function platformLabel(os: string): string {
 /** True while the site's terms are pending: only an explicit `false` holds sign-in (undefined = no gate). */
 export function signInHeld(termsAccepted?: boolean): boolean {
   return termsAccepted === false;
+}
+
+/** The site's legal pages, normalised (1.11.1). Null when the site set none or sent a non-http(s) URL. */
+export interface LegalLinks {
+  terms: string | null;
+  privacy: string | null;
+  guidelines: string | null;
+}
+
+/**
+ * Read the `/app/config` `legal` block. BuddyNext sends `eula_url`, `privacy_url`,
+ * `guidelines_url`; WPMediaVerse sends `terms_url`, `privacy_policy_url`,
+ * `community_guidelines_url`. An empty string or null means "not set".
+ */
+export function legalLinks(legal: unknown): LegalLinks {
+  const block = typeof legal === 'object' && legal !== null ? (legal as Record<string, unknown>) : {};
+  const pick = (...keys: string[]): string | null => {
+    for (const key of keys) {
+      const value = block[key];
+      if (typeof value !== 'string' || value.trim() === '') continue;
+      try {
+        const url = new URL(value.trim());
+        if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+      } catch {
+        // Not a URL: try the next key.
+      }
+    }
+    return null;
+  };
+  return {
+    terms: pick('eula_url', 'terms_url'),
+    privacy: pick('privacy_url', 'privacy_policy_url'),
+    guidelines: pick('guidelines_url', 'community_guidelines_url'),
+  };
+}
+
+/** What the screen does about terms: show the kit's own step, and the value fed to `signInHeld`. */
+export interface TermsGate {
+  builtIn: boolean;
+  termsAccepted: boolean | undefined;
+}
+
+/**
+ * An app that passes `termsAccepted` or `termsSlot` owns the step (1.10.10 behaviour). Else
+ * the kit shows its own step when the site set a terms URL, held until `accepted`.
+ */
+export function termsGate(
+  links: Pick<LegalLinks, 'terms'>,
+  app: { termsAccepted?: boolean; hasTermsSlot: boolean },
+  accepted: boolean
+): TermsGate {
+  if (app.termsAccepted !== undefined || app.hasTermsSlot) {
+    return { builtIn: false, termsAccepted: app.termsAccepted };
+  }
+  if (!links.terms) {
+    return { builtIn: false, termsAccepted: undefined };
+  }
+  return { builtIn: true, termsAccepted: accepted };
+}
+
+/** The built-in step's copy and links, in render order. */
+export function termsStep(
+  links: LegalLinks,
+  strings: Pick<UiStrings, 'loginTermsConduct' | 'loginTermsAgree' | 'loginTermsLink' | 'loginPrivacyLink' | 'loginGuidelinesLink'>
+): { conduct: string; agree: string; links: { key: 'terms' | 'privacy' | 'guidelines'; label: string; url: string }[] } {
+  const all = [
+    { key: 'terms' as const, label: strings.loginTermsLink, url: links.terms },
+    { key: 'privacy' as const, label: strings.loginPrivacyLink, url: links.privacy },
+    { key: 'guidelines' as const, label: strings.loginGuidelinesLink, url: links.guidelines },
+  ];
+  return {
+    conduct: strings.loginTermsConduct,
+    agree: strings.loginTermsAgree,
+    links: all.filter((l): l is typeof l & { url: string } => l.url !== null),
+  };
+}
+
+/** Storage key for a site's accepted terms; the value is the terms URL that was accepted. */
+export function termsAcceptanceKey(siteUrl: string): string {
+  return `kit.terms.${siteKey(siteUrl)}`;
+}
+
+/** True when the member already accepted this exact terms URL on this site. Never sent to the server. */
+export async function readTermsAccepted(storage: KeyValueStorage, siteUrl: string, termsUrl: string): Promise<boolean> {
+  try {
+    return (await storage.getItem(termsAcceptanceKey(siteUrl))) === termsUrl;
+  } catch {
+    return false;
+  }
+}
+
+export async function rememberTermsAccepted(storage: KeyValueStorage, siteUrl: string, termsUrl: string | null): Promise<void> {
+  try {
+    if (termsUrl) await storage.setItem(termsAcceptanceKey(siteUrl), termsUrl);
+    else await storage.removeItem(termsAcceptanceKey(siteUrl));
+  } catch {
+    // Not remembered: the member is asked again next time, which is safe.
+  }
 }

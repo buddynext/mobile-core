@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.11.0/buddynext-mobile-core-1.11.0.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.11.1/buddynext-mobile-core-1.11.1.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -408,6 +408,16 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   server string lookup); `deviceLanguage()` is the raw device language code.
 
 ## Changelog
+
+= 1.11.1 =
+
+New: `LoginScreen` asks for the site's terms before sign-in (Apple guideline 1.2), with no app code.
+
+* New      - LoginScreen asks members to accept the site's terms before signing in when the site sets a terms page.
+* New      - The terms step shows the community's zero-tolerance line and links to the site's Terms of Use, Privacy Policy and Community guidelines when set.
+* Improve  - Acceptance is remembered on the device per site and terms URL, so a returning member is asked again only when the terms page changes.
+* Dev      - `legalLinks(legal)` normalises the BuddyNext and WPMediaVerse `legal` blocks; an app that passes `termsAccepted` or `termsSlot` keeps its own step.
+* Dev      - `openAppStorage()` on `/offline` is app-wide storage that a site sign-out does not clear.
 
 = 1.11.0 =
 

@@ -12,6 +12,7 @@
 
 import { createConnectivity, type Connectivity } from '../net/connectivity';
 import type { ConnectionState } from '../net/quality';
+import type { KeyValueStorage } from '../storage/keyValueStorage';
 import { createSiteStorage, type AsyncStorageLike, type MmkvLike, type SiteStorage, type SiteStorageBackend } from '../storage/siteStorage';
 
 let backend: SiteStorageBackend | null = null;
@@ -37,6 +38,29 @@ export function pickStorageBackend(): SiteStorageBackend {
 /** This site's storage on the picked backend. */
 export function openSiteStorage(siteUrl: string): SiteStorage {
   return createSiteStorage(siteUrl, pickStorageBackend());
+}
+
+/**
+ * The app's own storage (1.11.1), on the same backend but outside every site's namespace, so
+ * signing out of a site (which clears that site's storage) keeps it. Holds small kit flags
+ * such as accepted terms, never credentials.
+ */
+export function openAppStorage(): KeyValueStorage {
+  const picked = pickStorageBackend();
+  if (picked.kind === 'mmkv') {
+    const mmkv = picked.open('bn-app');
+    return {
+      getItem: async (key) => mmkv.getString(key) ?? null,
+      setItem: async (key, value) => mmkv.set(key, value),
+      removeItem: async (key) => mmkv.delete(key),
+    };
+  }
+  const inner = picked.storage;
+  return {
+    getItem: (key) => inner.getItem(`bn-app:${key}`),
+    setItem: (key, value) => inner.setItem(`bn-app:${key}`, value),
+    removeItem: (key) => inner.removeItem(`bn-app:${key}`),
+  };
 }
 
 interface NetInfoModule {
