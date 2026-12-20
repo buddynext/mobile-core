@@ -128,7 +128,15 @@ export function credentialKey(siteUrl: string): string {
  * member it is the 1.6 per-site key, unchanged.
  */
 export function queryCacheKey(siteUrl: string, memberId?: string | number): string {
-  const base = `bn-rq-${siteKey(siteUrl)}`;
+  return scopedKey('bn-rq', siteUrl, memberId);
+}
+
+/**
+ * `<prefix>-<site key>[-<member hash>]` (1.8.0): the same per-site, per-member scheme as the
+ * query cache, for the outbox and drafts. The member id is hashed, never stored as is.
+ */
+export function scopedKey(prefix: string, siteUrl: string, memberId?: string | number): string {
+  const base = `${prefix}-${siteKey(siteUrl)}`;
   return memberId === undefined || memberId === '' ? base : `${base}-${hash32(String(memberId))}`;
 }
 

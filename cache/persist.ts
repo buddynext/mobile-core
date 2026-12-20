@@ -17,6 +17,7 @@
  */
 
 import { queryCacheKey } from '../api/siteKey';
+import { planEviction } from '../storage/evict';
 
 /**
  * The storage key for a persisted cache: per site, and per member when `memberId` is given
@@ -104,4 +105,32 @@ export function capToFirstPage<S extends CappableState>(state: S): S {
       };
     }),
   } as S;
+}
+
+/** The fields the byte cap reads from a dehydrated query. */
+interface SizedQuery {
+  queryHash?: string;
+  queryKey: readonly unknown[];
+  state: { data?: unknown; dataUpdatedAt?: number };
+}
+
+/** The default disk cap for one site's persisted cache (1.8.0): 2 MB of JSON. */
+export const DEFAULT_PERSIST_CAP_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Keep a persisted cache under `capBytes` (1.8.0, K8-1): the least recently updated queries
+ * are dropped first (`planEviction`), so a member who browsed 2,000 rows keeps the newest
+ * screens on disk and the rest re-fetches. Run it after `capToFirstPage`. Returns a new state.
+ */
+export function capPersistedBytes<S extends { queries: readonly SizedQuery[] }>(state: S, capBytes: number): S {
+  const sized = state.queries.map((query, index) => ({
+    key: String(index),
+    size: JSON.stringify(query).length,
+    writtenAt: query.state.dataUpdatedAt ?? 0,
+  }));
+  const drop = new Set(planEviction(sized, capBytes));
+  if (drop.size === 0) {
+    return state;
+  }
+  return { ...state, queries: state.queries.filter((_, index) => !drop.has(String(index))) } as S;
 }

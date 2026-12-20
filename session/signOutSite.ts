@@ -37,6 +37,11 @@ export interface SignOutOptions {
   storage?: KeyValueStorage;
   /** Deletes the stored credential, e.g. `signOut(siteUrl)` from the auth runtime. */
   deleteCredential?: (siteUrl: string) => Promise<void>;
+  /**
+   * Empties the OS's own HTTP response cache (1.8.0), e.g. `clearHttpCache` from
+   * `@buddynext/mobile-core/offline`, so no response of this member is left in NSURLCache.
+   */
+  clearHttpCache?: () => unknown;
 }
 
 export interface SignOutReport {
@@ -63,6 +68,7 @@ export async function signOutSite({
   stopPersister,
   storage,
   deleteCredential,
+  clearHttpCache,
 }: SignOutOptions): Promise<SignOutReport> {
   const report: SignOutReport = { ran: [], failed: [], removedKeys: [] };
   const authHeader = getAuthHeader();
@@ -91,6 +97,9 @@ export async function signOutSite({
       }
     });
   }
+  if (clearHttpCache) {
+    await step(report, 'http-cache', clearHttpCache);
+  }
   if (deleteCredential) {
     await step(report, 'stored-credential', () => deleteCredential(siteUrl));
   }
@@ -102,6 +111,8 @@ export interface SwitchSiteOptions {
   stopPersister?: () => void;
   /** Points the app at the next site: set the session, start that site's persister. */
   activate: () => Promise<void> | void;
+  /** Empties the OS's HTTP response cache before the next site starts (1.8.0). Best effort. */
+  clearHttpCache?: () => unknown;
 }
 
 /**
@@ -109,11 +120,16 @@ export interface SwitchSiteOptions {
  * before the in-memory cache is cleared, so the clear is never written over the old site's
  * stored cache; that cache and credential stay for when the member comes back.
  */
-export async function switchSite({ queryClient, stopPersister, activate }: SwitchSiteOptions): Promise<void> {
+export async function switchSite({ queryClient, stopPersister, activate, clearHttpCache }: SwitchSiteOptions): Promise<void> {
   stopPersister?.();
   if (queryClient) {
     await queryClient.cancelQueries();
     queryClient.clear();
+  }
+  try {
+    await clearHttpCache?.();
+  } catch {
+    // Best effort: a cache that will not clear must not block the switch.
   }
   await activate();
 }

@@ -52,3 +52,17 @@ describe('jest and tsconfig presets', () => {
     expect(base.compilerOptions.strict).toBe(true);
   });
 });
+
+describe('the kit typechecks in an app without node types (1.8.0)', () => {
+  it('passes tsc with types ["jest"] only', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { execFileSync } = require('child_process') as typeof import('child_process');
+    const root = join(__dirname, '..');
+    expect(() =>
+      execFileSync(join(root, 'node_modules/.bin/tsc'), ['--noEmit', '-p', 'tsconfig.no-node.json'], {
+        cwd: root,
+        stdio: 'pipe',
+      })
+    ).not.toThrow();
+  }, 120_000);
+});

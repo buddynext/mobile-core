@@ -22,7 +22,7 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 
 import { getCredentialSiteUrl as storeCredentialSiteUrl } from '../session/sessionStore';
-import { createUnauthorizedLatch, attachUnauthorizedHandler } from '../session/unauthorized';
+import { createUnauthorizedLatch, attachUnauthorizedHandler, type UnauthorizedContext } from '../session/unauthorized';
 import { normalizeSiteUrl } from './siteKey';
 
 /**
@@ -54,7 +54,7 @@ export interface ClientRegistryOptions {
    * Called once per credential when a request that carried it comes back 401 (1.7.0): clear
    * the credential and go to sign-in. Requests with `skipUnauthorized: true` are ignored.
    */
-  onUnauthorized?: () => void | Promise<void>;
+  onUnauthorized?: (context: UnauthorizedContext) => void | Promise<void>;
   /** Read at REQUEST time on every call. Never captured at build time. */
   getAuthHeader: AuthHeaderSource;
   /**
@@ -129,10 +129,13 @@ export function createClientRegistry({
       const header = sameSite ? getAuthHeader() : null;
       if (header) {
         config.headers.set('Authorization', header);
+        // Bind a later 401 to this credential's site (1.8.0), not whatever is active by then.
+        config.credentialSiteUrl = site;
       } else {
         // Signed out, or a public call. Make sure a header left over from a prior
         // interceptor pass cannot linger — every request re-decides from scratch.
         config.headers.delete('Authorization');
+        delete config.credentialSiteUrl;
       }
       return config;
     });

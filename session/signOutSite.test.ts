@@ -159,3 +159,30 @@ describe('switchSite', () => {
     expect(saved).toContain('A-feed');
   });
 });
+
+describe('1.8.0: the OS HTTP cache', () => {
+  afterEach(() => sessionStore.getState().reset());
+
+  it('sign-out clears it before the stored credential goes', async () => {
+    const order: string[] = [];
+    sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
+    const report = await signOutSite({
+      siteUrl: SITE,
+      clearHttpCache: () => void order.push('http-cache'),
+      deleteCredential: async () => void order.push('credential'),
+    });
+    expect(order).toEqual(['http-cache', 'credential']);
+    expect(report.ran).toContain('http-cache');
+  });
+
+  it('a site switch clears it, and a failing clear does not block the switch', async () => {
+    const activate = jest.fn();
+    await switchSite({
+      activate,
+      clearHttpCache: () => {
+        throw new Error('no native module');
+      },
+    });
+    expect(activate).toHaveBeenCalled();
+  });
+});

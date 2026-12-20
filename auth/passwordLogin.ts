@@ -53,7 +53,9 @@ export function looksLikeAppPassword(value: string): boolean {
 
 function decodeToken(token: string): AppCredential | null {
   try {
-    const raw = typeof atob === 'function' ? atob(token) : Buffer.from(token, 'base64').toString('utf8');
+    // atob gives one char per byte; percent-decode the bytes so a UTF-8 login survives.
+    const bytes = atob(token);
+    const raw = decodeURIComponent(Array.from(bytes, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`).join(''));
     const at = raw.indexOf(':');
     return at > 0 ? { userLogin: raw.slice(0, at), password: raw.slice(at + 1) } : null;
   } catch {
