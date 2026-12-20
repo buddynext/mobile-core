@@ -23,7 +23,7 @@ Every release is additive, follows `APP-STANDARD.md` and `APP-SKELETON.md`, has 
 - **K7-3 401 reset and error boundary** with Retry. (MVA-KR-06, KR-CB-6)
 - **K7-4 Site-scoped sign-out (new, found while planning):** today the kit's sign-out deletes only the SecureStore credential; the per-site query cache (memory and persisted) survives, and it is keyed per site, not per member, so the next member to sign in on the same site restores the previous member's cached feed, inbox and DMs. `signOutSite` clears the query client, the persisted cache, drafts, the outbox and the push token through a cleanup registry. (Listora LST-W1-06, BuddyNext BNA-W0-10)
 
-## 1.8.0: local-first data
+## 1.8.0: local-first data (K8-1 to K8-4 shipped; K8-5, K8-6 and K8-7 move to a later release)
 - **K8-1 Per-site, per-member MMKV storage** with a size cap and oldest-first eviction, wiped per site on sign-out, and a prefetch helper. (JET-KR-01, MVA-KR-03, LST-KR-04, EVT-KR-01, KR-LRN-3, KR-CB-7)
 - **K8-2 Connectivity signal** into the query client's `onlineManager`.
 - **K8-3 Offline outbox and drafts:** ordered sends, pending and failed states, retry with backoff, an idempotency key, terminal statuses, drafts that survive restarts. (JET-KR-02, MVA-KR-04, LST-KR-05, EVT-KR-02, KR-LRN-4, KR-CB-8)

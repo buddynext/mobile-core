@@ -58,6 +58,10 @@ export interface AuthConfig {
    * sign-in screen through the legacy authorize-application flow.
    */
   bridge: boolean;
+  /** The site's own registration page (1.8.0), when it sent one. Checked by `accountLinks`. */
+  registerUrl?: string;
+  /** The site's own lost-password page (1.8.0), when it sent one. Checked by `accountLinks`. */
+  lostPasswordUrl?: string;
 }
 
 export const FALLBACK_AUTH_CONFIG: AuthConfig = {
@@ -158,5 +162,7 @@ export function sanitizeAuthBlock(body: unknown): AuthConfig {
     connectUrl,
     // A bridge needs somewhere to land AND a site that can mint the credential.
     bridge: connectUrl !== '' && appPasswords,
+    ...(typeof record.register_url === 'string' && record.register_url ? { registerUrl: record.register_url } : {}),
+    ...(typeof record.lostpassword_url === 'string' && record.lostpassword_url ? { lostPasswordUrl: record.lostpassword_url } : {}),
   };
 }

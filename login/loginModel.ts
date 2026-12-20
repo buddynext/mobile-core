@@ -4,6 +4,7 @@
  */
 
 import type { AuthConfig, AuthProvider } from '../auth/authConfig';
+import { normalizeSiteUrl } from '../api/siteKey';
 import type { UiStrings } from '../ui/uiStrings';
 
 export interface LoginDoors {
@@ -48,6 +49,39 @@ export function selectDoors(auth: AuthConfig, platform: string, siteUrl: string,
   }
   const passwordInsecure = auth.password && !isSecureForPassword(siteUrl, allowInsecure);
   return { password: auth.password && !passwordInsecure, providers, website: true, passwordInsecure };
+}
+
+/**
+ * The account links under the password form (1.8.0): "Create account" only when the site has
+ * registration open, "Forgot password?" whenever the password door shows. Each opens the
+ * site's own page: the URL the site sent when it is on the same site (scheme, host and path
+ * under the site), else core's `wp-login.php` action. Never a URL from anywhere else.
+ */
+export function accountLinks(
+  siteUrl: string,
+  auth: Pick<AuthConfig, 'register' | 'registerUrl' | 'lostPasswordUrl'>,
+  doors: Pick<LoginDoors, 'password'>
+): { register: string | null; lostPassword: string | null } {
+  const site = normalizeSiteUrl(siteUrl);
+  const own = (candidate: string | undefined, action: string): string => {
+    const fallback = `${site}/wp-login.php?action=${action}`;
+    if (!candidate) {
+      return fallback;
+    }
+    try {
+      const base = new URL(`${site}/`);
+      const url = new URL(candidate);
+      return url.protocol === base.protocol && url.host === base.host && url.pathname.startsWith(base.pathname)
+        ? url.href
+        : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  return {
+    register: auth.register ? own(auth.registerUrl, 'register') : null,
+    lostPassword: doors.password ? own(auth.lostPasswordUrl, 'lostpassword') : null,
+  };
 }
 
 /** Button label for a provider. Apple's wording is fixed by its brand rules. */

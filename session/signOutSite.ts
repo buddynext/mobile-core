@@ -6,18 +6,21 @@
  * the previous member's feed, inbox and messages. `signOutSite` closes that, in an order
  * that matters:
  *
- *   1. registered cleanups, with the member's header captured first;
+ *   1. stop every outbox and forget kept 304 bodies (1.8.0), then the registered cleanups,
+ *      with the member's header captured first;
  *   2. clear the credential, so no mounted query can refetch as the old member;
  *   3. stop the persister, so nothing is written to disk again;
  *   4. cancel and clear the in-memory query cache;
- *   5. remove every persisted cache of this site (each member's and the 1.6 per-site key);
+ *   5. remove every persisted cache, outbox and draft of this site (each member, and the 1.6 per-site key);
  *   6. delete the stored credential.
  *
  * Every step runs even when one before it failed; failures are reported, not thrown.
  * Other sites' caches and credentials are never touched.
  */
 
-import { isSiteCacheKey } from '../api/siteKey';
+import { clearConditionalCaches } from '../api/conditional';
+import { isSiteCacheKey, scopedKey } from '../api/siteKey';
+import { stopAllOutboxes } from '../outbox/outbox';
 import type { KeyValueStorage } from '../storage/keyValueStorage';
 import { signOutCleanups } from './cleanup';
 import { getAuthHeader, sessionStore } from './sessionStore';
@@ -37,6 +40,11 @@ export interface SignOutOptions {
   storage?: KeyValueStorage;
   /** Deletes the stored credential, e.g. `signOut(siteUrl)` from the auth runtime. */
   deleteCredential?: (siteUrl: string) => Promise<void>;
+  /**
+   * Empties the OS's own HTTP response cache (1.8.0), e.g. `clearHttpCache` from
+   * `@buddynext/mobile-core/offline`, so no response of this member is left in NSURLCache.
+   */
+  clearHttpCache?: () => unknown;
 }
 
 export interface SignOutReport {
@@ -57,15 +65,24 @@ async function step(report: SignOutReport, name: string, fn: () => unknown): Pro
   }
 }
 
+/** An outbox or draft key of this site, any member (1.8.0). */
+function isSiteMemberKey(key: string, siteUrl: string): boolean {
+  return ['bn-outbox', 'bn-draft'].some((prefix) => key.startsWith(`${scopedKey(prefix, siteUrl)}-`));
+}
+
 export async function signOutSite({
   siteUrl,
   queryClient,
   stopPersister,
   storage,
   deleteCredential,
+  clearHttpCache,
 }: SignOutOptions): Promise<SignOutReport> {
   const report: SignOutReport = { ran: [], failed: [], removedKeys: [] };
   const authHeader = getAuthHeader();
+  // Nothing queued may send once sign-out starts, and no kept 304 body may outlive it.
+  stopAllOutboxes();
+  clearConditionalCaches();
 
   for (const [name, cleanup] of signOutCleanups()) {
     await step(report, `cleanup:${name}`, () => cleanup({ siteUrl, authHeader }));
@@ -84,12 +101,15 @@ export async function signOutSite({
     await step(report, 'persisted-cache', async () => {
       const keys = storage.getAllKeys ? await storage.getAllKeys() : [];
       for (const key of keys) {
-        if (isSiteCacheKey(key, siteUrl)) {
+        if (isSiteCacheKey(key, siteUrl) || isSiteMemberKey(key, siteUrl)) {
           await storage.removeItem(key);
           report.removedKeys.push(key);
         }
       }
     });
+  }
+  if (clearHttpCache) {
+    await step(report, 'http-cache', clearHttpCache);
   }
   if (deleteCredential) {
     await step(report, 'stored-credential', () => deleteCredential(siteUrl));
@@ -102,6 +122,8 @@ export interface SwitchSiteOptions {
   stopPersister?: () => void;
   /** Points the app at the next site: set the session, start that site's persister. */
   activate: () => Promise<void> | void;
+  /** Empties the OS's HTTP response cache before the next site starts (1.8.0). Best effort. */
+  clearHttpCache?: () => unknown;
 }
 
 /**
@@ -109,11 +131,18 @@ export interface SwitchSiteOptions {
  * before the in-memory cache is cleared, so the clear is never written over the old site's
  * stored cache; that cache and credential stay for when the member comes back.
  */
-export async function switchSite({ queryClient, stopPersister, activate }: SwitchSiteOptions): Promise<void> {
+export async function switchSite({ queryClient, stopPersister, activate, clearHttpCache }: SwitchSiteOptions): Promise<void> {
   stopPersister?.();
+  stopAllOutboxes();
+  clearConditionalCaches();
   if (queryClient) {
     await queryClient.cancelQueries();
     queryClient.clear();
+  }
+  try {
+    await clearHttpCache?.();
+  } catch {
+    // Best effort: a cache that will not clear must not block the switch.
   }
   await activate();
 }

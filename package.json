@@ -1,6 +1,6 @@
 {
   "name": "@buddynext/mobile-core",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "The shared React Native shell for every Wbcom app: auth, gate, API clients, theme, contribution registry and UI primitives.",
   "main": "index.ts",
   "types": "index.ts",
@@ -21,7 +21,13 @@
     "lucide-react-native": "*",
     "react": "*",
     "react-native": "*",
-    "react-native-safe-area-context": "*"
+    "react-native-safe-area-context": "*",
+    "@tanstack/react-query-persist-client": "^5.0.0",
+    "@tanstack/query-async-storage-persister": "^5.0.0",
+    "@react-native-async-storage/async-storage": "*",
+    "@react-native-community/netinfo": "*",
+    "react-native-mmkv": "^3.0.0",
+    "expo-modules-core": "*"
   },
   "peerDependenciesMeta": {
     "@tanstack/react-query": {
@@ -46,6 +52,24 @@
       "optional": true
     },
     "react-native-safe-area-context": {
+      "optional": true
+    },
+    "@tanstack/react-query-persist-client": {
+      "optional": true
+    },
+    "@tanstack/query-async-storage-persister": {
+      "optional": true
+    },
+    "@react-native-async-storage/async-storage": {
+      "optional": true
+    },
+    "@react-native-community/netinfo": {
+      "optional": true
+    },
+    "react-native-mmkv": {
+      "optional": true
+    },
+    "expo-modules-core": {
       "optional": true
     }
   },
@@ -74,11 +98,18 @@
     "ui",
     "upload",
     "web",
+    "net",
+    "offline",
+    "outbox",
+    "ios",
+    "expo-module.config.json",
     "index.ts",
     "README.md"
   ],
   "devDependencies": {
+    "@tanstack/query-async-storage-persister": "^5.108.9",
     "@tanstack/react-query": "^5.101.1",
+    "@tanstack/react-query-persist-client": "^5.108.9",
     "@types/jest": "^29.5.14",
     "@types/react": "^18.3.12",
     "eslint": "^9.39.5",

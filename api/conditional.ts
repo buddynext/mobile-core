@@ -9,7 +9,9 @@
  * a 200. A body on disk would outlive the licence; a body in memory dies with the process.
  */
 
-import type { AxiosInstance } from 'axios';
+import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+
+import { getAuthHeader, getCredentialSiteUrl } from '../session/sessionStore';
 
 interface Entry {
   etag: string;
@@ -89,4 +91,154 @@ export async function conditionalGet(
   } catch {
     return { ok: false };
   }
+}
+
+// ── 1.8.0: conditional GET on any client (K8-4) ──────────────────────────────────
+
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** Set by `withConditional` on a request it made conditional. */
+    conditionalKey?: string;
+  }
+}
+
+interface Validated {
+  etag: string | null;
+  lastModified: string | null;
+  body: unknown;
+  headers: unknown;
+}
+
+export interface ConditionalHandle {
+  /** Forget every validator and body (sign-out, site switch). */
+  clear(): void;
+  /** Remove the interceptors. */
+  eject(): void;
+  readonly size: number;
+}
+
+const attached = new WeakMap<AxiosInstance, ConditionalHandle>();
+const live = new Set<ConditionalHandle>();
+
+/** Forget every client's kept bodies. `signOutSite` and `switchSite` call it (1.8.0). */
+export function clearConditionalCaches(): void {
+  live.forEach((handle) => handle.clear());
+}
+
+/** Who is asking, read at request time from the session (not from the request's headers). */
+function sessionIdentity(): string {
+  return `${getCredentialSiteUrl() ?? ''}|${getAuthHeader() ?? ''}`;
+}
+
+function stableParams(params: unknown): string {
+  if (!params || typeof params !== 'object') {
+    return '';
+  }
+  return JSON.stringify(Object.keys(params as object).sort().map((k) => [k, (params as Record<string, unknown>)[k]]));
+}
+
+/**
+ * Make an axios client revalidate its GETs (1.8.0). A GET whose last answer carried an ETag
+ * or Last-Modified is sent with `If-None-Match` / `If-Modified-Since`; a 304 comes back to
+ * the caller as a 200 with the kept body. A request is made conditional only when a body is
+ * kept for it, so a 304 can always be answered.
+ *
+ * Kept in memory only (see the top of this file), in an LRU of `maxEntries`, and keyed by
+ * method, full URL, params AND the Authorization header, so one member's kept body is never
+ * handed to another. Attaching twice returns the first handle.
+ */
+export function withConditional(
+  http: AxiosInstance,
+  {
+    maxEntries = 200,
+    identity = sessionIdentity,
+  }: {
+    maxEntries?: number;
+    /**
+     * Who the request is for, read when it is sent. Interceptors added after the registry's
+     * auth step run BEFORE it, so the request's own Authorization is not set yet; the
+     * default reads the live session instead (credential site and header).
+     */
+    identity?: () => string;
+  } = {}
+): ConditionalHandle {
+  const existing = attached.get(http);
+  if (existing) {
+    return existing;
+  }
+  const store = new Map<string, Validated>();
+
+  const keyOf = (config: InternalAxiosRequestConfig): string => {
+    const auth = config.headers?.get?.('Authorization') ?? '';
+    return [http.getUri({ ...config, params: undefined }), stableParams(config.params), identity(), String(auth)].join('|');
+  };
+
+  const requestId = http.interceptors.request.use((config) => {
+    if ((config.method ?? 'get').toLowerCase() !== 'get') {
+      return config;
+    }
+    const key = keyOf(config);
+    config.conditionalKey = key;
+    const kept = store.get(key);
+    if (kept) {
+      if (kept.etag) {
+        config.headers.set('If-None-Match', kept.etag);
+      }
+      if (kept.lastModified) {
+        config.headers.set('If-Modified-Since', kept.lastModified);
+      }
+    }
+    return config;
+  });
+
+  const remember = (response: AxiosResponse): AxiosResponse => {
+    const key = response.config?.conditionalKey;
+    if (!key) {
+      return response;
+    }
+    if (response.status === 304) {
+      const kept = store.get(key);
+      if (kept) {
+        store.delete(key);
+        store.set(key, kept); // most recently used
+        return { ...response, status: 200, statusText: 'OK', data: kept.body };
+      }
+      return response;
+    }
+    const etag = headerValue(response.headers, 'etag');
+    const lastModified = headerValue(response.headers, 'last-modified');
+    store.delete(key);
+    if (response.status >= 200 && response.status < 300 && (etag || lastModified)) {
+      store.set(key, { etag, lastModified, body: response.data, headers: response.headers });
+      while (store.size > maxEntries) {
+        store.delete(store.keys().next().value as string);
+      }
+    }
+    return response;
+  };
+
+  const responseId = http.interceptors.response.use(remember, (error: { response?: AxiosResponse }) => {
+    // Axios rejects a 304 by default (not 2xx): answer it from the kept body.
+    if (error?.response?.status === 304 && error.response.config?.conditionalKey && store.has(error.response.config.conditionalKey)) {
+      return remember(error.response);
+    }
+    return Promise.reject(error);
+  });
+
+  const handle: ConditionalHandle = {
+    clear: () => store.clear(),
+    eject: () => {
+      http.interceptors.request.eject(requestId);
+      http.interceptors.response.eject(responseId);
+      attached.delete(http);
+      live.delete(handle);
+    },
+    get size() {
+      return store.size;
+    },
+  };
+  attached.set(http, handle);
+  live.add(handle);
+  return handle;
 }

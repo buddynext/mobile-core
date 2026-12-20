@@ -1,0 +1,65 @@
+import axios, { type AxiosRequestConfig } from 'axios';
+
+import { registerSignOutCleanup } from '../session/cleanup';
+import { sessionStore } from '../session/sessionStore';
+import { signOutSite } from '../session/signOutSite';
+import { createAppPasswordRevoke } from './revoke';
+
+const SITE = 'https://site.example';
+const UUID = '6f2b1c3e-1111-4222-8333-944455566677';
+
+function fakeSite(introspectStatus = 200) {
+  const calls: AxiosRequestConfig[] = [];
+  const http = axios.create({ baseURL: `${SITE}/wp-json`, validateStatus: () => true });
+  http.defaults.adapter = async (config) => {
+    calls.push(config);
+    const isIntrospect = config.url!.endsWith('/introspect');
+    return {
+      status: isIntrospect ? introspectStatus : 200,
+      statusText: '',
+      headers: {},
+      config,
+      data: isIntrospect ? { uuid: UUID } : { deleted: true },
+    };
+  };
+  return { http, calls };
+}
+
+describe('revoke the app password on sign-out', () => {
+  afterEach(() => sessionStore.getState().reset());
+
+  it('signOutSite asks core which password is in use and deletes only that one', async () => {
+    const { http, calls } = fakeSite();
+    const off = registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http }));
+    sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
+
+    const report = await signOutSite({ siteUrl: SITE });
+    off();
+
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      'get /wp/v2/users/me/application-passwords/introspect',
+      `delete /wp/v2/users/me/application-passwords/${UUID}`,
+    ]);
+    expect(calls[1]!.headers!.Authorization).toMatch(/^Basic /);
+    expect(report.ran[0]).toBe('cleanup:revoke-app-password');
+    expect(sessionStore.getState().credential).toBeNull();
+  });
+
+  it('a refusal is reported and sign-out still clears locally', async () => {
+    const { http, calls } = fakeSite(401);
+    const off = registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http }));
+    sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
+    const report = await signOutSite({ siteUrl: SITE });
+    off();
+    expect(calls).toHaveLength(1);
+    expect(report.failed.map((f) => f.name)).toEqual(['cleanup:revoke-app-password']);
+    expect(sessionStore.getState().credential).toBeNull();
+  });
+
+  it('never sends a credential to a site it does not belong to', async () => {
+    const { http, calls } = fakeSite();
+    sessionStore.getState().setSession('https://other.example', { userLogin: 'ann', password: 'pw' });
+    await createAppPasswordRevoke({ http })({ siteUrl: SITE, authHeader: 'Basic x' });
+    expect(calls).toHaveLength(0);
+  });
+});

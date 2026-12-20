@@ -22,6 +22,11 @@ describe('passwordLogin', () => {
     expect(result).toEqual({ ok: true, siteUrl: 'https://site.com', credential: { userLogin: 'sam_m', password: 'abcd efgh' } });
   });
 
+  it('reads a UTF-8 login from the token without Buffer', () => {
+    const token = btoa(String.fromCharCode(...new TextEncoder().encode('zoë:pw')));
+    expect(readMintedCredential({ token }, 'typed')).toEqual({ userLogin: 'zoë', password: 'pw' });
+  });
+
   it('reads the base64 token shape', () => {
     expect(readMintedCredential({ token: Buffer.from('ann:pw x').toString('base64') }, 'typed')).toEqual({
       userLogin: 'ann',

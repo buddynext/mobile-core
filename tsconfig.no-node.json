@@ -1,0 +1,7 @@
+{
+  "//": "An app's tsconfig with jest types and no node types (1.8.0). The kit's shipped source must typecheck here, because apps compile it through babel and tsc with exactly this setup.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["jest"], "lib": ["ES2020", "DOM"] },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", "**/*.test.ts"]
+}

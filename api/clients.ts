@@ -22,7 +22,7 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 
 import { getCredentialSiteUrl as storeCredentialSiteUrl } from '../session/sessionStore';
-import { createUnauthorizedLatch, attachUnauthorizedHandler } from '../session/unauthorized';
+import { createUnauthorizedLatch, attachUnauthorizedHandler, type UnauthorizedContext } from '../session/unauthorized';
 import { normalizeSiteUrl } from './siteKey';
 
 /**
@@ -54,7 +54,7 @@ export interface ClientRegistryOptions {
    * Called once per credential when a request that carried it comes back 401 (1.7.0): clear
    * the credential and go to sign-in. Requests with `skipUnauthorized: true` are ignored.
    */
-  onUnauthorized?: () => void | Promise<void>;
+  onUnauthorized?: (context: UnauthorizedContext) => void | Promise<void>;
   /** Read at REQUEST time on every call. Never captured at build time. */
   getAuthHeader: AuthHeaderSource;
   /**
@@ -69,6 +69,17 @@ export interface ClientRegistryOptions {
    * screen's loading state forever. Defaults to 20s.
    */
   timeoutMs?: number;
+}
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /**
+     * Send this request only with exactly this Authorization header (1.8.0). When the live
+     * credential differs (sign-out, another member or site), the request is cancelled
+     * before it leaves. The outbox sets it through `SendContext.request`.
+     */
+    bindCredential?: string | null;
+  }
 }
 
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -127,12 +138,19 @@ export function createClientRegistry({
       const credentialSite = getCredentialSiteUrl ? getCredentialSiteUrl() : site;
       const sameSite = credentialSite !== null && normalizeSiteUrl(credentialSite) === site && targetsSite(config, site);
       const header = sameSite ? getAuthHeader() : null;
+      // A request bound to a credential (1.8.0, the outbox) goes only with that credential.
+      if (config.bindCredential !== undefined && header !== config.bindCredential) {
+        throw new axios.CanceledError('The session changed; not sent.', config);
+      }
       if (header) {
         config.headers.set('Authorization', header);
+        // Bind a later 401 to this credential's site (1.8.0), not whatever is active by then.
+        config.credentialSiteUrl = site;
       } else {
         // Signed out, or a public call. Make sure a header left over from a prior
         // interceptor pass cannot linger — every request re-decides from scratch.
         config.headers.delete('Authorization');
+        delete config.credentialSiteUrl;
       }
       return config;
     });

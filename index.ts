@@ -267,6 +267,7 @@ export {
   passwordErrorMessage,
   providerLabel,
   isSecureForPassword,
+  accountLinks,
   selectDoors,
   siteUrlFromInput,
 } from './login/loginModel';
@@ -295,3 +296,42 @@ export type {
   SignOutReport,
   SwitchSiteOptions,
 } from './session/signOutSite';
+
+// ── 1.8.0: local-first data ──────────────────────────────────────────────────────
+//
+// Per-site storage, the disk cap, the connectivity signal, the outbox and drafts, conditional
+// GET, and the app-password revoke. The React, native and persister pieces (`useOutbox`,
+// `useConnectivity`, `openSiteStorage`, `startSitePersistence`, `startConnectivity`,
+// `clearHttpCache`) are on `@buddynext/mobile-core/offline`.
+export { planEviction } from './storage/evict';
+export type { EvictionEntry } from './storage/evict';
+export { createSiteStorage, siteStorageId } from './storage/siteStorage';
+export type { AsyncStorageLike, MmkvLike, SiteStorage, SiteStorageBackend } from './storage/siteStorage';
+export { capPersistedBytes, DEFAULT_PERSIST_CAP_BYTES } from './cache/persist';
+export { idlePrefetch, mayPrefetch, prefetchNextPage } from './cache/prefetch';
+export type { IdlePrefetchOptions, InfiniteLike, PrefetchClient, PrefetchPolicy } from './cache/prefetch';
+export { isGoodConnection, isMetered, isOnline, UNKNOWN_CONNECTION } from './net/quality';
+export type { ConnectionState } from './net/quality';
+export { createConnectivity, isNetworkError, trackConnectivity } from './net/connectivity';
+export type { Connectivity, ConnectivityOptions } from './net/connectivity';
+export { isTerminalStatus, nextRetryDelay } from './outbox/backoff';
+export {
+  createOutbox,
+  IDEMPOTENCY_HEADER,
+  isLiveSession,
+  newIdempotencyKey,
+  outboxKey,
+  stopAllOutboxes,
+} from './outbox/outbox';
+export type { Outbox, OutboxHandler, OutboxItem, OutboxOptions, OutboxState, OutboxStatus, SendContext } from './outbox/outbox';
+export { createDrafts, draftKey } from './outbox/drafts';
+export type { Drafts } from './outbox/drafts';
+export { clearConditionalCaches, withConditional } from './api/conditional';
+export type { ConditionalHandle } from './api/conditional';
+export { mergeSince, sinceParam } from './api/since';
+export { scopedKey } from './api/siteKey';
+export { createAppPasswordRevoke, revokeAppPassword } from './auth/revoke';
+export { isCurrentCredential } from './session/unauthorized';
+export { bindAppStateToFocus, createResumeRefetcher } from './ui/appFocus';
+export type { AppStateLike, FocusManagerLike } from './ui/appFocus';
+export type { UnauthorizedContext } from './session/unauthorized';

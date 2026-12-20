@@ -76,6 +76,10 @@ export interface UiStrings {
   loginSubmit: string;
   loginOr: string;
   loginWebsite: string;
+  /** Link under the password form (1.8.0), shown when the site has registration open. */
+  loginCreateAccount: string;
+  /** Link under the password form (1.8.0). */
+  loginForgotPassword: string;
   /** Exact wording required by Apple's brand rules. */
   signInWithApple: string;
   /** {provider}: e.g. "Google". */
@@ -137,6 +141,8 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   loginSubmit: 'Sign in',
   loginOr: 'or',
   loginWebsite: 'Continue on the website',
+  loginCreateAccount: 'Create account',
+  loginForgotPassword: 'Forgot password?',
   signInWithApple: 'Sign in with Apple',
   continueWithProvider: 'Continue with {provider}',
   loginExpired: 'Your sign-in has ended. Please sign in again.',

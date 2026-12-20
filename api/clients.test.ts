@@ -313,3 +313,56 @@ describe('1.7.0: a credential goes only to its own site', () => {
   });
 
 });
+
+describe('1.8.0: a late 401 is bound to the request that got it', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { sessionStore } = require('../session/sessionStore') as typeof import('../session/sessionStore');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { getAuthHeader } = require('../session/sessionStore') as typeof import('../session/sessionStore');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { isCurrentCredential } = require('../session/unauthorized') as typeof import('../session/unauthorized');
+  afterEach(() => sessionStore.getState().reset());
+
+  it('a 401 from site A that lands after a switch to site B does not end B', async () => {
+    sessionStore.getState().setSession('https://a.example', { userLogin: 'ann', password: 'pa' });
+    const contexts: import('../session/unauthorized').UnauthorizedContext[] = [];
+    const reg = createClientRegistry({
+      getSiteUrl: () => sessionStore.getState().activeSiteUrl ?? '',
+      getAuthHeader,
+      onUnauthorized: (context) => void contexts.push(context),
+    });
+    const client = reg.getClient('buddynext/v1');
+    let release: () => void = () => undefined;
+    client.defaults.adapter = (config) =>
+      new Promise((_, reject) => {
+        release = () =>
+          reject(
+            new axios.AxiosError('401', 'ERR_BAD_REQUEST', config, null, {
+              status: 401,
+              statusText: '',
+              headers: {},
+              config,
+              data: {},
+            })
+          );
+      });
+    const late = client.get('/feed').catch(() => undefined);
+    await new Promise((r) => setImmediate(r));
+
+    // The member switches to B before A's answer arrives.
+    sessionStore.getState().setSession('https://b.example', { userLogin: 'bob', password: 'pb' });
+    release();
+    await late;
+    await new Promise((r) => setImmediate(r));
+
+    expect(contexts).toHaveLength(1);
+    expect(contexts[0]!.siteUrl).toBe('https://a.example');
+    expect(isCurrentCredential(contexts[0]!)).toBe(false);
+  });
+
+  it('a 401 for the live credential is current', () => {
+    sessionStore.getState().setSession('https://a.example', { userLogin: 'ann', password: 'pa' });
+    expect(isCurrentCredential({ header: getAuthHeader()!, siteUrl: 'https://a.example/' })).toBe(true);
+    expect(isCurrentCredential({ header: getAuthHeader()!, siteUrl: 'https://b.example' })).toBe(false);
+  });
+});

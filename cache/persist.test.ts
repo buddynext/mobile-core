@@ -126,3 +126,32 @@ describe('persistKey per member (1.7.0)', () => {
     expect(key).not.toContain('alice');
   });
 });
+
+describe('capPersistedBytes (1.8.0)', () => {
+  const { capPersistedBytes } = require('./persist') as typeof import('./persist');
+  const row = (id: number, updated: number) => ({
+    queryKey: ['bn', 'item', id],
+    state: { data: { id, body: 'x'.repeat(100) }, dataUpdatedAt: updated },
+  });
+
+  it('keeps a small cache as it is', () => {
+    const state = { queries: [row(1, 1)] };
+    expect(capPersistedBytes(state, 10_000)).toBe(state);
+  });
+
+  it('stays under its cap after 2,000 rows, keeping the newest', () => {
+    const state = { queries: Array.from({ length: 2000 }, (_, i) => row(i, i)) };
+    const capped = capPersistedBytes(state, 50_000);
+    expect(JSON.stringify(capped.queries).length).toBeLessThanOrEqual(50_000 + 2 * capped.queries.length);
+    expect(capped.queries.length).toBeGreaterThan(0);
+    expect(capped.queries[capped.queries.length - 1]!.queryKey).toEqual(['bn', 'item', 1999]);
+    expect(capped.queries.some((q) => q.queryKey[2] === 0)).toBe(false);
+  });
+
+  it('keeps the per-member key apart from the per-site one', () => {
+    const { persistKey } = require('./persist') as typeof import('./persist');
+    const site = 'https://site.example';
+    expect(persistKey(site, 'alice')).not.toBe(persistKey(site, 'bob'));
+    expect(persistKey(site, 'alice').startsWith(persistKey(site))).toBe(true);
+  });
+});
