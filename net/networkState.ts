@@ -85,14 +85,26 @@ interface ExpoCellularModule {
   getCellularGenerationAsync(): Promise<number>;
 }
 
+// Metro treats a require as optional only when it sits directly in a try block (not behind an
+// `if`), so each optional peer gets its own try. tooling/optionalRequires.test.ts enforces it.
 function load<T>(name: 'netinfo' | 'expo-network' | 'expo-cellular'): T | null {
-  try {
-    // Optional peers: required lazily so an app without them still bundles and runs.
-    if (name === 'netinfo') {
+  if (name === 'netinfo') {
+    try {
       const mod = require('@react-native-community/netinfo');
       return (mod.default ?? mod) as T;
+    } catch {
+      return null;
     }
-    return (name === 'expo-network' ? require('expo-network') : require('expo-cellular')) as T;
+  }
+  if (name === 'expo-network') {
+    try {
+      return require('expo-network') as T;
+    } catch {
+      return null;
+    }
+  }
+  try {
+    return require('expo-cellular') as T;
   } catch {
     return null;
   }
