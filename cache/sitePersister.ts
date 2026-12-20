@@ -13,11 +13,11 @@
  */
 
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { persistQueryClientRestore, persistQueryClientSubscribe } from '@tanstack/react-query-persist-client';
 
 import { createGatedStorage, type KeyValueStorage } from '../storage/keyValueStorage';
-import { capPersistedBytes, capToFirstPage, DEFAULT_PERSIST_CAP_BYTES, persistKey, shouldPersistQuery } from './persist';
+import { capPersistedBytes, capToFirstPage, DEFAULT_PERSIST_CAP_BYTES, persistKey, shouldPersistQuery as kitShouldPersist } from './persist';
 
 export interface SitePersistenceOptions {
   queryClient: QueryClient;
@@ -39,6 +39,26 @@ export interface SitePersistenceOptions {
    * it). Set `gcTime` yourself on a query that overrides the default.
    */
   maxAge?: number;
+  /**
+   * Extra, app-side persistence filter (default: always true). A query is written to disk
+   * only if the kit's own rule (`shouldPersistQuery`: success + not viewer-state) allows it
+   * AND this returns true, so it can only make persistence stricter. Use it for personal
+   * rows: the disk copy (MMKV) is not encrypted. See `excludeQueryRoots`.
+   */
+  shouldPersistQuery?: (queryKey: QueryKey) => boolean;
+}
+
+/**
+ * A `shouldPersistQuery` callback that refuses every key matching one of `roots`.
+ * Keys are module-first (`moduleKey(module, resource, ...)`), so `queryKey[0]` is the module.
+ * An entry is either a string (the module, `queryKey[0]`) or an array prefix such as
+ * `['core', 'notifications']`, matched element by element from the start of the key.
+ * Matching is exact and case-sensitive, and never looks past the prefix length, so a string
+ * entry does NOT match a resource at `queryKey[1]`; write `['core', 'notifications']` for that.
+ */
+export function excludeQueryRoots(roots: ReadonlyArray<string | readonly unknown[]>): (queryKey: QueryKey) => boolean {
+  const prefixes = roots.map((r) => (typeof r === 'string' ? [r] : r));
+  return (queryKey) => !prefixes.some((p) => p.length > 0 && p.every((seg, i) => queryKey[i] === seg));
 }
 
 export const DEFAULT_PERSIST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -53,6 +73,7 @@ export async function startSitePersistence({
   capBytes = DEFAULT_PERSIST_CAP_BYTES,
   throttleTime,
   maxAge = DEFAULT_PERSIST_MAX_AGE_MS,
+  shouldPersistQuery = () => true,
 }: SitePersistenceOptions): Promise<() => void> {
   const defaults = queryClient.getDefaultOptions();
   const gcTime = defaults.queries?.gcTime;
@@ -72,7 +93,7 @@ export async function startSitePersistence({
   const unsubscribe = persistQueryClientSubscribe({
     ...options,
     dehydrateOptions: {
-      shouldDehydrateQuery: (query) => query.state.status === 'success' && shouldPersistQuery(query.queryKey),
+      shouldDehydrateQuery: (query) => query.state.status === 'success' && kitShouldPersist(query.queryKey) && shouldPersistQuery(query.queryKey),
     },
   });
   return () => {
