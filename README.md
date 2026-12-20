@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.8.3/buddynext-mobile-core-1.8.3.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.8.4/buddynext-mobile-core-1.8.4.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -284,6 +284,14 @@ leading `icon` (`({ color, size }) => node`) and a layout `style`; `EmptyState` 
 optional `icon` and its `message` is optional.
 
 ## Changelog
+
+= 1.8.4 =
+
+React Native's `AppState` and `useNetworkState()` now type-check against the kit without a cast.
+
+* Fix      - `AppStateLike.currentState` accepts `undefined`, so `bindAppStateToFocus(focusManager, AppState)` compiles as is.
+* Fix      - `mayPrefetch`, `prefetchNextPage` and `idlePrefetch` accept the kit's `NetworkState` (what `useNetworkState()` returns) as well as a NetInfo `ConnectionState`. A known, online, non-Wi-Fi state counts as cellular for `wifiOnly`.
+* Dev      - A type fixture compiled by `tsc` and unit tests pin both.
 
 = 1.8.3 =
 

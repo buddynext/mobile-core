@@ -66,3 +66,14 @@ describe('the kit typechecks in an app without node types (1.8.0)', () => {
     ).not.toThrow();
   }, 120_000);
 });
+
+describe('type fixtures (1.8.4)', () => {
+  it('AppState and the kit NetworkState type-check without a cast', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { execFileSync } = require('child_process') as typeof import('child_process');
+    const root = join(__dirname, '..');
+    expect(() =>
+      execFileSync(join(root, 'node_modules/.bin/tsc'), ['--noEmit', '-p', 'tsconfig.json'], { cwd: root, stdio: 'pipe' })
+    ).not.toThrow();
+  }, 120_000);
+});
