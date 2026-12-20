@@ -1,6 +1,6 @@
 {
   "name": "@buddynext/mobile-core",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "The shared React Native shell for every Wbcom app: auth, gate, API clients, theme, contribution registry and UI primitives.",
   "main": "index.ts",
   "types": "index.ts",
@@ -27,7 +27,9 @@
     "@react-native-async-storage/async-storage": "*",
     "@react-native-community/netinfo": "*",
     "react-native-mmkv": "^3.0.0",
-    "expo-modules-core": "*"
+    "expo-modules-core": "*",
+    "expo-network": ">=7.0.0",
+    "expo-cellular": ">=7.0.0"
   },
   "peerDependenciesMeta": {
     "@tanstack/react-query": {
@@ -70,6 +72,12 @@
       "optional": true
     },
     "expo-modules-core": {
+      "optional": true
+    },
+    "expo-network": {
+      "optional": true
+    },
+    "expo-cellular": {
       "optional": true
     }
   },

@@ -205,7 +205,7 @@ export type {
 
 // `moduleContext` folds `integrations` into the flat `{features, partnerVersions}` shape the
 // nav gate reads — a module descriptor's `flag`/`id` IS the integration key.
-export { configStore, moduleContext, siteGmtOffsetMinutes } from './config/configStore';
+export { configStore, integrationLive, moduleContext, siteGmtOffsetMinutes } from './config/configStore';
 export type {
   AppBranding,
   AppLegal,
@@ -335,3 +335,9 @@ export { isCurrentCredential } from './session/unauthorized';
 export { bindAppStateToFocus, createResumeRefetcher } from './ui/appFocus';
 export type { AppStateLike, FocusManagerLike } from './ui/appFocus';
 export type { UnauthorizedContext } from './session/unauthorized';
+
+// 1.8.1: network state (pure parts; the hook is on /ui and /offline) and design tokens.
+export { getNetworkState, subscribeNetworkState, toNetworkState, UNKNOWN_NETWORK } from './net/networkState';
+export type { CellularGeneration, ExpoNetworkReading, NetworkState } from './net/networkState';
+export { elevation, radius, space, tokens, type } from './theme/tokens';
+export type { Tokens } from './theme/tokens';

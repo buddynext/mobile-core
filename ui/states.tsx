@@ -9,7 +9,10 @@
 
 import { Button } from './Button';
 import { useUiStrings } from './uiStrings';
+import { useNetworkState } from '../net/useNetworkState';
 import { useColors } from '../theme/ThemeProvider';
+import { radius, space, type } from '../theme/tokens';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 export function Skeleton({ height = 72, count = 6 }: { height?: number; count?: number }) {
@@ -29,17 +32,21 @@ export function Skeleton({ height = 72, count = 6 }: { height?: number; count?: 
 
 export interface EmptyStateProps {
   title: string;
-  message: string;
+  /** Optional since 1.8.1: some empty states need only a title. */
+  message?: string;
+  /** Optional icon above the title (1.8.1), drawn in the muted ink colour. */
+  icon?: (props: { color: string; size: number }) => ReactNode;
   /** REQUIRED by AsyncBoundary's type — an empty screen must answer "what next?". */
   action?: { label: string; onPress: () => void };
 }
 
-export function EmptyState({ title, message, action }: EmptyStateProps) {
+export function EmptyState({ title, message, icon, action }: EmptyStateProps) {
   const colors = useColors();
   return (
     <View style={styles.center}>
+      {icon ? <View style={styles.icon}>{icon({ color: colors.ink3, size: 40 })}</View> : null}
       <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
-      <Text style={[styles.body, { color: colors.ink3 }]}>{message}</Text>
+      {message ? <Text style={[styles.body, { color: colors.ink3 }]}>{message}</Text> : null}
       {action ? (
         <View style={styles.action}>
           <Button label={action.label} variant="primary" onPress={action.onPress} />
@@ -88,9 +95,18 @@ export function OfflineState() {
 }
 
 /** The bar shown above cached content while offline (the 'stale' state). */
+/**
+ * Shown above cached content while offline. Since 1.8.1 it reads useNetworkState(): when
+ * expo-network says the device is online it draws nothing; without expo-network it trusts
+ * the caller that rendered it.
+ */
 export function OfflineBar() {
   const colors = useColors();
   const strings = useUiStrings();
+  const network = useNetworkState();
+  if (network.known && network.online) {
+    return null;
+  }
   return (
     <View style={[styles.bar, { backgroundColor: colors.warningBg }]}>
       <Text style={[styles.barText, { color: colors.warning }]}>{strings.offlineBar}</Text>
@@ -108,12 +124,13 @@ export function InlineSpinner() {
 }
 
 const styles = StyleSheet.create({
-  pad: { padding: 16, gap: 12 },
-  skelRow: { borderRadius: 12 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 8 },
-  title: { fontSize: 17, fontWeight: '700', textAlign: 'center' },
-  body: { fontSize: 15, lineHeight: 22, textAlign: 'center', maxWidth: 320 },
-  action: { marginTop: 16 },
-  bar: { paddingVertical: 8, paddingHorizontal: 16, alignItems: 'center' },
-  barText: { fontSize: 13, fontWeight: '600' },
+  pad: { padding: space.lg, gap: space.md },
+  skelRow: { borderRadius: radius.md },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.sm },
+  title: { fontSize: type.headline.fontSize, fontWeight: '700', textAlign: 'center' },
+  body: { ...type.body, textAlign: 'center', maxWidth: 320 },
+  action: { marginTop: space.lg },
+  icon: { marginBottom: space.xs },
+  bar: { paddingVertical: space.sm, paddingHorizontal: space.lg, alignItems: 'center' },
+  barText: { fontSize: type.footnote.fontSize, fontWeight: '600' },
 });

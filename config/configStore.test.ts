@@ -9,7 +9,7 @@
  */
 
 import { evaluateModuleGate, type ModuleGateInput } from '../gate/moduleGate';
-import { configStore, moduleContext, siteGmtOffsetMinutes } from './configStore';
+import { configStore, integrationLive, moduleContext, siteGmtOffsetMinutes } from './configStore';
 
 beforeEach(() => {
   configStore.getState().reset();
@@ -143,5 +143,26 @@ describe('through the real gate (the Phase-1 acceptance pair)', () => {
       integrations: { media: { enabled: true, version: null } },
     });
     expect(evaluateModuleGate(MESSAGES, moduleContext())).toEqual({ mounted: true });
+  });
+});
+
+describe('integration live flag (1.8.1)', () => {
+  it('integrationLive: present and not live:false; older sites without the flag count as live', () => {
+    const map = {
+      media: { enabled: false, live: true, version: '2.8.1' },
+      gamification: { enabled: true, live: false, version: '1.7.2' },
+      jetonomy: { enabled: true, version: '2.2.1' },
+    };
+    expect(integrationLive(map, 'media')).toBe(true);
+    expect(integrationLive(map, 'gamification')).toBe(false);
+    expect(integrationLive(map, 'jetonomy')).toBe(true);
+    expect(integrationLive(map, 'absent')).toBe(false);
+  });
+
+  it('moduleContext hides a module that is enabled but not live', () => {
+    configStore.getState().setConfig({
+      integrations: { gamification: { enabled: true, live: false, version: '1.7.2' }, media: { enabled: true, live: true, version: '2.8.1' } },
+    });
+    expect(moduleContext().features).toMatchObject({ gamification: false, media: true });
   });
 });
