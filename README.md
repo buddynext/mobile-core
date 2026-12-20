@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.11.10/buddynext-mobile-core-1.11.10.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.11.11/buddynext-mobile-core-1.11.11.tgz"
 ```
 
 With the registry, depend on a real version:
