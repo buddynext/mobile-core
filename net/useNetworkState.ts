@@ -1,4 +1,4 @@
-/** `useNetworkState()` (1.8.1): `{ online, wifi, cellularGeneration }` from expo-network, live. */
+/** `useNetworkState()` (1.8.1): `{ status, online, wifi, cellularGeneration }`, live, from netinfo or expo-network. */
 
 import { useSyncExternalStore } from 'react';
 

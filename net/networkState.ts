@@ -1,15 +1,19 @@
 /**
- * The device's network state from `expo-network` (1.8.1): online, on Wi-Fi, and the
- * cellular generation (from `expo-cellular` when the app has it). Both modules are optional
- * peers loaded at runtime; without `expo-network` the state is UNKNOWN (`known: false`) and
- * callers keep their own signal. Adding either module to an app needs a new development or
+ * The device's network state: online, on Wi-Fi, and the cellular generation (from
+ * `expo-cellular` when the app has it). The source is whichever optional peer is installed,
+ * loaded at runtime, in this order: `@react-native-community/netinfo`, then `expo-network`
+ * (1.11.6). With neither the status is 'unknown' and callers keep their own signal. Adding either module to an app needs a new development or
  * store build; Expo Go already includes both.
  */
 
 export type CellularGeneration = '2g' | '3g' | '4g' | '5g' | null;
 
+export type NetworkStatus = 'online' | 'offline' | 'unknown';
+
 export interface NetworkState {
-  /** False until a reading came from `expo-network`. */
+  /** 'unknown' until a reading arrives, and for good when no source is installed. */
+  status: NetworkStatus;
+  /** False while `status` is 'unknown'. */
   known: boolean;
   online: boolean;
   wifi: boolean;
@@ -17,7 +21,7 @@ export interface NetworkState {
   cellularGeneration: CellularGeneration;
 }
 
-export const UNKNOWN_NETWORK: NetworkState = { known: false, online: true, wifi: false, cellularGeneration: null };
+export const UNKNOWN_NETWORK: NetworkState = { status: 'unknown', known: false, online: true, wifi: false, cellularGeneration: null };
 
 /** The fields `expo-network` reports (NetworkState in expo-network 7). */
 export interface ExpoNetworkReading {
@@ -36,11 +40,40 @@ export function toNetworkState(reading: ExpoNetworkReading, generation?: number 
   const online = reading.isConnected !== false && reading.isInternetReachable !== false;
   const cellular = type === 'CELLULAR';
   return {
+    status: online ? 'online' : 'offline',
     known: true,
     online,
     wifi: type === 'WIFI' || type === 'ETHERNET',
     cellularGeneration: cellular && generation != null ? GENERATIONS[generation] ?? null : null,
   };
+}
+
+/** The fields `@react-native-community/netinfo` reports. */
+export interface NetInfoReading extends ExpoNetworkReading {
+  details?: { cellularGeneration?: string | null } | null;
+}
+
+/** Turn a NetInfo reading into the kit's state. */
+export function netInfoToNetworkState(reading: NetInfoReading): NetworkState {
+  const base = toNetworkState(reading);
+  const generation = reading.details?.cellularGeneration;
+  return { ...base, cellularGeneration: base.cellularGeneration ?? (['2g', '3g', '4g', '5g'].includes(generation ?? '') ? (generation as CellularGeneration) : null) };
+}
+
+/** True only when the device is definitely offline; 'unknown' is never offline. */
+export function isNetworkOffline(state: NetworkState): boolean {
+  return state.status === 'offline';
+}
+
+export type NetworkSource = 'netinfo' | 'expo-network' | null;
+
+/** The source to use, in order: netinfo, then expo-network; null when neither is installed. */
+export function pickNetworkSource(has: { netinfo: boolean; expoNetwork: boolean }): NetworkSource {
+  return has.netinfo ? 'netinfo' : has.expoNetwork ? 'expo-network' : null;
+}
+
+interface NetInfoModule {
+  addEventListener(listener: (reading: NetInfoReading) => void): () => void;
 }
 
 interface ExpoNetworkModule {
@@ -52,9 +85,13 @@ interface ExpoCellularModule {
   getCellularGenerationAsync(): Promise<number>;
 }
 
-function load<T>(name: 'expo-network' | 'expo-cellular'): T | null {
+function load<T>(name: 'netinfo' | 'expo-network' | 'expo-cellular'): T | null {
   try {
     // Optional peers: required lazily so an app without them still bundles and runs.
+    if (name === 'netinfo') {
+      const mod = require('@react-native-community/netinfo');
+      return (mod.default ?? mod) as T;
+    }
     return (name === 'expo-network' ? require('expo-network') : require('expo-cellular')) as T;
   } catch {
     return null;
@@ -72,7 +109,11 @@ async function read(network: ExpoNetworkModule, reading?: ExpoNetworkReading): P
     generation = (await load<ExpoCellularModule>('expo-cellular')?.getCellularGenerationAsync().catch(() => null)) ?? null;
   }
   const next = toNetworkState(raw, generation);
-  if (next.online === current.online && next.wifi === current.wifi && next.cellularGeneration === current.cellularGeneration && current.known) {
+  commit(next);
+}
+
+function commit(next: NetworkState): void {
+  if (next.status === current.status && next.wifi === current.wifi && next.cellularGeneration === current.cellularGeneration) {
     return;
   }
   current = next;
@@ -80,16 +121,21 @@ async function read(network: ExpoNetworkModule, reading?: ExpoNetworkReading): P
 }
 
 function start(): void {
+  const netinfo = load<NetInfoModule>('netinfo');
   const network = load<ExpoNetworkModule>('expo-network');
-  if (!network) {
-    return;
+  const source = pickNetworkSource({ netinfo: !!netinfo, expoNetwork: !!network });
+  if (source === 'netinfo') {
+    // NetInfo emits the current state on subscribe.
+    const stop = netinfo!.addEventListener((reading) => commit(netInfoToNetworkState(reading)));
+    stopNative = () => stop();
+  } else if (source === 'expo-network') {
+    void read(network!).catch(() => undefined);
+    const subscription = network!.addNetworkStateListener?.((reading) => void read(network!, reading).catch(() => undefined));
+    stopNative = () => subscription?.remove();
   }
-  void read(network).catch(() => undefined);
-  const subscription = network.addNetworkStateListener?.((reading) => void read(network, reading).catch(() => undefined));
-  stopNative = () => subscription?.remove();
 }
 
-/** The latest reading (UNKNOWN_NETWORK before the first one or without expo-network). */
+/** The latest reading (UNKNOWN_NETWORK before the first one or with no source installed). */
 export function getNetworkState(): NetworkState {
   return current;
 }

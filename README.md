@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.11.5/buddynext-mobile-core-1.11.5.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.11.6/buddynext-mobile-core-1.11.6.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -271,8 +271,10 @@ modules, the TanStack persister):
 
 ## Network state and design tokens (1.8.1)
 
-**`useNetworkState()`** (from `/ui` or `/offline`) returns `{ known, online, wifi, cellularGeneration }`
-from `expo-network`, live. `cellularGeneration` is `'2g' | '3g' | '4g' | '5g'` while on cellular when
+**`useNetworkState()`** (from `/ui` or `/offline`) returns `{ status, known, online, wifi, cellularGeneration }`
+live, where `status` is `'online' | 'offline' | 'unknown'`. The source is whichever of
+`@react-native-community/netinfo` or `expo-network` is installed (netinfo first); with neither the
+status stays `'unknown'`. `cellularGeneration` is `'2g' | '3g' | '4g' | '5g'` while on cellular when
 the app also has `expo-cellular`, else `null`. Use it for Wi-Fi-only work such as image prefetch:
 
 ```ts
@@ -282,8 +284,9 @@ if (wifi) prefetchImages(urls);
 
 Both modules are optional peers. Adding them to an app needs a new development or store build
 (`npx expo install expo-network expo-cellular`, then rebuild); Expo Go already has them. Without
-`expo-network` the state is `known: false, online: true`, so nothing is blocked. `OfflineBar`
-reads it: when `expo-network` says the device is online the bar draws nothing. Outside React,
+either source the state is `status: 'unknown', online: true`, so nothing is blocked (the outbox
+still attempts sends and keeps a row on failure). **`OfflineBar` needs `@react-native-community/netinfo`
+or `expo-network` to ever show:** it draws only when the status is `'offline'`, never on `'unknown'`. Outside React,
 `getNetworkState()` and `subscribeNetworkState()` are on the barrel.
 
 **Integrations.** `integrationLive(integrations, key)` is true when the partner is present and
@@ -412,6 +415,14 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile-core-check-peers && tsc --noEmit`). Run from the app root, it exits non-zero and lists every required peer of the kit that is missing from your `dependencies` or installed outside the kit's range; optional peers are only listed. Required peers are every native module the kit loads at start (`expo-crypto`, `expo-secure-store`, `expo-web-browser`, `react-native-safe-area-context`, `lucide-react-native`); optional ones are loaded lazily or only by an opt-in entry (`/push`, `/i18n`, `/offline`).
 
 ## Changelog
+
+= 1.11.6 =
+
+Fix: the offline bar on a working connection.
+
+* Fix      - The offline bar no longer shows on a working connection when the network state is unknown.
+* Improve  - `useNetworkState()` reads `@react-native-community/netinfo` first, then `expo-network`, and adds `status: 'online' | 'offline' | 'unknown'`.
+* Dev      - `OfflineBar` needs netinfo or expo-network to ever show. `known` and `online` are unchanged.
 
 = 1.11.5 =
 
