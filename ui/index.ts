@@ -64,6 +64,7 @@ export { GateScreen } from './GateScreen';
 export type { GateScreenProps } from './GateScreen';
 export { AvailableOnWebsite } from './AvailableOnWebsite';
 export type { AvailableOnWebsiteProps } from './AvailableOnWebsite';
+export type { AvailableOnWebsiteVariant } from './availableOnWebsiteStyle';
 export { WebsiteRow } from './WebsiteRow';
 export type { WebsiteRowProps } from './WebsiteRow';
 export { openExternal, openOnWebsite } from '../web/openOnWebsite';

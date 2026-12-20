@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.7/buddynext-mobile-core-1.10.7.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.8/buddynext-mobile-core-1.10.8.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -220,6 +220,12 @@ modules, the TanStack persister):
   (`queryKey[0]`); an array root is a prefix matched from the start, e.g.
   `['core', 'notifications']` or `['dm']`. Exact, case-sensitive, never past the prefix. Apps add `@tanstack/react-query-persist-client` and
   `@tanstack/query-async-storage-persister`.
+- **Site switching (1.10.8).** The kit keeps one live persistence per QueryClient. Starting a
+  new one (another site or member) tears down the previous subscription, and a previous
+  restore that finishes late never hydrates, so one site's cached rows cannot appear under
+  another; starts never wait on each other, so a slow restore cannot block a switch or
+  sign-out. Apps should still key queries per site and member and stop the old persistence
+  on sign-out, as before.
 - **Prefetch.** `prefetchNextPage(infiniteQuery, { connection, wifiOnly })` and
   `idlePrefetch(queryClient, queries, { connection, wifiOnly })` run only on a good connection.
 - **Connectivity.** `startConnectivity({ probe, setOnline })` (`/offline`) uses NetInfo when
@@ -363,6 +369,13 @@ under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen read
 Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 ## Changelog
+
+= 1.10.8 =
+
+Fix: switching site or member can no longer show the previous site's cached rows.
+
+* New      - `AvailableOnWebsite` takes `variant: 'row' | 'inline'` (default `'row'`, unchanged); `'inline'` drops the 16px side inset for use inside a content block.
+* Fix      - `startSitePersistence` keeps one live persistence per QueryClient: a newer start stops the older one, and an older restore that lands late never hydrates.
 
 = 1.10.7 =
 

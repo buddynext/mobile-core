@@ -103,6 +103,78 @@ describe('startSitePersistence', () => {
   });
 });
 
+describe('startSitePersistence: site switching (1.10.8)', () => {
+  const SITE_B = 'https://other.example';
+
+  /** Seed `site`'s disk blob with one row, through a throwaway client. */
+  async function seed(storage: ReturnType<typeof createMemoryStorage>, site: string, row: string) {
+    const c = new QueryClient();
+    const stop = await startSitePersistence({ queryClient: c, storage, siteUrl: site, memberId: 'ann', buster: 'v1', throttleTime: 1 });
+    c.setQueryData(['bn', row], row);
+    await wait(20);
+    stop();
+  }
+
+  /** A storage whose reads of `slowKey` wait until `release()`. */
+  function slowFor(inner: ReturnType<typeof createMemoryStorage>, slowKey: string) {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    return {
+      storage: { ...inner, getItem: async (key: string) => (key === slowKey ? gate.then(() => inner.getItem(key)) : inner.getItem(key)) },
+      release,
+    };
+  }
+
+  it('a late restore for site A never lands in the client once site B started', async () => {
+    const disk = createMemoryStorage();
+    await seed(disk, SITE, 'a-row');
+    await seed(disk, SITE_B, 'b-row');
+    const { storage, release } = slowFor(disk, persistKey(SITE, 'ann'));
+
+    const client = new QueryClient();
+    const startA = startSitePersistence({ queryClient: client, storage, siteUrl: SITE, memberId: 'ann', buster: 'v1', throttleTime: 1 });
+    const stopB = await startSitePersistence({ queryClient: client, storage, siteUrl: SITE_B, memberId: 'ann', buster: 'v1', throttleTime: 1 });
+    release();
+    const stopA = await startA;
+
+    expect(client.getQueryData(['bn', 'b-row'])).toBe('b-row');
+    expect(client.getQueryData(['bn', 'a-row'])).toBeUndefined();
+
+    // A's stale start never subscribed: new rows go to B's blob only.
+    const before = disk.snapshot()[persistKey(SITE, 'ann')];
+    client.setQueryData(['bn', 'fresh'], 'fresh-row');
+    await wait(20);
+    expect(disk.snapshot()[persistKey(SITE, 'ann')]).toBe(before);
+    expect(disk.snapshot()[persistKey(SITE_B, 'ann')]).toContain('fresh-row');
+
+    stopA(); // no-op: must not stop B
+    client.setQueryData(['bn', 'fresh2'], 'fresh2-row');
+    await wait(20);
+    expect(disk.snapshot()[persistKey(SITE_B, 'ann')]).toContain('fresh2-row');
+    stopB();
+  });
+
+  it('starting B tears down a running A: A writes nothing more', async () => {
+    const disk = createMemoryStorage();
+    const client = new QueryClient();
+    await startSitePersistence({ queryClient: client, storage: disk, siteUrl: SITE, memberId: 'ann', buster: 'v1', throttleTime: 1 });
+    client.setQueryData(['bn', 'a-live'], 'a-live');
+    await wait(20);
+    expect(disk.snapshot()[persistKey(SITE, 'ann')]).toContain('a-live');
+
+    const stopB = await startSitePersistence({ queryClient: client, storage: disk, siteUrl: SITE_B, memberId: 'ann', buster: 'v1', throttleTime: 1 });
+    client.setQueryData(['bn', 'b-live'], 'b-live');
+    await wait(20);
+    expect(disk.snapshot()[persistKey(SITE, 'ann')]).not.toContain('b-live');
+    expect(disk.snapshot()[persistKey(SITE_B, 'ann')]).toContain('b-live');
+
+    stopB(); // sign-out after a switch: nothing writes any more
+    client.setQueryData(['bn', 'after'], 'after-signout');
+    await wait(20);
+    expect(JSON.stringify(disk.snapshot())).not.toContain('after-signout');
+  });
+});
+
 describe('excludeQueryRoots', () => {
   const keep = excludeQueryRoots(['attempt', ['core', 'notifications'], ['dm', 'thread']]);
   it('string = module at key[0]; array = prefix from the start', () => {

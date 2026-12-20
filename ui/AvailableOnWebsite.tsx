@@ -8,19 +8,22 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme/ThemeProvider';
+import { availableOnWebsiteInset, type AvailableOnWebsiteVariant } from './availableOnWebsiteStyle';
 import { useUiStrings } from './uiStrings';
 
 export interface AvailableOnWebsiteProps {
   /** What is on the website, e.g. "Membership plans". The kit's own words follow it. */
   title?: string;
+  /** 'row' (default) is a list row with the 16px inset; 'inline' sits inside a content block. */
+  variant?: AvailableOnWebsiteVariant;
 }
 
-export function AvailableOnWebsite({ title }: AvailableOnWebsiteProps) {
+export function AvailableOnWebsite({ title, variant = 'row' }: AvailableOnWebsiteProps) {
   const colors = useColors();
   const strings = useUiStrings();
   const label = title ? `${title}, ${strings.availableOnWebsite}` : strings.availableOnWebsite;
   return (
-    <View style={styles.row} accessible accessibilityRole="text" accessibilityLabel={label}>
+    <View style={[styles.row, availableOnWebsiteInset(variant)]} accessible accessibilityRole="text" accessibilityLabel={label}>
       {title ? <Text style={[styles.title, { color: colors.ink }]}>{title}</Text> : null}
       <Text style={[styles.note, { color: colors.ink3 }]}>{strings.availableOnWebsite}</Text>
     </View>
@@ -28,7 +31,7 @@ export function AvailableOnWebsite({ title }: AvailableOnWebsiteProps) {
 }
 
 const styles = StyleSheet.create({
-  row: { paddingVertical: 12, paddingHorizontal: 16, gap: 2 },
+  row: { gap: 2 },
   title: { fontSize: 16, fontWeight: '600' },
   note: { fontSize: 14 },
 });

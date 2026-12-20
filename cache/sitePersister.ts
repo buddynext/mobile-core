@@ -7,14 +7,22 @@
  *   - infinite lists trimmed to page 1 and the whole blob kept under `capBytes`, on disk
  *     only (the live cache keeps every page);
  *   - writes go through a gated storage that `stop()` closes, so a throttled write cannot
- *     land after sign-out.
+ *     land after sign-out;
+ *   - one live start per QueryClient (1.10.8): a newer start (site or member switch) tears
+ *     down the older one's subscription, and an older restore that lands late never
+ *     hydrates, so one site's rows cannot appear under another.
  * Needs `@tanstack/react-query-persist-client` and `@tanstack/query-async-storage-persister`
  * (app dependencies), so it is on `@buddynext/mobile-core/offline`, not the barrel.
  */
 
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
-import { persistQueryClientRestore, persistQueryClientSubscribe } from '@tanstack/react-query-persist-client';
+import {
+  persistQueryClientRestore,
+  persistQueryClientSubscribe,
+  type PersistedClient,
+  type Persister,
+} from '@tanstack/react-query-persist-client';
 
 import { createGatedStorage, type KeyValueStorage } from '../storage/keyValueStorage';
 import { capPersistedBytes, capToFirstPage, DEFAULT_PERSIST_CAP_BYTES, persistKey, shouldPersistQuery as kitShouldPersist } from './persist';
@@ -63,6 +71,9 @@ export function excludeQueryRoots(roots: ReadonlyArray<string | readonly unknown
 
 export const DEFAULT_PERSIST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** Per QueryClient: the newest start's generation and its live `stop`. */
+const starts = new WeakMap<QueryClient, { gen: number; stop?: () => void }>();
+
 /** Restore, then keep persisting. Resolves to `stop`. */
 export async function startSitePersistence({
   queryClient,
@@ -75,6 +86,12 @@ export async function startSitePersistence({
   maxAge = DEFAULT_PERSIST_MAX_AGE_MS,
   shouldPersistQuery = () => true,
 }: SitePersistenceOptions): Promise<() => void> {
+  const slot = starts.get(queryClient) ?? { gen: 0 };
+  starts.set(queryClient, slot);
+  const gen = ++slot.gen;
+  slot.stop?.(); // retire the previous start; never awaited, so a hung restore cannot block this one or sign-out
+  const isCurrent = () => slot.gen === gen;
+
   const defaults = queryClient.getDefaultOptions();
   const gcTime = defaults.queries?.gcTime;
   if (typeof gcTime !== 'number' || gcTime < maxAge) {
@@ -88,16 +105,41 @@ export async function startSitePersistence({
     serialize: (client) =>
       JSON.stringify({ ...client, clientState: capPersistedBytes(capToFirstPage(client.clientState), capBytes) }),
   });
-  const options = { queryClient, persister, buster };
-  await persistQueryClientRestore({ ...options, maxAge });
+  // TanStack hydrates right after `restoreClient` resolves: a stale start hands it nothing.
+  let handed: PersistedClient | undefined;
+  const guarded: Persister = {
+    ...persister,
+    restoreClient: async () => {
+      const restored = await persister.restoreClient();
+      handed = isCurrent() ? restored : undefined;
+      return handed;
+    },
+  };
+  await persistQueryClientRestore({ queryClient, persister: guarded, buster, maxAge });
+  if (!isCurrent()) {
+    // A newer start began between our check and TanStack's hydrate (one microtask): remove
+    // exactly the rows this blob hydrated, never one the newer start wrote since.
+    const cache = queryClient.getQueryCache();
+    for (const q of handed?.clientState.queries ?? []) {
+      const live = cache.get(q.queryHash);
+      if (live && live.state.dataUpdatedAt === q.state.dataUpdatedAt) cache.remove(live);
+    }
+    gated.close();
+    return () => {};
+  }
   const unsubscribe = persistQueryClientSubscribe({
-    ...options,
+    queryClient,
+    persister,
+    buster,
     dehydrateOptions: {
       shouldDehydrateQuery: (query) => query.state.status === 'success' && kitShouldPersist(query.queryKey) && shouldPersistQuery(query.queryKey),
     },
   });
-  return () => {
+  const stop = () => {
     unsubscribe();
     gated.close();
+    if (slot.stop === stop) slot.stop = undefined;
   };
+  slot.stop = stop;
+  return stop;
 }
