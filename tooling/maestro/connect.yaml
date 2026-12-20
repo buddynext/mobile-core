@@ -1,0 +1,24 @@
+# Smoke: connect to a site and reach the signed-in shell.
+# maestro test -e APP_ID=com.wbcom.buddynext -e SITE_URL=http://buddynext.local \
+#   -e USER=sim_member -e PASS=... tooling/maestro/connect.yaml
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "site-url"
+    optional: true
+- inputText: ${SITE_URL}
+- tapOn:
+    id: "site-connect"
+    optional: true
+- tapOn:
+    id: "sign-in-username"
+- inputText: ${USER}
+- tapOn:
+    id: "sign-in-password"
+- inputText: ${PASS}
+- tapOn:
+    id: "sign-in-submit"
+- assertVisible:
+    id: "tab-bar"

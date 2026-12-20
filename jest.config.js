@@ -1,8 +1,7 @@
 /** @type {import('jest').Config} */
 module.exports = {
-  preset: 'ts-jest',
-  testEnvironment: 'node',
-  testMatch: ['**/*.test.ts'],
+  // The shared preset every app uses (tooling/jest.preset.js); the kit dogfoods it.
+  ...require('./tooling/jest.preset'),
   // The package's own name must resolve to its entry point. boundary.test.ts
   // imports by package name on purpose — that is the whole point of the file:
   // a test that reaches in by relative path never opens the door the

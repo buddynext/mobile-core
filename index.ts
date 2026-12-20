@@ -217,3 +217,41 @@ export type {
   IntegrationsMap,
   RealtimeConfig,
 } from './config/configStore';
+
+// ── 1.6.0: product-agnostic config and gate ──────────────────────────────────────
+//
+// Any Wbcom product's `/app/config`, read into one shape (`app_enabled`, `features`,
+// `auth`, `time`, `links`, `config_version`) with the brand profile's `unwrap` hook for
+// products that have not shipped it yet, revalidated by ETag, and gated with a network
+// failure kept apart from "the app is off". The BuddyNext-only gate above stays as it was.
+export { conditionalGet, createConditionalCache } from './api/conditional';
+export type { ConditionalCache, ConditionalResult } from './api/conditional';
+export { productConfigPath, readProductConfig } from './config/productConfig';
+export type { DisabledReason, ProductConfig, ProductProfile } from './config/productConfig';
+export {
+  bootstrapProductGate,
+  clearProductConfigCache,
+  evaluateProductGate,
+  fetchProductConfig,
+} from './gate/productGate';
+export type {
+  FetchProductConfigOptions,
+  ProductConfigFetch,
+  ProductGateParams,
+  ProductGateReason,
+  ProductGateStatus,
+} from './gate/productGate';
+export { gateCopyFor } from './gate/gateCopy';
+export type { GateCopy, GateStrings } from './gate/gateCopy';
+
+// Brand profiles (plain CommonJS so app.config.ts can require `@buddynext/mobile-core/brand`).
+export { brandExpoConfig, defineBrand, resolveBrand } from './brand';
+export type { BrandProfile } from './brand';
+
+// Leaving the app safely: same-site website links and plain external links. The RN openers
+// (`openOnWebsite`, `openExternal`) and the rows are on `@buddynext/mobile-core/ui`.
+export { externalUrl, resolveWebsiteUrl } from './web/resolveWebsiteUrl';
+
+// Site time: the site's zone, the server's clock, the locale's week start.
+export { countdown, formatInSiteZone, serverNow, weekStart } from './format/siteTime';
+export type { Countdown } from './format/siteTime';

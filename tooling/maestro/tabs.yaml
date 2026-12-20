@@ -1,0 +1,15 @@
+# Smoke: every spine tab opens and renders (run after connect.yaml).
+# Pass the five tab ids the app's brand mounts: -e TAB1=tab-feed ... -e TAB5=tab-profile
+appId: ${APP_ID}
+---
+- launchApp
+- tapOn: { id: "${TAB1}" }
+- assertNotVisible: { text: "Something went wrong" }
+- tapOn: { id: "${TAB2}" }
+- assertNotVisible: { text: "Something went wrong" }
+- tapOn: { id: "${TAB3}" }
+- assertNotVisible: { text: "Something went wrong" }
+- tapOn: { id: "${TAB4}" }
+- assertNotVisible: { text: "Something went wrong" }
+- tapOn: { id: "${TAB5}" }
+- assertNotVisible: { text: "Something went wrong" }

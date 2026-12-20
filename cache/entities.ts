@@ -14,7 +14,7 @@
 import type { QueryKey } from '@tanstack/react-query';
 
 /**
- * Every entity type the app can cache. Ten across seven plugins — which is exactly why
+ * Every entity type the app can cache. Nineteen across nine plugins, which is exactly why
  * an id alone cannot identify one.
  */
 export type EntityType =
@@ -30,7 +30,15 @@ export type EntityType =
   | 'media'
   | 'job'
   | 'course'
-  | 'listing';
+  | 'listing'
+  // 1.6.0: MediaVerse albums and collections, Career Board applications and companies,
+  // Sell Services services and orders.
+  | 'album'
+  | 'collection'
+  | 'application'
+  | 'company'
+  | 'service'
+  | 'order';
 
 /** A specific entity: type AND id. Neither half identifies it alone. */
 export interface EntityRef {
