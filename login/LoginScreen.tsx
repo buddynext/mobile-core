@@ -38,7 +38,7 @@ import { useColors } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
 import { FormField } from '../ui/FormField';
 import { useUiStrings, type UiStrings } from '../ui/uiStrings';
-import { accountLinks, passwordErrorKind, passwordErrorMessage, providerLabel, selectDoors, siteUrlFromInput } from './loginModel';
+import { accountLinks, passwordErrorKind, passwordErrorMessage, platformLabel, providerLabel, selectDoors, siteUrlFromInput } from './loginModel';
 import { SiteSwitcher } from './SiteSwitcher';
 
 /** The product, plus what the sign-in handshakes need. Usually spread from the brand profile. */
@@ -192,7 +192,7 @@ export function LoginScreen({
       user: user.trim(),
       password,
       allowInsecure: __DEV__,
-      deviceName: deviceName ?? `${appName} on ${Platform.OS === 'ios' ? 'iOS' : 'Android'}`,
+      deviceName: deviceName ?? `${appName} on ${platformLabel(Platform.OS)}`,
     });
     setBusy(false);
     if (result.ok) {

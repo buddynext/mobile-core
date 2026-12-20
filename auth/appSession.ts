@@ -9,7 +9,7 @@
  * Verified on-device, not in the node suite (it imports expo-* native modules).
  */
 
-import * as SecureStore from 'expo-secure-store';
+import { credentialStore } from './credentialStore';
 import * as WebBrowser from 'expo-web-browser';
 import * as Crypto from 'expo-crypto';
 
@@ -63,7 +63,7 @@ export interface AppSession {
 }
 
 async function storeCredential(siteUrl: string, credential: AppCredential): Promise<void> {
-  await SecureStore.setItemAsync(credentialKey(siteUrl), JSON.stringify(credential));
+  await credentialStore.setItemAsync(credentialKey(siteUrl), JSON.stringify(credential));
 }
 
 /**
@@ -80,12 +80,12 @@ export function createAppSession({ scheme, appName, storagePrefix = 'bn' }: AppS
   const appIdKey = `${storagePrefix}.app_id`;
 
   const getAppId = async (): Promise<string> => {
-    const existing = await SecureStore.getItemAsync(appIdKey);
+    const existing = await credentialStore.getItemAsync(appIdKey);
     if (existing) {
       return existing;
     }
     const id = Crypto.randomUUID();
-    await SecureStore.setItemAsync(appIdKey, id);
+    await credentialStore.setItemAsync(appIdKey, id);
     return id;
   };
 
@@ -156,7 +156,7 @@ export function createAppSession({ scheme, appName, storagePrefix = 'bn' }: AppS
 
 /** The stored credential for a site, or null if the member is signed out there. */
 export async function loadCredential(siteUrl: string): Promise<AppCredential | null> {
-  const raw = await SecureStore.getItemAsync(credentialKey(siteUrl));
+  const raw = await credentialStore.getItemAsync(credentialKey(siteUrl));
   if (!raw) {
     return null;
   }
@@ -174,7 +174,7 @@ export async function loadCredential(siteUrl: string): Promise<AppCredential | n
 
 /** Forget the credential for a site. Leaves the app id: that is the device. */
 export async function signOut(siteUrl: string): Promise<void> {
-  await SecureStore.deleteItemAsync(credentialKey(siteUrl));
+  await credentialStore.deleteItemAsync(credentialKey(siteUrl));
 }
 
 // BuddyNext's instance: the 1.6 exports, unchanged.

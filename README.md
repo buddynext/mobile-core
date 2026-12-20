@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.2/buddynext-mobile-core-1.10.2.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.3/buddynext-mobile-core-1.10.3.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -357,6 +357,15 @@ under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen read
 Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 ## Changelog
+
+= 1.10.3 =
+
+Fix: the kit runs on web.
+
+* Fix      - `passwordSignIn` no longer throws on web: the app session reads and writes its credential and app id through `auth/credentialStore`, which is expo-secure-store on native and AsyncStorage on web (expo-secure-store has no web build).
+* Fix      - `SiteSwitcher` draws the remove button beside the row, not inside it, so web no longer nests a button in a button.
+* Fix      - `ReactionPicker` drops the `direction` style key that react-native-web rejects; the option rows still flip under RTL.
+* Fix      - `LoginScreen` names the device "Web" on web instead of "Android".
 
 = 1.10.2 =
 
