@@ -324,3 +324,21 @@ describe('1.6.0 entity types', () => {
     }
   );
 });
+
+describe('1.9.0: MediaVerse albums', () => {
+  it('patching an album updates every cached query that holds it: list, infinite list and detail', () => {
+    registerEntityScope('album', (key) => key[0] === 'mediaverse');
+    const album = tag('album', { id: 9, title: 'Trip', photo_count: 3 });
+    qc.setQueryData(['mediaverse', 'albums'], [album]);
+    qc.setQueryData(['mediaverse', 'albums', 'infinite'], { pages: [{ items: [album] }], pageParams: [1] });
+    qc.setQueryData(['mediaverse', 'album', 9], album);
+    qc.setQueryData(['core', 'feed'], [post(9)]);
+
+    patchEntityEverywhere<{ photo_count: number }>(qc, { type: 'album', id: 9 }, (e) => ({ ...e, photo_count: 4 }));
+
+    expect(qc.getQueryData<{ photo_count: number }[]>(['mediaverse', 'albums'])![0]!.photo_count).toBe(4);
+    expect(qc.getQueryData<{ pages: { items: { photo_count: number }[] }[] }>(['mediaverse', 'albums', 'infinite'])!.pages[0]!.items[0]!.photo_count).toBe(4);
+    expect(qc.getQueryData<{ photo_count: number }>(['mediaverse', 'album', 9])!.photo_count).toBe(4);
+    expect(qc.getQueryData<Post[]>(['core', 'feed'])![0]).not.toHaveProperty('photo_count');
+  });
+});

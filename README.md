@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.8.4/buddynext-mobile-core-1.8.4.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.9.0/buddynext-mobile-core-1.9.0.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -283,7 +283,67 @@ values the BuddyNext app already uses; kit components read them. `Button` takes 
 leading `icon` (`({ color, size }) => node`) and a layout `style`; `EmptyState` takes an
 optional `icon` and its `message` is optional.
 
+## Push (1.9.0)
+
+**One object router.** The app fills a registry of object type → screen (legacy names and
+plural web segments included) and asks it from every door: push taps, notification rows,
+search and deep links.
+
+```ts
+const objects = createObjectRouter({ routes: { event: numericScreen('event'), evnm_event: numericScreen('event') } });
+objects.routeFor({ object_type: 'event', object_id: '9' }, siteUrl); // '/event/9'
+```
+
+**Tap decision.** `routePush(data, { router, activeSiteUrl, savedSites, fallback })` reads
+`{ type, id, url, site }` and returns `open` (active site, or no `site`), `website` (a same-site
+`url` with no screen, through `resolveWebsiteUrl`), `switch` (a saved site: ask first) or
+`sign-in` (a site not saved: show "Sign in to <site> to open this", open nothing). Anything else
+opens `fallback` (Activity). `actOnPush(decision, actions)` carries it out and never switches
+or navigates to another site unless `confirmSwitch` resolves true.
+
+**Registration.** The route is the product's, in the brand profile:
+
+```js
+product: { ..., push: { path: '/buddynext-pro/v1/me/push-tokens', unregisterPath: '/buddynext-pro/v1/me/push-tokens/{id}' } }
+```
+
+From `@buddynext/mobile-core/push` (peer `expo-notifications`): `startPush({ siteUrl, push, appId, projectId })`
+asks permission (never throws; a denial is just no push), registers `{ token, app_id, platform }` (`app_id` is the app name, e.g. `brand.slug`, sanitized like `sanitize_key`, never a per-install id),
+re-registers when the token changes (deleting the old row) and adds the `push-token` sign-out
+cleanup with `order: -1`, so it runs before the app password is revoked. The local device record
+is dropped only after the plugin answers 2xx or 404; otherwise it stays pending, `signOutSite`
+reports `cleanup:push-token` as failed, and `retryPendingUnregisters(authHeaderFor)` at launch (or
+the same member's next registration on that site) settles it. A parked row is deleted only with
+the header of the member who registered it, never another member's (`pendingPushUnregisters()`
+lists them). A skipped app-password revoke is reported as failed. Call `setPushDeviceStorage(appStorage)` once so the device id survives a relaunch.
+`signOutSite` deletes the row; for a saved site that is not the live session, pass
+`authHeader` (from `authHeaderFor(siteUrl)`) and `LoginScreen`'s `onRemoveSite` hook.
+
+**Three starts.** `usePushTaps({ onTap, onForeground })` reads the tap that cold-started the app,
+warm taps, and hands a push that arrives in front to `onForeground` for an in-app banner (it
+never navigates). `showForegroundPushInApp()` turns the system alert off in front.
+`invalidateForPush(queryClient, data, { keys, fallback })` refreshes exactly what a push names.
+
 ## Changelog
+
+= 1.9.0 =
+
+Push: device registration, one object router and the push tap router.
+
+* New      - `createObjectRouter()`: one registry the app fills for push taps, notification rows, search and deep links.
+* New      - `routePush()` and `actOnPush()` route `{type, id, url, site}`: the active site opens, a saved site asks before switching, an unsaved site asks the member to sign in.
+* New      - `registerPush()` posts the token with the app's name as `app_id` (`pushAppId`: lowercase, at most 36 characters) to the product route from the brand profile (`product.push`).
+* New      - `@buddynext/mobile-core/push`: `startPush()`, `askPushPermission()`, `usePushTaps()` for cold, warm and foreground pushes, `showForegroundPushInApp()`.
+* New      - `invalidateForPush()` refreshes only the data a push names.
+* New      - `LoginScreen` takes `onRemoveSite`, so removing a saved site can sign out of it.
+* Improve  - A changed push token is registered again and the old device row deleted.
+* Improve  - `registerSignOutCleanup` takes an `order`; the push unregister runs before the app password revoke.
+* Security - A push device the server did not confirm deleting stays pending, is reported by `signOutSite`, and is retried at launch with `retryPendingUnregisters()`.
+* Security - A pending push device is deleted only with the header of the member who registered it, never with the next member's.
+* Security - Signing out of a saved site that is not the live one revokes its app password with its own header; a skipped revoke is reported as failed.
+* Dev      - A test pins that patching an album updates every cached query holding it (`album` and `collection` are entity types since 1.6.0).
+* Improve  - `signOutSite` takes an `authHeader` for a saved site that is not the live session, and leaves the live session alone.
+* Dev      - Tests for every tap case, including a payload for another site that never navigates without asking.
 
 = 1.8.4 =
 

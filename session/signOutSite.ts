@@ -15,15 +15,17 @@
  *   6. delete the stored credential.
  *
  * Every step runs even when one before it failed; failures are reported, not thrown.
- * Other sites' caches and credentials are never touched.
+ * Other sites' caches and credentials are never touched. Signing out of a saved site that is
+ * not the live session (1.9.0, removing it from the site list) runs the cleanups with the
+ * `authHeader` given and leaves the live session, its outboxes and credential alone.
  */
 
 import { clearConditionalCaches } from '../api/conditional';
-import { isSiteCacheKey, scopedKey } from '../api/siteKey';
+import { isSiteCacheKey, scopedKey, siteKey } from '../api/siteKey';
 import { stopAllOutboxes } from '../outbox/outbox';
 import type { KeyValueStorage } from '../storage/keyValueStorage';
 import { signOutCleanups } from './cleanup';
-import { getAuthHeader, sessionStore } from './sessionStore';
+import { getAuthHeader, getCredentialSiteUrl, sessionStore } from './sessionStore';
 
 /** The two QueryClient methods sign-out needs, so the kit does not import React Query. */
 export interface ClearableQueryClient {
@@ -45,6 +47,12 @@ export interface SignOutOptions {
    * `@buddynext/mobile-core/offline`, so no response of this member is left in NSURLCache.
    */
   clearHttpCache?: () => unknown;
+  /**
+   * The member's header for this site (1.9.0), for removing a saved site that is not the
+   * signed-in one (e.g. from `authHeaderFor(siteUrl)`). Defaults to the session's header
+   * when the session belongs to this site.
+   */
+  authHeader?: string | null;
 }
 
 export interface SignOutReport {
@@ -77,17 +85,26 @@ export async function signOutSite({
   storage,
   deleteCredential,
   clearHttpCache,
+  authHeader: givenHeader,
 }: SignOutOptions): Promise<SignOutReport> {
   const report: SignOutReport = { ran: [], failed: [], removedKeys: [] };
-  const authHeader = getAuthHeader();
-  // Nothing queued may send once sign-out starts, and no kept 304 body may outlive it.
-  stopAllOutboxes();
-  clearConditionalCaches();
+  // Signing out of a saved site that is not the live session leaves the live one running.
+  const credentialSite = getCredentialSiteUrl();
+  const ownsSession = !credentialSite || siteKey(credentialSite) === siteKey(siteUrl);
+  const authHeader = givenHeader !== undefined ? givenHeader : ownsSession ? getAuthHeader() : null;
+  const ownsCredential = !!authHeader;
+  if (ownsSession) {
+    // Nothing queued may send once sign-out starts, and no kept 304 body may outlive it.
+    stopAllOutboxes();
+    clearConditionalCaches();
+  }
 
   for (const [name, cleanup] of signOutCleanups()) {
-    await step(report, `cleanup:${name}`, () => cleanup({ siteUrl, authHeader }));
+    await step(report, `cleanup:${name}`, () => cleanup({ siteUrl, authHeader, ownsCredential }));
   }
-  await step(report, 'credential', () => sessionStore.getState().clearCredential());
+  if (ownsSession) {
+    await step(report, 'credential', () => sessionStore.getState().clearCredential());
+  }
   if (stopPersister) {
     await step(report, 'persister', stopPersister);
   }

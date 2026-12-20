@@ -15,6 +15,7 @@
  * when its value is `true`, and a missing block reads as empty or null, never as "allowed".
  */
 
+import type { PushRouteProfile } from '../push/registerPush';
 import type { AppTime } from './configStore';
 
 /** What the kit needs to know about the plugin an app talks to. */
@@ -29,6 +30,8 @@ export interface ProductProfile {
   unwrap?: (raw: unknown) => unknown;
   /** Highest `contract_version` this build reads. Checked only when the site sends one. */
   understoodContract?: number;
+  /** The plugin's push-device route (1.9.0). Omit when the product has no push. */
+  push?: PushRouteProfile;
 }
 
 /** The plugin's own reason for turning the app off, when it gives one. */

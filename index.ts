@@ -341,3 +341,27 @@ export { getNetworkState, subscribeNetworkState, toNetworkState, UNKNOWN_NETWORK
 export type { CellularGeneration, ExpoNetworkReading, NetworkState } from './net/networkState';
 export { elevation, radius, space, tokens, type } from './theme/tokens';
 export type { Tokens } from './theme/tokens';
+
+// ── 1.9.0: push ──────────────────────────────────────────────────────────────────
+//
+// One object router the app fills (push taps, notification rows, search, deep links), the
+// push tap decision, device registration against the product's route, and the per-push
+// invalidation. The token, permission and tap listeners are on `@buddynext/mobile-core/push`.
+export { createObjectRouter, numericScreen, sameSite, sitePath } from './push/objectRouter';
+export type { ObjectRef, ObjectRouter, ObjectRouterOptions, ScreenFor } from './push/objectRouter';
+export { actOnPush, routePush } from './push/routePush';
+export type { PushActions, PushDecision, RoutePushOptions } from './push/routePush';
+export {
+  buildRegistration,
+  pushAppId,
+  createPushUnregister,
+  registerPush,
+  resetPushDevices,
+  retryPendingUnregisters,
+  pendingPushUnregisters,
+  setPushDeviceStorage,
+  unregisterPush,
+} from './push/registerPush';
+export type { PushRegistrationInput, PushRouteProfile, RegisterPushOptions } from './push/registerPush';
+export { invalidateForPush, pushQueryKeys } from './push/invalidateForPush';
+export type { InvalidatingClient, PushKeyMap } from './push/invalidateForPush';
