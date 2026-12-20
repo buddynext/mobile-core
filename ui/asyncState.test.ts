@@ -6,7 +6,7 @@
  * (a doomed "try again" while the radio is off).
  */
 
-import { selectAsyncState, type AsyncInputs } from './asyncState';
+import { resolveStaleBar, selectAsyncState, setStaleBarDefault, type AsyncInputs } from './asyncState';
 
 const inputs = (over: Partial<AsyncInputs>): AsyncInputs => ({
   status: 'pending',
@@ -65,5 +65,22 @@ describe('content wins over connectivity', () => {
   it('renders cached data even mid-error (background refetch failed)', () => {
     // Have data, a background refetch errored, online: keep showing what we have.
     expect(selectAsyncState(inputs({ status: 'error', hasData: true }))).toBe('ready');
+  });
+});
+
+describe('resolveStaleBar', () => {
+  afterEach(() => setStaleBarDefault(true));
+  it('draws the bar by default, so apps that do nothing are unchanged', () => {
+    expect(resolveStaleBar(undefined)).toBe(true);
+  });
+  it('the kit default turns it off for every boundary', () => {
+    setStaleBarDefault(false);
+    expect(resolveStaleBar(undefined)).toBe(false);
+  });
+  it('the prop beats the kit default in both directions', () => {
+    setStaleBarDefault(false);
+    expect(resolveStaleBar(true)).toBe(true);
+    setStaleBarDefault(true);
+    expect(resolveStaleBar(false)).toBe(false);
   });
 });

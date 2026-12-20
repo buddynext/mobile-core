@@ -111,6 +111,10 @@ export interface UiStrings {
   timeMinutes: string;
   timeHours: string;
   timeDays: string;
+  /** shareLink (1.12.0): toast when the share sheet fails. Followed by the reason, then shareOpeningPage. */
+  shareFailed: string;
+  /** shareLink (1.12.0): closes the failure toast; the page opens in the in-app browser. */
+  shareOpeningPage: string;
   /** Fallback text when an error carries no message at all. */
   unknownError: string;
 }
@@ -187,6 +191,8 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   timeMinutes: '{count}m',
   timeHours: '{count}h',
   timeDays: '{count}d',
+  shareFailed: 'Could not open the share sheet',
+  shareOpeningPage: 'Opening the page instead.',
   unknownError: 'Unknown error',
 };
 
