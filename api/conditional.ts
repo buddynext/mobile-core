@@ -11,6 +11,8 @@
 
 import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
+import { getAuthHeader, getCredentialSiteUrl } from '../session/sessionStore';
+
 interface Entry {
   etag: string;
   body: unknown;
@@ -117,6 +119,17 @@ export interface ConditionalHandle {
 }
 
 const attached = new WeakMap<AxiosInstance, ConditionalHandle>();
+const live = new Set<ConditionalHandle>();
+
+/** Forget every client's kept bodies. `signOutSite` and `switchSite` call it (1.8.0). */
+export function clearConditionalCaches(): void {
+  live.forEach((handle) => handle.clear());
+}
+
+/** Who is asking, read at request time from the session (not from the request's headers). */
+function sessionIdentity(): string {
+  return `${getCredentialSiteUrl() ?? ''}|${getAuthHeader() ?? ''}`;
+}
 
 function stableParams(params: unknown): string {
   if (!params || typeof params !== 'object') {
@@ -135,7 +148,21 @@ function stableParams(params: unknown): string {
  * method, full URL, params AND the Authorization header, so one member's kept body is never
  * handed to another. Attaching twice returns the first handle.
  */
-export function withConditional(http: AxiosInstance, { maxEntries = 200 }: { maxEntries?: number } = {}): ConditionalHandle {
+export function withConditional(
+  http: AxiosInstance,
+  {
+    maxEntries = 200,
+    identity = sessionIdentity,
+  }: {
+    maxEntries?: number;
+    /**
+     * Who the request is for, read when it is sent. Interceptors added after the registry's
+     * auth step run BEFORE it, so the request's own Authorization is not set yet; the
+     * default reads the live session instead (credential site and header).
+     */
+    identity?: () => string;
+  } = {}
+): ConditionalHandle {
   const existing = attached.get(http);
   if (existing) {
     return existing;
@@ -144,7 +171,7 @@ export function withConditional(http: AxiosInstance, { maxEntries = 200 }: { max
 
   const keyOf = (config: InternalAxiosRequestConfig): string => {
     const auth = config.headers?.get?.('Authorization') ?? '';
-    return [http.getUri({ ...config, params: undefined }), stableParams(config.params), String(auth)].join('|');
+    return [http.getUri({ ...config, params: undefined }), stableParams(config.params), identity(), String(auth)].join('|');
   };
 
   const requestId = http.interceptors.request.use((config) => {
@@ -205,11 +232,13 @@ export function withConditional(http: AxiosInstance, { maxEntries = 200 }: { max
       http.interceptors.request.eject(requestId);
       http.interceptors.response.eject(responseId);
       attached.delete(http);
+      live.delete(handle);
     },
     get size() {
       return store.size;
     },
   };
   attached.set(http, handle);
+  live.add(handle);
   return handle;
 }

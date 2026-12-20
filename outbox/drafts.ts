@@ -8,7 +8,7 @@ import { scopedKey } from '../api/siteKey';
 import type { KeyValueStorage } from '../storage/keyValueStorage';
 
 /** The storage key for one draft. `target` is the app's own name, e.g. `compose` or `dm:42`. */
-export function draftKey(siteUrl: string, memberId: string | number | undefined, target: string): string {
+export function draftKey(siteUrl: string, memberId: string | number, target: string): string {
   return `${scopedKey('bn-draft', siteUrl, memberId)}:${target}`;
 }
 
@@ -22,7 +22,7 @@ export interface Drafts<T = unknown> {
 export function createDrafts<T = unknown>(
   storage: KeyValueStorage,
   siteUrl: string,
-  memberId?: string | number
+  memberId: string | number
 ): Drafts<T> {
   const keyOf = (target: string) => draftKey(siteUrl, memberId, target);
   return {

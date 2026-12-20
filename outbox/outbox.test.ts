@@ -46,7 +46,7 @@ describe('createOutbox', () => {
 
   it('sends in order, each with its own idempotency key header', async () => {
     const server = fakeServer();
-    const outbox = createOutbox({ storage: createMemoryStorage(), key: KEY, handlers: { post: server.handler }, newKey });
+    const outbox = createOutbox({ storage: createMemoryStorage(), siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: { post: server.handler }, newKey });
     await outbox.enqueue({ kind: 'post', payload: 'one' });
     await outbox.enqueue({ kind: 'post', payload: 'two' });
     await outbox.flush();
@@ -60,7 +60,9 @@ describe('createOutbox', () => {
     let online = false;
     const outbox = createOutbox({
       storage: createMemoryStorage(),
-      key: KEY,
+      siteUrl: SITE,
+      memberId: 'alice',
+      isCurrent: () => true,
       handlers: { dm: server.handler },
       isOnline: () => online,
       newKey,
@@ -78,7 +80,7 @@ describe('createOutbox', () => {
   it('a transient failure holds the items behind it, then retries with backoff', async () => {
     const server = fakeServer();
     server.failWith((payload, attempt) => (payload === 'b' && attempt === 1 ? httpError(503) : null));
-    const outbox = createOutbox({ storage: createMemoryStorage(), key: KEY, handlers: { c: server.handler }, newKey });
+    const outbox = createOutbox({ storage: createMemoryStorage(), siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: { c: server.handler }, newKey });
     for (const p of ['a', 'b', 'c']) {
       await outbox.enqueue({ kind: 'c', payload: p });
     }
@@ -94,7 +96,7 @@ describe('createOutbox', () => {
     const server = fakeServer();
     let refuse = true;
     server.failWith((payload) => (payload === 'b' && refuse ? httpError(403, 'Not allowed') : null));
-    const outbox = createOutbox({ storage: createMemoryStorage(), key: KEY, handlers: { c: server.handler }, newKey });
+    const outbox = createOutbox({ storage: createMemoryStorage(), siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: { c: server.handler }, newKey });
     for (const p of ['a', 'b', 'c']) {
       await outbox.enqueue({ kind: 'c', payload: p });
     }
@@ -118,7 +120,9 @@ describe('createOutbox', () => {
     const onSent = jest.fn();
     const outbox = createOutbox({
       storage: createMemoryStorage(),
-      key: KEY,
+      siteUrl: SITE,
+      memberId: 'alice',
+      isCurrent: () => true,
       handlers: { c: async () => Promise.reject(httpError(409)) },
       onSent,
       newKey,
@@ -132,7 +136,9 @@ describe('createOutbox', () => {
   it('gives up after maxAttempts and marks it failed', async () => {
     const outbox = createOutbox({
       storage: createMemoryStorage(),
-      key: KEY,
+      siteUrl: SITE,
+      memberId: 'alice',
+      isCurrent: () => true,
       handlers: { c: async () => Promise.reject(networkError()) },
       maxAttempts: 2,
       newKey,
@@ -151,7 +157,9 @@ describe('createOutbox', () => {
     // First run: the server takes the write, but the app dies before the response arrives.
     const first = createOutbox({
       storage,
-      key: KEY,
+      siteUrl: SITE,
+      memberId: 'alice',
+      isCurrent: () => true,
       newKey,
       handlers: {
         post: (payload, context) =>
@@ -165,7 +173,7 @@ describe('createOutbox', () => {
     expect(JSON.parse(storage.snapshot()[KEY]!)[0].status).toBe('sending');
 
     // Second run: restored, the in-flight item goes again with its key; the server dedups.
-    const second = createOutbox({ storage, key: KEY, handlers: { post: server.handler }, newKey });
+    const second = createOutbox({ storage, siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: { post: server.handler }, newKey });
     await second.ready;
     expect(second.pendingCount()).toBe(2);
     await second.flush();
@@ -177,7 +185,7 @@ describe('createOutbox', () => {
 
   it('clear() empties memory and disk (sign-out)', async () => {
     const storage = createMemoryStorage();
-    const outbox = createOutbox({ storage, key: KEY, handlers: {}, newKey });
+    const outbox = createOutbox({ storage, siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: {}, newKey });
     await outbox.enqueue({ kind: 'unhandled', payload: 1 });
     expect(storage.snapshot()[KEY]).toBeDefined();
     await outbox.clear();
@@ -187,5 +195,68 @@ describe('createOutbox', () => {
 
   it('keys two members apart', () => {
     expect(outboxKey(SITE, 'alice')).not.toBe(outboxKey(SITE, 'bob'));
+  });
+});
+
+describe('1.8.0: an outbox only ever sends as its own member, to its own site', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { sessionStore } = require('../session/sessionStore') as typeof import('../session/sessionStore');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { signOutSite, switchSite } = require('../session/signOutSite') as typeof import('../session/signOutSite');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { createDrafts, draftKey } = require('./drafts') as typeof import('./drafts');
+  const OTHER = 'https://other.example';
+  afterEach(() => sessionStore.getState().reset());
+
+  async function queuedAsAlice(online: () => boolean) {
+    const storage = createMemoryStorage();
+    const server = fakeServer();
+    sessionStore.getState().setSession(SITE, { userLogin: 'alice', password: 'pw' });
+    const outbox = createOutbox({ storage, siteUrl: SITE, memberId: 'alice', handlers: { post: server.handler }, isOnline: online });
+    await outbox.enqueue({ kind: 'post', payload: 'from alice' });
+    return { storage, server, outbox };
+  }
+
+  it('an item queued as A on site 1 never sends after B signs in on site 1', async () => {
+    let online = false;
+    const { server, outbox } = await queuedAsAlice(() => online);
+    expect(outbox.getState().items[0]).toMatchObject({ siteUrl: SITE, memberId: 'alice' });
+    sessionStore.getState().setSession(SITE, { userLogin: 'bob', password: 'pw' });
+    online = true;
+    await outbox.flush();
+    expect(server.posted).toEqual([]);
+  });
+
+  it('an item queued on site 1 never sends after a switch to site 2', async () => {
+    let online = false;
+    const { server, outbox } = await queuedAsAlice(() => online);
+    await switchSite({ activate: () => sessionStore.getState().setSession(OTHER, { userLogin: 'alice', password: 'pw' }) });
+    online = true;
+    await outbox.flush();
+    expect(server.posted).toEqual([]);
+  });
+
+  it('a stored item of another member is not restored', async () => {
+    const { storage } = await queuedAsAlice(() => false);
+    const raw = storage.snapshot()[outboxKey(SITE, 'alice')]!;
+    await storage.setItem(outboxKey(SITE, 'bob'), raw);
+    const bobs = createOutbox({ storage, siteUrl: SITE, memberId: 'bob', handlers: {}, isCurrent: () => true });
+    await bobs.ready;
+    expect(bobs.pendingCount()).toBe(0);
+  });
+
+  it('sign-out stops the outbox and wipes this site outbox and drafts, not another site', async () => {
+    let online = false;
+    const { storage, server, outbox } = await queuedAsAlice(() => online);
+    await createDrafts(storage, SITE, 'alice').set('compose', 'half');
+    await createDrafts(storage, OTHER, 'alice').set('compose', 'keep');
+
+    const report = await signOutSite({ siteUrl: SITE, storage });
+    online = true;
+    await outbox.flush();
+
+    expect(server.posted).toEqual([]);
+    expect(report.removedKeys.sort()).toEqual([outboxKey(SITE, 'alice'), draftKey(SITE, 'alice', 'compose')].sort());
+    expect(Object.keys(storage.snapshot())).toEqual([draftKey(OTHER, 'alice', 'compose')]);
   });
 });

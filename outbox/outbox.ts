@@ -17,7 +17,8 @@
  * Node-safe: no React, no native module. `useOutbox` is on `@buddynext/mobile-core/offline`.
  */
 
-import { scopedKey } from '../api/siteKey';
+import { normalizeSiteUrl, scopedKey } from '../api/siteKey';
+import { sessionStore } from '../session/sessionStore';
 import { createSerialQueue } from '../session/serial';
 import type { KeyValueStorage } from '../storage/keyValueStorage';
 import { isTerminalStatus, nextRetryDelay } from './backoff';
@@ -34,6 +35,9 @@ export interface OutboxItem<P = unknown> {
   /** Not before this time (ms). 0 = now. */
   nextAttemptAt: number;
   createdAt: number;
+  /** The site and member it was written as. It is only ever sent as them, to that site. */
+  siteUrl: string;
+  memberId: string;
   /** The last failure, for the failed row. */
   error?: { status?: number; message: string };
 }
@@ -55,8 +59,14 @@ export type OutboxHandler<P = any> = (payload: P, context: SendContext) => Promi
 
 export interface OutboxOptions {
   storage: KeyValueStorage;
-  /** Where the queue is stored: `outboxKey(siteUrl, memberId)`. */
-  key: string;
+  /** The site and member this outbox belongs to (the member id is the credential's login). */
+  siteUrl: string;
+  memberId: string | number;
+  /**
+   * Is (site, member) the live session right now? Checked before every send; on false the
+   * queue stops and sends nothing. Defaults to the session store, like `isCurrentCredential`.
+   */
+  isCurrent?: (siteUrl: string, memberId: string) => boolean;
   /** One sender per kind. An item whose kind has no handler waits. */
   handlers: Record<string, OutboxHandler>;
   /** Checked before each send; offline, the queue waits for `flush()`. */
@@ -87,8 +97,29 @@ export interface Outbox {
 }
 
 /** The storage key of one member's outbox on one site. */
-export function outboxKey(siteUrl: string, memberId?: string | number): string {
+export function outboxKey(siteUrl: string, memberId: string | number): string {
   return scopedKey('bn-outbox', siteUrl, memberId);
+}
+
+/** True when (site, member) is the signed-in session of the session store. */
+export function isLiveSession(siteUrl: string, memberId: string): boolean {
+  const { activeSiteUrl, credential, credentialSiteUrl } = sessionStore.getState();
+  const site = normalizeSiteUrl(siteUrl);
+  return (
+    credential !== null &&
+    String(credential.userLogin) === memberId &&
+    credentialSiteUrl !== null &&
+    normalizeSiteUrl(credentialSiteUrl) === site &&
+    activeSiteUrl !== null &&
+    normalizeSiteUrl(activeSiteUrl) === site
+  );
+}
+
+const liveOutboxes = new Set<Outbox>();
+
+/** Stop every outbox (no more sends). `signOutSite` and `switchSite` call it (1.8.0). */
+export function stopAllOutboxes(): void {
+  [...liveOutboxes].forEach((outbox) => outbox.stop());
 }
 
 /** 128 random bits as hex. Not a secret, only unique: Math.random is enough where crypto is missing. */
@@ -119,7 +150,9 @@ function messageOf(error: unknown): string {
 
 export function createOutbox({
   storage,
-  key,
+  siteUrl,
+  memberId: member,
+  isCurrent = isLiveSession,
   handlers,
   isOnline = () => true,
   onSent,
@@ -127,6 +160,8 @@ export function createOutbox({
   now = Date.now,
   newKey = newIdempotencyKey,
 }: OutboxOptions): Outbox {
+  const memberId = String(member);
+  const key = outboxKey(siteUrl, memberId);
   let items: OutboxItem[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
   let current: Promise<void> | null = null;
@@ -199,6 +234,14 @@ export function createOutbox({
       if (!handler) {
         return;
       }
+      // Never replay as someone else or to another site: stop, send nothing.
+      if (
+        normalizeSiteUrl(head.siteUrl) !== normalizeSiteUrl(siteUrl) ||
+        head.memberId !== memberId ||
+        !isCurrent(siteUrl, memberId)
+      ) {
+        return;
+      }
       if (head.nextAttemptAt > now()) {
         schedule(head.nextAttemptAt);
         return;
@@ -247,7 +290,9 @@ export function createOutbox({
   const ready = (async () => {
     try {
       const raw = await storage.getItem(key);
-      const stored = raw ? (JSON.parse(raw) as OutboxItem[]) : [];
+      const stored = (raw ? (JSON.parse(raw) as OutboxItem[]) : []).filter(
+        (item) => item.memberId === memberId && normalizeSiteUrl(item.siteUrl) === normalizeSiteUrl(siteUrl)
+      );
       // An item that was mid-send when the app died goes again, with the same key.
       items = [
         ...stored.map((item) => (item.status === 'sending' ? { ...item, status: 'pending' as const } : item)),
@@ -259,7 +304,7 @@ export function createOutbox({
     emit();
   })();
 
-  return {
+  const outbox: Outbox = {
     ready,
     async enqueue({ kind, payload }) {
       await ready;
@@ -272,6 +317,8 @@ export function createOutbox({
         attempts: 0,
         nextAttemptAt: 0,
         createdAt: now(),
+        siteUrl,
+        memberId,
       };
       await update([...items, item]);
       void run();
@@ -311,6 +358,7 @@ export function createOutbox({
     },
     stop() {
       stopped = true;
+      liveOutboxes.delete(outbox);
       if (timer) {
         clearTimeout(timer);
         timer = null;
@@ -318,4 +366,6 @@ export function createOutbox({
       listeners.clear();
     },
   };
+  liveOutboxes.add(outbox);
+  return outbox;
 }

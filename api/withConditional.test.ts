@@ -82,3 +82,40 @@ describe('withConditional', () => {
     expect(handle.size).toBe(0);
   });
 });
+
+describe('1.8.0 security: members never share a kept body', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { sessionStore, getAuthHeader } = require('../session/sessionStore') as typeof import('../session/sessionStore');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { createClientRegistry } = require('./clients') as typeof import('./clients');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { signOutSite } = require('../session/signOutSite') as typeof import('../session/signOutSite');
+  afterEach(() => sessionStore.getState().reset());
+
+  it('B on the same site gets a full answer, never A’s 304 body, even through the registry', async () => {
+    const reg = createClientRegistry({ getSiteUrl: () => 'https://s.example', getAuthHeader });
+    const http = reg.getClient('bn/v1');
+    withConditional(http);
+    const state = { etag: '"same"', body: 'A-inbox' };
+    const seen = serve(http, state);
+
+    sessionStore.getState().setSession('https://s.example', { userLogin: 'ann', password: 'pa' });
+    expect((await http.get('/inbox')).data).toBe('A-inbox');
+
+    sessionStore.getState().setSession('https://s.example', { userLogin: 'bob', password: 'pb' });
+    state.body = 'B-inbox';
+    const asBob = await http.get('/inbox');
+    expect(seen[1]!.headers?.['If-None-Match']).toBeUndefined();
+    expect(asBob.data).toBe('B-inbox');
+  });
+
+  it('sign-out forgets every kept body', async () => {
+    const http = axios.create();
+    const handle = withConditional(http);
+    serve(http, { etag: '"e"', body: 1 });
+    await http.get('/x');
+    expect(handle.size).toBe(1);
+    await signOutSite({ siteUrl: 'https://s.example' });
+    expect(handle.size).toBe(0);
+  });
+});
