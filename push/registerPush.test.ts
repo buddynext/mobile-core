@@ -66,15 +66,27 @@ describe('registerPush and its sign-out cleanup', () => {
     expect(calls[0]!.headers!.Authorization).toMatch(/^Basic /);
   });
 
-  it('reads the id from a flat body, a data envelope, or treats anything else as none', async () => {
+  it('reads the id from a flat body or a data envelope, else uses the token as the id', async () => {
     sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
     const answer = (data: unknown) =>
       axios.create({ baseURL: `${SITE}/wp-json`, validateStatus: () => true, adapter: async (config) => ({ status: 201, statusText: '', headers: {}, config, data }) });
     expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ id: 7 }) })).toBe('7');
     expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ data: { id: 12 } }) })).toBe('12');
     expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ data: { id: 'abc' } }) })).toBe('abc');
-    expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ registered: true }) })).toBeNull();
-    expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ data: { id: { x: 1 } } }) })).toBeNull();
+    expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ registered: true }) })).toBe(input.token);
+    expect(await registerPush(input, { siteUrl: SITE, push: BN, http: answer({ data: { id: { x: 1 } } }) })).toBe(input.token);
+  });
+
+  it('unregisters by token when the plugin returns no id, and still prefers a real id', async () => {
+    sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
+    const urls: string[] = [];
+    const site = (data: unknown) =>
+      axios.create({ baseURL: `${SITE}/wp-json`, validateStatus: () => true, adapter: async (config) => { urls.push(`${config.method} ${config.url}`); return { status: 200, statusText: '', headers: {}, config, data }; } });
+    const push = { path: '/jetonomy/v1/push/register-device', tokenField: 'expo_push_token', unregisterPath: '/jetonomy/v1/push/register-device?expo_push_token={id}' };
+    expect(await registerPush(input, { siteUrl: SITE, push, http: site({ registered: true }) })).toBe(input.token);
+    await createPushUnregister({ http: site({}) })({ siteUrl: SITE, authHeader: ANN } as never);
+    expect(urls.pop()).toBe(`delete /jetonomy/v1/push/register-device?expo_push_token=${encodeURIComponent(input.token)}`);
+    expect(await registerPush(input, { siteUrl: SITE, push: BN, http: site({ id: 5 }) })).toBe('5');
   });
 
   it('never registers on a site the credential does not belong to', async () => {
