@@ -10,7 +10,7 @@ import { useUiStrings } from './uiStrings';
 import { useColors } from '../theme/ThemeProvider';
 import { ChevronLeft } from 'lucide-react-native';
 import { DirectionalIcon } from './DirectionalIcon';
-import { isLargeText } from './largeText';
+import { headingMaxScale, isLargeText } from './largeText';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -64,7 +64,7 @@ export function ScreenHeader({ title, onBack, large = false, right, leading, sub
           >
             {leading}
             <View style={styles.titleText}>
-              <Text style={[styles.compactTitle, { color: colors.ink }]} numberOfLines={isLargeText() ? undefined : 1}>
+              <Text style={[styles.compactTitle, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)} numberOfLines={isLargeText() ? undefined : 1}>
                 {title}
               </Text>
               {subtitle ? (
@@ -85,6 +85,7 @@ export function ScreenHeader({ title, onBack, large = false, right, leading, sub
           <Text
             accessibilityRole="header"
             style={[styles.largeTitle, { color: colors.ink }]}
+            maxFontSizeMultiplier={headingMaxScale(30)}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.7}

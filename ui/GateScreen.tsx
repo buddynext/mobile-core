@@ -10,6 +10,7 @@ import { gateCopyFor } from '../gate/gateCopy';
 import type { ProductGateStatus } from '../gate/productGate';
 import { useColors } from '../theme/ThemeProvider';
 import { Button } from './Button';
+import { headingMaxScale } from './largeText';
 import { useUiStrings } from './uiStrings';
 
 export interface GateScreenProps {
@@ -27,7 +28,7 @@ export function GateScreen({ status, productName, onRetry, onOpenWebsite }: Gate
   const copy = gateCopyFor(status, productName, strings);
   return (
     <View style={[styles.center, { backgroundColor: colors.bg }]} accessibilityLiveRegion="polite">
-      <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header">
+      <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(20)}>
         {copy.title}
       </Text>
       <Text style={[styles.body, { color: colors.ink3 }]}>{copy.message}</Text>

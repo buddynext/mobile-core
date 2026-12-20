@@ -14,3 +14,10 @@ it.each([
   scale = value;
   expect(isLargeText()).toBe(expected);
 });
+
+it('headingMaxScale: ceiling over font size, 48pt by default', async () => {
+  const { headingMaxScale } = await import('./largeText');
+  expect(headingMaxScale(24)).toBe(2);
+  expect(headingMaxScale(30)).toBeCloseTo(1.6);
+  expect(headingMaxScale(20, 40)).toBe(2);
+});

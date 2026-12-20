@@ -39,6 +39,7 @@ import { verifySite, type SiteVerdict } from '../sites/verifySite';
 import { useColors } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
 import { FormField } from '../ui/FormField';
+import { headingMaxScale } from '../ui/largeText';
 import { useUiStrings, type UiStrings } from '../ui/uiStrings';
 import { openAppStorage } from '../offline/runtime';
 import {
@@ -301,7 +302,7 @@ export function LoginScreen({
 
         {!ready && !checking && (!lockedSiteUrl || siteError) ? (
           <View style={styles.block}>
-            <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header">
+            <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(24)}>
               {strings.loginSiteTitle}
             </Text>
             <Text style={[styles.body, { color: colors.ink3 }]}>{strings.loginSiteMessage.replace('{product}', product.name)}</Text>
@@ -335,7 +336,7 @@ export function LoginScreen({
 
         {ready && doors ? (
           <View style={styles.block}>
-            <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header">
+            <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(24)}>
               {strings.loginTitle.replace('{site}', ready.name)}
             </Text>
             {lockedSiteUrl ? null : (

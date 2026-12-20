@@ -42,10 +42,12 @@ export function parseTimestamp(input: string | number | null | undefined): numbe
 
   const value = input.trim();
 
-  // MySQL DATETIME "2026-07-16 12:34:56" -> treat as UTC ("...T...Z"). Without this, Hermes
-  // and V8 disagree on the timezone of a space-separated datetime.
-  const mysql = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/.exec(value);
-  const iso = mysql ? `${mysql[1]}T${mysql[2]}Z` : value;
+  // Zone-less "2026-07-16 12:34:56" (MySQL) or "2026-07-16T12:34:56[.fff]" (WordPress mysql_to_rfc3339)
+  // is UTC. Without this, Date.parse reads the T-form as device-local, and Hermes and V8 disagree
+  // on the space form. Z / offset strings keep their zone; date-only "2026-07-16" is left to
+  // Date.parse (UTC midnight per ECMAScript).
+  const zoneless = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2}(?:\.\d+)?)$/.exec(value);
+  const iso = zoneless ? `${zoneless[1]}T${zoneless[2]}Z` : value;
 
   const ms = Date.parse(iso);
   return Number.isNaN(ms) ? null : ms;
