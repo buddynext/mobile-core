@@ -8,6 +8,7 @@
  */
 
 import { Button } from './Button';
+import { Shimmer, SkeletonBlock } from './skeletons';
 import { useUiStrings } from './uiStrings';
 import { useNetworkState } from '../net/useNetworkState';
 import { useColors } from '../theme/ThemeProvider';
@@ -15,18 +16,14 @@ import { radius, space, type } from '../theme/tokens';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+/** The list-row skeleton. Since 1.10.0 it shimmers (still under Reduce Motion); other shapes are in skeletons.tsx. */
 export function Skeleton({ height = 72, count = 6 }: { height?: number; count?: number }) {
-  const colors = useColors();
-  const strings = useUiStrings();
   return (
-    <View style={styles.pad} accessibilityLabel={strings.loading} accessibilityRole="progressbar">
+    <Shimmer style={styles.pad}>
       {Array.from({ length: count }).map((_, i) => (
-        <View
-          key={i}
-          style={[styles.skelRow, { height, backgroundColor: colors.surfaceSunken }]}
-        />
+        <SkeletonBlock key={i} height={height} style={styles.skelRow} />
       ))}
-    </View>
+    </Shimmer>
   );
 }
 

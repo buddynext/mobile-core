@@ -94,6 +94,10 @@ export interface UiStrings {
   loginNetwork: string;
   loginFailed: string;
   loginWebsiteFailed: string;
+  /** ReactionPicker (1.10.0): the screen-reader action on the trigger that opens the picker. */
+  chooseReaction: string;
+  /** ReactionPicker (1.10.0): the backdrop that closes the picker without a pick. */
+  close: string;
 }
 
 /** English defaults — the fallback when the host app never calls setUiStrings. */
@@ -156,6 +160,8 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   loginNetwork: 'We could not reach the site. Check your connection and try again.',
   loginFailed: 'We could not sign you in. Please try again.',
   loginWebsiteFailed: 'The website did not finish signing you in. Please try again.',
+  chooseReaction: 'Choose a reaction',
+  close: 'Close',
 };
 
 let current: UiStrings = DEFAULT_UI_STRINGS;
