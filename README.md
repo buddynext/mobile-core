@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.1/buddynext-mobile-core-1.10.1.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.2/buddynext-mobile-core-1.10.2.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -357,6 +357,13 @@ under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen read
 Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 ## Changelog
+
+= 1.10.2 =
+
+Fix: the kit typechecks again in apps on React Native 0.88 and TypeScript 6.
+
+* Fix      - `ReactionPicker` types its trigger ref as the host element, so apps' `tsc` no longer fails on `measureInWindow` and the `Pressable` ref.
+* Dev      - The SDK 58 typecheck now runs against the apps' exact react-native 0.88.2, react 19.3.0, @types/react ~19.3.0 and typescript ~6.0.3, with bundler resolution like `expo/tsconfig.base`.
 
 = 1.10.1 =
 

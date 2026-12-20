@@ -14,7 +14,7 @@ import { normalizeReactions, placePicker, reactionRows, REACTIONS_PER_ROW, type 
 import { useUiStrings } from './uiStrings';
 import { useColors, useTheme } from '../theme/ThemeProvider';
 import { elevation, radius, space } from '../theme/tokens';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Modal,
   Pressable,
@@ -62,7 +62,8 @@ export function ReactionPicker({
   const strings = useUiStrings();
   const insets = useSafeAreaInsets();
   const screen = useWindowDimensions();
-  const trigger = useRef<View>(null);
+  // The host element type, not the View component: RN 0.88 types reject useRef<View>.
+  const trigger = useRef<ComponentRef<typeof View>>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
 
   const options = useMemo(() => normalizeReactions(reactions), [reactions]);
