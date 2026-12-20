@@ -9,8 +9,9 @@
 
 import { useColors } from '../theme/ThemeProvider';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
+import { Animated, Keyboard, Platform, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { toastBottom, toastDuration } from './toastModel';
 
 type ToastFn = (message: string) => void;
 
@@ -21,11 +22,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [message, setMessage] = useState<string | null>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const opacity = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const toast = useCallback<ToastFn>((next) => {
     setMessage(next);
+  }, []);
+
+  // Lift the toast above the keyboard (iOS fires the Will* events before the animation starts).
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) =>
+      setKeyboardHeight(e.endCoordinates.height),
+    );
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -38,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(({ finished }) => {
         if (finished) setMessage(null);
       });
-    }, 2400);
+    }, toastDuration(message));
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
@@ -53,10 +68,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           accessibilityLiveRegion="polite"
           style={[
             styles.toast,
-            { backgroundColor: colors.ink, bottom: insets.bottom + 32, opacity },
+            { backgroundColor: colors.ink, bottom: toastBottom(insets.bottom, keyboardHeight), opacity },
           ]}
         >
-          <Text style={[styles.text, { color: colors.bg }]} numberOfLines={2}>
+          <Text style={[styles.text, { color: colors.bg }]} numberOfLines={4}>
             {message}
           </Text>
         </Animated.View>
