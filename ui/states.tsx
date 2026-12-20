@@ -10,6 +10,7 @@
 import { Button } from './Button';
 import { Shimmer, SkeletonBlock } from './skeletons';
 import { useUiStrings } from './uiStrings';
+import { isNetworkOffline } from '../net/networkState';
 import { useNetworkState } from '../net/useNetworkState';
 import { useColors } from '../theme/ThemeProvider';
 import { radius, space, type } from '../theme/tokens';
@@ -91,17 +92,15 @@ export function OfflineState() {
   );
 }
 
-/** The bar shown above cached content while offline (the 'stale' state). */
 /**
- * Shown above cached content while offline. Since 1.8.1 it reads useNetworkState(): when
- * expo-network says the device is online it draws nothing; without expo-network it trusts
- * the caller that rendered it.
+ * Shown above cached content while offline. It reads useNetworkState() and draws only when
+ * the device is definitely offline; 'unknown' (no netinfo or expo-network) draws nothing.
  */
 export function OfflineBar() {
   const colors = useColors();
   const strings = useUiStrings();
   const network = useNetworkState();
-  if (network.known && network.online) {
+  if (!isNetworkOffline(network)) {
     return null;
   }
   return (

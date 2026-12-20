@@ -13,13 +13,13 @@ describe('prefetch', () => {
   });
 
   it('accepts the kit NetworkState from useNetworkState (1.8.4)', () => {
-    const net = (o: object) => ({ known: true, online: true, wifi: false, cellularGeneration: null, ...o });
+    const net = (o: object) => ({ status: 'online' as const, known: true, online: true, wifi: false, cellularGeneration: null, ...o });
     expect(mayPrefetch({ connection: net({ wifi: true }), wifiOnly: true })).toBe(true);
     expect(mayPrefetch({ connection: net({}), wifiOnly: true })).toBe(false);
     expect(mayPrefetch({ connection: net({}) })).toBe(true);
     expect(mayPrefetch({ connection: net({ cellularGeneration: '3g' }) })).toBe(false);
     expect(mayPrefetch({ connection: net({ online: false }) })).toBe(false);
-    expect(mayPrefetch({ connection: { known: false, online: true, wifi: false, cellularGeneration: null }, wifiOnly: true })).toBe(true);
+    expect(mayPrefetch({ connection: { status: 'unknown', known: false, online: true, wifi: false, cellularGeneration: null }, wifiOnly: true })).toBe(true);
   });
 
   it('prefetchNextPage fetches only when there is a next page and none is loading', () => {

@@ -339,8 +339,8 @@ export type { AppStateLike, FocusManagerLike } from './ui/appFocus';
 export type { UnauthorizedContext } from './session/unauthorized';
 
 // 1.8.1: network state (pure parts; the hook is on /ui and /offline) and design tokens.
-export { getNetworkState, subscribeNetworkState, toNetworkState, UNKNOWN_NETWORK } from './net/networkState';
-export type { CellularGeneration, ExpoNetworkReading, NetworkState } from './net/networkState';
+export { getNetworkState, isNetworkOffline, netInfoToNetworkState, pickNetworkSource, subscribeNetworkState, toNetworkState, UNKNOWN_NETWORK } from './net/networkState';
+export type { CellularGeneration, ExpoNetworkReading, NetInfoReading, NetworkState, NetworkStatus } from './net/networkState';
 export { elevation, radius, space, tokens, type } from './theme/tokens';
 export type { Tokens } from './theme/tokens';
 
