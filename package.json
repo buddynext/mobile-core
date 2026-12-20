@@ -1,6 +1,6 @@
 {
   "name": "@buddynext/mobile-core",
-  "version": "1.10.8",
+  "version": "1.10.9",
   "description": "The shared React Native shell for every Wbcom app: auth, gate, API clients, theme, contribution registry and UI primitives.",
   "main": "index.ts",
   "types": "index.ts",
@@ -23,6 +23,7 @@
     "expo-cellular": ">=7.0.0",
     "expo-crypto": "*",
     "expo-haptics": "*",
+    "expo-image": "~58.0.0",
     "expo-modules-core": "*",
     "expo-network": ">=7.0.0",
     "expo-notifications": "*",
@@ -45,6 +46,9 @@
       "optional": true
     },
     "expo-haptics": {
+      "optional": true
+    },
+    "expo-image": {
       "optional": true
     },
     "expo-web-browser": {
@@ -132,6 +136,7 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "expo-crypto": "~58.0.9",
+    "expo-image": "~58.0.19",
     "expo-modules-core": "^58.2.3",
     "expo-notifications": "~58.1.12",
     "expo-secure-store": "~58.0.4",
