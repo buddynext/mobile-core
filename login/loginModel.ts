@@ -174,3 +174,8 @@ export function siteUrlFromInput(input: string): string | null {
   }
   return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, '')}`;
 }
+
+/** The platform word on the credential row in wp-admin. Web reports as "Web", not Android. */
+export function platformLabel(os: string): string {
+  return os === 'ios' ? 'iOS' : os === 'web' ? 'Web' : 'Android';
+}

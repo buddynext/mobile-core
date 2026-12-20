@@ -155,3 +155,11 @@ describe('accountLinks (1.8.0)', () => {
     expect([auth.register, auth.registerUrl, auth.lostPasswordUrl]).toEqual([true, 'https://s/x', undefined]);
   });
 });
+
+import { platformLabel } from './loginModel';
+
+describe('platformLabel', () => {
+  test.each([['ios', 'iOS'], ['android', 'Android'], ['web', 'Web']])('%s -> %s', (os, label) => {
+    expect(platformLabel(os)).toBe(label);
+  });
+});

@@ -58,7 +58,7 @@ export function ReactionPicker({
   children,
 }: ReactionPickerProps) {
   const colors = useColors();
-  const { motionEnabled, isRTL } = useTheme();
+  const { motionEnabled } = useTheme();
   const strings = useUiStrings();
   const insets = useSafeAreaInsets();
   const screen = useWindowDimensions();
@@ -116,7 +116,7 @@ export function ReactionPicker({
         {children}
       </Pressable>
       <Modal visible={!!place} transparent animationType={motionEnabled ? 'fade' : 'none'} onRequestClose={close} statusBarTranslucent>
-        {/* Physical left/top from measureInWindow: lay the overlay out LTR, then restore the panel's direction. */}
+        {/* Physical left/top from measureInWindow; rows flip under I18nManager on their own (no `direction` style: react-native-web rejects it). */}
         <View style={styles.overlay}>
           <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={strings.close} />
           {place ? (
@@ -126,7 +126,6 @@ export function ReactionPicker({
                 styles.panel,
                 elevation.raised,
                 { left: place.left, top: place.top, width: panel.width, backgroundColor: colors.surface, borderColor: colors.line },
-                { direction: isRTL ? 'rtl' : 'ltr' },
               ]}
             >
               {rows.map((row, r) => (
@@ -167,7 +166,7 @@ export function ReactionPicker({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, direction: 'ltr' },
+  overlay: { flex: 1 },
   panel: { position: 'absolute', padding: PAD, gap: GAP, borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', gap: GAP },
   option: {
