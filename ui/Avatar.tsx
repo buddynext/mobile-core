@@ -110,5 +110,5 @@ export function Avatar({ uri, name, size = 44, online = false }: AvatarProps) {
 const styles = StyleSheet.create({
   fallback: { alignItems: 'center', justifyContent: 'center' },
   text: { fontWeight: '700' },
-  dot: { position: 'absolute', right: 0, bottom: 0, borderWidth: 2 },
+  dot: { position: 'absolute', end: 0, bottom: 0, borderWidth: 2 },
 });

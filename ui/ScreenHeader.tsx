@@ -9,6 +9,7 @@
 import { useUiStrings } from './uiStrings';
 import { useColors } from '../theme/ThemeProvider';
 import { ChevronLeft } from 'lucide-react-native';
+import { DirectionalIcon } from './DirectionalIcon';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,7 +46,9 @@ export function ScreenHeader({ title, onBack, large = false, right, leading, sub
       <View style={styles.row}>
         {onBack ? (
           <Pressable accessibilityRole="button" accessibilityLabel={strings.back} hitSlop={8} onPress={onBack} style={styles.back}>
-            <ChevronLeft size={26} color={colors.ink} />
+            <DirectionalIcon>
+              <ChevronLeft size={26} color={colors.ink} />
+            </DirectionalIcon>
           </Pressable>
         ) : (
           <View style={styles.back} />
