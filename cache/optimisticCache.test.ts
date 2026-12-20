@@ -305,3 +305,22 @@ describe('scope registration', () => {
     expect(qc.getQueryData<User[]>(['mediaverse', 'thread', 1])![0]!.is_following).toBe(true);
   });
 });
+
+describe('1.6.0 entity types', () => {
+  it.each(['album', 'collection', 'application', 'company', 'service', 'order'] as const)(
+    '%s tags and patches across its registered lists without touching a same-id post',
+    (type) => {
+      registerEntityScope(type, (key) => key[0] === 'product' && key[1] === type);
+      const record = tag(type, { id: 5, saved: false });
+      qc.setQueryData(['product', type, 'list'], [record]);
+      qc.setQueryData(['product', type, 'detail'], record);
+      qc.setQueryData(['core', 'feed'], [post(5)]);
+
+      patchEntityEverywhere<{ saved: boolean }>(qc, { type, id: 5 }, (e) => ({ ...e, saved: true }));
+
+      expect(qc.getQueryData<{ saved: boolean }[]>(['product', type, 'list'])![0]!.saved).toBe(true);
+      expect(qc.getQueryData<{ saved: boolean }>(['product', type, 'detail'])!.saved).toBe(true);
+      expect(qc.getQueryData<Post[]>(['core', 'feed'])![0]).not.toHaveProperty('saved');
+    }
+  );
+});

@@ -31,7 +31,13 @@ the repository owner. Add to the consuming app's `.npmrc`:
 //npm.pkg.github.com/:_authToken=${NPM_TOKEN}
 ```
 
-then depend on a real version:
+or install the release tarball attached to each GitHub release (no token needed):
+
+```json
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.6.0/buddynext-mobile-core-1.6.0.tgz"
+```
+
+With the registry, depend on a real version:
 
 ```json
 "@buddynext/mobile-core": "^1.0.0"
@@ -65,7 +71,98 @@ apps adopt on their own schedule, so do not expect consumers to track `latest`.
 - `ScreenHeader.right` holds 3 icons at most; further actions go in an ActionSheet.
 - A missing kit piece is added here and released as a version, never copied into one app.
 
+## Product config and the app gate (1.6.0)
+
+Every product's `/app/config` is read into one shape: `app_enabled`, `features`, `auth`,
+`time`, `links`, `config_version` (plus `contract_version`, `min_app_version` and a
+`disabled {code, message}` reason when the plugin sends them). Every key fails closed.
+
+```ts
+import { bootstrapProductGate } from '@buddynext/mobile-core';
+import { GateScreen } from '@buddynext/mobile-core/ui';
+
+const status = await bootstrapProductGate(siteUrl, brand.product, { appVersion });
+if (!status.ok) {
+  return <GateScreen status={status} productName={brand.product.name} onRetry={decide} />;
+}
+```
+
+- The brand profile's `product` gives `name`, `namespace` and, when the route is not
+  `/<namespace>/app/config`, `configPath`.
+- A product that has not shipped the shape yet maps its body with `unwrap(raw)`:
+  `unwrap: (raw) => raw.data` (Learnomy), or
+  `unwrap: (raw) => ({ ...raw, app_enabled: raw.app?.app_enabled })` (Eventonomy).
+- The config is revalidated with `If-None-Match`; a 304 reuses the body this process
+  already holds. Nothing is written to disk.
+- Offline, a timeout or a 5xx is `unreachable` and the screen offers Retry. Only a body the
+  server sent can say `app-disabled`, so a network failure never reads as "the app is off".
+- Gate words are `UiStrings` keys (`gateOfflineTitle` ... `gateDisabledMessage`, with a
+  `{product}` placeholder), so they translate with `setUiStrings`.
+- `evaluateAppGate` / `bootstrapAppGate` (the BuddyNext-only gate) are unchanged.
+
+## Brand profiles (1.6.0)
+
+`@buddynext/mobile-core/brand` is plain CommonJS, so `app.config.ts` can load it at build
+time. Keep the profiles in `brand/<id>.js` for the same reason.
+
+```ts
+// app.config.ts
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+const { brandExpoConfig, resolveBrand } = require('@buddynext/mobile-core/brand');
+const brand = resolveBrand(process.env, {
+  default: require('./brand/default'),
+  'test-whitelabel': require('./brand/test-whitelabel'),
+});
+export default ({ config }: ConfigContext): ExpoConfig => brandExpoConfig(brand, config);
+```
+
+`defineBrand` checks the id, name, slug, scheme, bundle id, Android package, accent, locked
+site URL, module list and `product`, and throws naming the field. `APP_BRAND` picks the
+profile (set it per build profile in `eas.json`); unset means `default`.
+
+## Leaving the app (1.6.0)
+
+- `resolveWebsiteUrl(siteUrl, path)` keeps a link on the connected site (same host, https
+  unless the site is http) and refuses `javascript:`, `data:`, userinfo and other hosts.
+- `externalUrl(url)` allows plain http(s) links anywhere (apply URLs, listing websites).
+- From `/ui`: `openOnWebsite`, `openExternal` (in-app browser), `WebsiteRow` (a link row)
+  and `AvailableOnWebsite` (plain text, never pressable, for prices and owner tools).
+
+## Site time (1.6.0)
+
+`formatInSiteZone(utcIso, config.time)` renders in the site's WordPress timezone (or its
+bare `gmt_offset`), `serverNow(server_utc, receivedAt)` and `countdown(target, now)` run on
+the server's clock, and `weekStart(locale)` gives 0 (Sunday), 1 (Monday) or 6 (Saturday).
+
+## Entity types (1.6.0)
+
+`EntityType` adds `album`, `collection`, `application`, `company`, `service` and `order`.
+Register a scope per list with `registerEntityScope` and `patchEntityEverywhere` reaches them.
+
+## Dev tooling (1.6.0)
+
+- `tooling/tsconfig.base.json`: `"extends": "@buddynext/mobile-core/tooling/tsconfig.base.json"`.
+- `tooling/eslint.preset.js`: spread after the app's parser config. Flags deep kit imports,
+  raw hex colours, left/right styles and `ScrollView` + `map` lists.
+- `tooling/jest.preset.js`: `module.exports = { ...require('@buddynext/mobile-core/tooling/jest.preset') }`.
+- `tooling/maestro/`: connect, five tabs and one write, driven by `-e` variables.
+- `tooling/check.sh`: `"check": "bash node_modules/@buddynext/mobile-core/tooling/check.sh"`
+  runs typecheck, lint (when there is an `eslint.config.*`) and tests. The kit runs it too.
+
 ## Changelog
+
+= 1.6.0 =
+
+* New      - Product-agnostic config reader and app gate: one config shape for every product, an `unwrap` hook for products that have not shipped it, ETag revalidation and a calm gate screen.
+* New      - A network failure shows an offline state with Retry, never "the app is not available".
+* New      - Brand profile loader (`defineBrand`, `resolveBrand`, `brandExpoConfig`) that runs in `app.config.ts`.
+* New      - Entity types album, collection, application, company, service and order for the shared cache patch.
+* New      - `openOnWebsite`, `openExternal`, `WebsiteRow` and the plain-text `AvailableOnWebsite` row with safe URL checks.
+* New      - Site-time helpers: format in the site timezone, a countdown on the server clock, week start per locale.
+* New      - Shared tooling: tsconfig, ESLint, Jest and Maestro presets and a `check` script.
+* Fix      - The package tarball now includes `upload/`, which the entry point already exported.
+* Dev      - Additive only: every 1.5.0 export behaves as before. Native peers: none new (`expo-web-browser` was already an optional peer).
+
 
 = 1.5.0 =
 

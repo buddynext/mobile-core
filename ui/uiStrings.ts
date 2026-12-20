@@ -47,6 +47,19 @@ export interface UiStrings {
   uploadTooLarge: string;
   /** uploadRefusal: type the site does not accept. Placeholder: {name}. */
   uploadWrongType: string;
+  /** App gate (1.6.0). Placeholder {product}: the product name from the brand profile. */
+  gateOfflineTitle: string;
+  gateOfflineMessage: string;
+  gateWrongSiteTitle: string;
+  gateWrongSiteMessage: string;
+  gateUpdateTitle: string;
+  gateUpdateMessage: string;
+  gateDisabledTitle: string;
+  gateDisabledMessage: string;
+  /** The plain-text row for a feature that lives on the website only. */
+  availableOnWebsite: string;
+  /** The link row that opens the same page on the website. */
+  openOnWebsite: string;
 }
 
 /** English defaults — the fallback when the host app never calls setUiStrings. */
@@ -69,6 +82,16 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   notFoundMessage: 'This may have been removed or never existed.',
   uploadTooLarge: '{name} is too large (this community allows up to {size}).',
   uploadWrongType: '{name}: this community does not accept this file type.',
+  gateOfflineTitle: 'We could not reach this site',
+  gateOfflineMessage: 'Check your connection and try again.',
+  gateWrongSiteTitle: 'This site is not set up for the {product} app',
+  gateWrongSiteMessage: 'Check the address, or ask the site owner to set up the app.',
+  gateUpdateTitle: 'Update the app',
+  gateUpdateMessage: 'This site needs a newer version of the {product} app.',
+  gateDisabledTitle: 'The app is not available',
+  gateDisabledMessage: 'This site has not turned on the {product} app. You can still use the website.',
+  availableOnWebsite: 'Available on the website',
+  openOnWebsite: 'Open on the website',
 };
 
 let current: UiStrings = DEFAULT_UI_STRINGS;

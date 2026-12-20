@@ -67,3 +67,50 @@ describe('the door is the only door', () => {
     }
   });
 });
+
+describe('1.6.0 exports', () => {
+  it.each([
+    'readProductConfig',
+    'productConfigPath',
+    'fetchProductConfig',
+    'evaluateProductGate',
+    'bootstrapProductGate',
+    'clearProductConfigCache',
+    'gateCopyFor',
+    'conditionalGet',
+    'createConditionalCache',
+    'defineBrand',
+    'resolveBrand',
+    'brandExpoConfig',
+    'resolveWebsiteUrl',
+    'externalUrl',
+    'formatInSiteZone',
+    'serverNow',
+    'countdown',
+    'weekStart',
+  ])('%s is on the barrel', (name) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    expect(typeof require('@buddynext/mobile-core')[name]).toBe('function');
+  });
+
+  it('keeps RN-only code off the barrel', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const surface = require('@buddynext/mobile-core');
+    for (const rnOnly of ['GateScreen', 'AvailableOnWebsite', 'WebsiteRow', 'openOnWebsite', 'openExternal']) {
+      expect(surface).not.toHaveProperty(rnOnly);
+    }
+  });
+});
+
+describe('the published tarball holds everything the barrel imports', () => {
+  it('every directory index.ts imports from is in package.json files', () => {
+    // The 1.5.0 tarball shipped without upload/ while index.ts exported from it.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const fs = require('fs');
+    const source: string = fs.readFileSync(`${__dirname}/index.ts`, 'utf8');
+    const dirs = new Set([...source.matchAll(/from '\.\/([^/']+)/g)].map((m) => m[1]));
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const files: string[] = require('./package.json').files;
+    expect([...dirs].filter((dir) => !files.includes(dir))).toEqual([]);
+  });
+});

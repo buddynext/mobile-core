@@ -57,3 +57,12 @@ export { getUiStrings, setUiStrings, useUiStrings } from './uiStrings';
 export type { UiStrings } from './uiStrings';
 
 export type { ButtonVariant } from './buttonStyle';
+
+// 1.6.0: the product gate screen and the website hand-off.
+export { GateScreen } from './GateScreen';
+export type { GateScreenProps } from './GateScreen';
+export { AvailableOnWebsite } from './AvailableOnWebsite';
+export type { AvailableOnWebsiteProps } from './AvailableOnWebsite';
+export { WebsiteRow } from './WebsiteRow';
+export type { WebsiteRowProps } from './WebsiteRow';
+export { openExternal, openOnWebsite } from '../web/openOnWebsite';

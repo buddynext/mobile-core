@@ -1,0 +1,10 @@
+# Smoke: one write round trip. Opens the composer, posts a unique text, sees it listed.
+# -e COMPOSE_ID=compose-open -e INPUT_ID=compose-input -e SUBMIT_ID=compose-submit
+appId: ${APP_ID}
+---
+- launchApp
+- tapOn: { id: "${COMPOSE_ID}" }
+- tapOn: { id: "${INPUT_ID}" }
+- inputText: "Maestro smoke ${MAESTRO_RUN_ID}"
+- tapOn: { id: "${SUBMIT_ID}" }
+- assertVisible: { text: "Maestro smoke ${MAESTRO_RUN_ID}" }
