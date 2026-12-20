@@ -156,12 +156,30 @@ function isInProgress(error: unknown): boolean {
   return typeof code === 'string' && code.endsWith('_request_in_progress');
 }
 
-function messageOf(error: unknown): string {
+export function messageOf(error: unknown): string {
   const data = (error as { response?: { data?: { message?: unknown } } })?.response?.data;
   if (typeof data?.message === 'string') {
     return data.message;
   }
-  return error instanceof Error ? error.message : String(error);
+  if (error instanceof Error) {
+    return error.message;
+  }
+  if (error && typeof error === 'object') {
+    const own = (error as { message?: unknown }).message;
+    if (typeof own === 'string' && own) {
+      return own;
+    }
+    try {
+      const json = JSON.stringify(error);
+      if (json && json !== '{}') {
+        return json;
+      }
+    } catch {
+      // cyclic or throwing toJSON: fall through to the generic text
+    }
+    return 'Unknown error';
+  }
+  return String(error);
 }
 
 export function createOutbox({

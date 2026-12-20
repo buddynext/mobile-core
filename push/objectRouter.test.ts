@@ -47,6 +47,19 @@ describe('sameSite and sitePath', () => {
     expect(sameSite('', SITE)).toBe(false);
   });
 
+  it('treats one leading www. as the same site, nothing else', () => {
+    expect(sameSite('https://www.community.example.com', SITE)).toBe(true);
+    expect(sameSite(SITE, 'https://www.community.example.com/')).toBe(true);
+    expect(sameSite('https://sub.community.example.com', SITE)).toBe(false);
+    expect(sameSite('https://www2.community.example.com', SITE)).toBe(false);
+    expect(sitePath('https://www.x.test/events/1', 'https://x.test')).toBe('/events/1');
+    expect(sitePath('https://x.test/events/1', 'https://www.x.test')).toBe('/events/1');
+    expect(sitePath('https://sub.x.test/events/1', 'https://x.test')).toBeNull();
+  });
+
+  it('keeps its own checks', () => {
+  });
+
   it('keeps a subdirectory install to its own base', () => {
     expect(sitePath('https://x.test/community/events/1', 'https://x.test/community')).toBe('/events/1');
     expect(sitePath('https://x.test/shop/events/1', 'https://x.test/community')).toBeNull();

@@ -47,9 +47,9 @@ export interface ObjectRouter {
   routeForPath(path: string): string | null;
 }
 
-/** A site address compared by host and path only (http and https of one site agree). */
+/** A site address compared by host and path only (http/https and one leading `www.` agree). */
 function siteIdentity(siteUrl: string): string {
-  return normalizeSiteUrl(siteUrl).replace(/^https?:\/\//, '');
+  return normalizeSiteUrl(siteUrl).replace(/^https?:\/\/(www\.)?/, '');
 }
 
 /** True when two site addresses are the same WordPress install. */
@@ -70,7 +70,7 @@ export function sitePath(link: string, siteUrl: string): string | null {
   const site = siteIdentity(siteUrl);
   const host = site.split('/')[0] ?? '';
   const base = site.slice(host.length);
-  if ((match[1] ?? '').toLowerCase() !== host) {
+  if ((match[1] ?? '').toLowerCase().replace(/^www\./, '') !== host) {
     return null;
   }
   const path = match[2] || '/';
