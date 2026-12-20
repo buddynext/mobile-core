@@ -28,9 +28,14 @@ export function pickStorageBackend(): SiteStorageBackend {
     new MMKV({ id: 'bn-probe' }); // throws in Expo Go: the native module is not there
     backend = { kind: 'mmkv', open: (id) => new MMKV({ id }) };
   } catch {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const AsyncStorage = require('@react-native-async-storage/async-storage').default as AsyncStorageLike;
-    backend = { kind: 'async-storage', storage: AsyncStorage };
+    // Its own try: Metro does not treat a require inside a catch block as optional.
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default as AsyncStorageLike;
+      backend = { kind: 'async-storage', storage: AsyncStorage };
+    } catch (error) {
+      throw new Error(`No storage backend: install react-native-mmkv or @react-native-async-storage/async-storage (${String(error)})`);
+    }
   }
   return backend;
 }

@@ -64,9 +64,16 @@ interface I18nManagerModule {
 }
 
 function load<T>(name: 'expo-localization' | 'react-native'): T | null {
+  // Optional peers: required lazily so an app or a node test without them still runs.
+  if (name === 'expo-localization') {
+    try {
+      return require('expo-localization') as T;
+    } catch {
+      return null;
+    }
+  }
   try {
-    // Optional peers: required lazily so an app or a node test without them still runs.
-    return (name === 'expo-localization' ? require('expo-localization') : require('react-native')) as T;
+    return require('react-native') as T;
   } catch {
     return null;
   }

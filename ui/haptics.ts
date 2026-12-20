@@ -22,9 +22,16 @@ interface AccessibilityModule {
 }
 
 function load<T>(name: 'expo-haptics' | 'react-native'): T | null {
+  // Optional peers: required lazily so an app without them still bundles and runs.
+  if (name === 'expo-haptics') {
+    try {
+      return require('expo-haptics') as T;
+    } catch {
+      return null;
+    }
+  }
   try {
-    // Optional peers: required lazily so an app without them still bundles and runs.
-    return (name === 'expo-haptics' ? require('expo-haptics') : require('react-native')) as T;
+    return require('react-native') as T;
   } catch {
     return null;
   }
