@@ -73,6 +73,11 @@ export interface LoginScreenProps {
   deviceName?: string;
   /** App-specific extras under the doors (1.8.0), given the verified site and its auth block. */
   footerSlot?: (siteUrl: string, auth: AuthConfig) => ReactNode;
+  /**
+   * A saved site was removed (1.9.0). Sign out of it here (its push device, app password and
+   * storage) and remove it from `sites`. Defaults to only removing it from `sites`.
+   */
+  onRemoveSite?: (siteUrl: string) => void | Promise<void>;
 }
 
 type Ready = Extract<SiteVerdict, { kind: 'ok' }>;
@@ -99,6 +104,7 @@ export function LoginScreen({
   termsSlot,
   deviceName,
   footerSlot,
+  onRemoveSite,
 }: LoginScreenProps) {
   const colors = useColors();
   const strings = useUiStrings();
@@ -267,7 +273,7 @@ export function LoginScreen({
                 <SiteSwitcher
                   sites={savedSites}
                   onSelect={(url) => void chooseSaved(url)}
-                  onRemove={(url) => void sites.getState().removeSite(url)}
+                  onRemove={(url) => void (onRemoveSite ? onRemoveSite(url) : sites.getState().removeSite(url))}
                 />
               </View>
             ) : null}

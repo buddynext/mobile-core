@@ -59,7 +59,28 @@ describe('revoke the app password on sign-out', () => {
   it('never sends a credential to a site it does not belong to', async () => {
     const { http, calls } = fakeSite();
     sessionStore.getState().setSession('https://other.example', { userLogin: 'ann', password: 'pw' });
-    await createAppPasswordRevoke({ http })({ siteUrl: SITE, authHeader: 'Basic x' });
+    await expect(createAppPasswordRevoke({ http })({ siteUrl: SITE, authHeader: 'Basic x' })).rejects.toThrow('revoke skipped');
     expect(calls).toHaveLength(0);
+  });
+
+  it('signing out of a saved site that is not the live one revokes with its own header, and leaves the live session', async () => {
+    const { http, calls } = fakeSite();
+    const off = registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http }));
+    sessionStore.getState().setSession('https://live.example', { userLogin: 'bo', password: 'pw' });
+    const report = await signOutSite({ siteUrl: SITE, authHeader: 'Basic c2F2ZWQ6cHc=' });
+    off();
+    expect(report.ran).toContain('cleanup:revoke-app-password');
+    expect(calls.map((c) => c.headers!.Authorization)).toEqual(['Basic c2F2ZWQ6cHc=', 'Basic c2F2ZWQ6cHc=']);
+    expect(sessionStore.getState().credential).not.toBeNull();
+  });
+
+  it('a skipped revoke is reported as failed, not ran', async () => {
+    const { http } = fakeSite();
+    const off = registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http }));
+    sessionStore.getState().setSession('https://live.example', { userLogin: 'bo', password: 'pw' });
+    const report = await signOutSite({ siteUrl: SITE });
+    off();
+    expect(report.ran).not.toContain('cleanup:revoke-app-password');
+    expect(report.failed.map((f) => f.name)).toContain('cleanup:revoke-app-password');
   });
 });

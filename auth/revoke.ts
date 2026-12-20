@@ -22,10 +22,14 @@ export function createAppPasswordRevoke({
   timeoutMs = 8_000,
   http,
 }: { timeoutMs?: number; http?: AxiosInstance } = {}): SignOutCleanup {
-  return async ({ siteUrl, authHeader }: CleanupContext) => {
+  return async ({ siteUrl, authHeader, ownsCredential }: CleanupContext) => {
     const credentialSite = getCredentialSiteUrl();
-    if (!authHeader || !credentialSite || normalizeSiteUrl(credentialSite) !== normalizeSiteUrl(siteUrl)) {
-      return; // nothing to revoke, or the credential is another site's
+    // signOutSite says whether the header is this site's own (a saved site's, passed in); older callers fall back to the live session.
+    const owns =
+      ownsCredential ?? (!!credentialSite && normalizeSiteUrl(credentialSite) === normalizeSiteUrl(siteUrl));
+    if (!authHeader || !owns) {
+      // Reported as failed, never as ran: the app password is still live on the site.
+      throw new Error('revoke skipped: no credential for this site');
     }
     const client =
       http ??
