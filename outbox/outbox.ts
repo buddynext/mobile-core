@@ -185,9 +185,11 @@ export function createOutbox({
   let stopped = false;
   const listeners = new Set<(state: OutboxState) => void>();
   const writes = createSerialQueue();
+  // One snapshot per change, so getState() is stable for useSyncExternalStore.
+  let state: OutboxState = { items };
 
   const emit = () => {
-    const state = { items };
+    state = { items };
     listeners.forEach((listener) => listener(state));
   };
 
@@ -369,7 +371,7 @@ export function createOutbox({
       await ready;
       await update(items.filter((item) => item.id !== id));
     },
-    getState: () => ({ items }),
+    getState: () => state,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

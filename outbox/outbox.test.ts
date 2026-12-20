@@ -348,3 +348,17 @@ describe('1.8.0: a session change during the send step never sends', () => {
     expect(sentHeaders).toHaveLength(1);
   });
 });
+
+describe('1.8.3: getState() is a stable snapshot for useSyncExternalStore', () => {
+  it('returns the same reference until the outbox changes, then a new one', async () => {
+    const outbox = createOutbox({ storage: createMemoryStorage(), siteUrl: SITE, memberId: 'alice', isCurrent: () => true, isOnline: () => false, handlers: { post: async () => ({}) }, newKey });
+    await outbox.ready;
+    const before = outbox.getState();
+    expect(outbox.getState()).toBe(before);
+    await outbox.enqueue({ kind: 'post', payload: 'one' });
+    const after = outbox.getState();
+    expect(after).not.toBe(before);
+    expect(after.items).toHaveLength(1);
+    expect(outbox.getState()).toBe(after);
+  });
+});

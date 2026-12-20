@@ -54,5 +54,5 @@ describe('startSitePersistence', () => {
     await wait(30);
     stop();
     expect(storage.snapshot()[persistKey(SITE, 'ann')]!.length).toBeLessThan(25_000);
-  });
+  }, 30_000); // 2000 writes: slow on shared CI runners, past jest's 5s default
 });
