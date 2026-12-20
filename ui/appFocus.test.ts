@@ -36,3 +36,11 @@ describe('bindAppStateToFocus', () => {
     expect(remove).toHaveBeenCalled();
   });
 });
+
+describe('AppStateLike (1.8.4)', () => {
+  it('accepts a currentState of undefined', () => {
+    const focusManager = { setEventListener: jest.fn((setup) => setup(jest.fn())) };
+    const appState = { currentState: undefined, addEventListener: () => ({ remove: jest.fn() }) };
+    expect(() => bindAppStateToFocus(focusManager, appState)).not.toThrow();
+  });
+});

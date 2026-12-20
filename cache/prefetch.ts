@@ -4,16 +4,36 @@
  * over the smallest React Query shapes, so the kit does not import React Query.
  */
 
+import type { NetworkState } from '../net/networkState';
 import { isGoodConnection, isMetered, type ConnectionState } from '../net/quality';
 
 export interface PrefetchPolicy {
-  connection: ConnectionState;
+  /** The kit's `useNetworkState()` value, or a NetInfo-shaped state. */
+  connection: ConnectionState | NetworkState;
   /** Never prefetch on a metered link (cellular or the OS's expensive flag). */
   wifiOnly?: boolean;
 }
 
+// shortcut: a known, online, non-Wi-Fi NetworkState counts as cellular (it cannot tell it from
+// anything else), so wifiOnly skips it; upgrade if NetworkState ever carries the link type.
+function toConnection(c: ConnectionState | NetworkState): ConnectionState {
+  if (!('known' in c)) {
+    return c;
+  }
+  if (!c.online) {
+    return { isConnected: false, type: 'none' };
+  }
+  if (c.wifi) {
+    return { isConnected: true, type: 'wifi' };
+  }
+  return c.known
+    ? { isConnected: true, type: 'cellular', details: { cellularGeneration: c.cellularGeneration } }
+    : { isConnected: null, type: 'unknown' };
+}
+
 export function mayPrefetch({ connection, wifiOnly = false }: PrefetchPolicy): boolean {
-  return isGoodConnection(connection) && !(wifiOnly && isMetered(connection));
+  const state = toConnection(connection);
+  return isGoodConnection(state) && !(wifiOnly && isMetered(state));
 }
 
 /** The slice of a `useInfiniteQuery` result this needs. */

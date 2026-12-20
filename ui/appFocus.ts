@@ -12,7 +12,7 @@
 import { isResumeTransition, type AppStateValue } from '../gate/resume';
 
 export interface AppStateLike {
-  currentState: string | null;
+  currentState: string | null | undefined;
   addEventListener(type: 'change', listener: (state: string) => void): { remove(): void };
 }
 
