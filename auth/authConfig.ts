@@ -45,6 +45,12 @@ export interface AuthConfig {
   twofactor: boolean;
   /** Whether registration is open (drives the create-account entry point). */
   register: boolean;
+  /**
+   * The password door (1.7.0): the site mints an app password from the WordPress password.
+   * Off when the site says `password: false` or cannot mint app passwords, and off for an
+   * older plugin with no auth block.
+   */
+  password: boolean;
   /** The DISCOVERED bridge entry URL; '' when the site has no bridge. */
   connectUrl: string;
   /**
@@ -58,6 +64,7 @@ export const FALLBACK_AUTH_CONFIG: AuthConfig = {
   providers: [],
   twofactor: false,
   register: false,
+  password: false,
   connectUrl: '',
   bridge: false,
 };
@@ -147,6 +154,7 @@ export function sanitizeAuthBlock(body: unknown): AuthConfig {
     providers,
     twofactor: record.twofactor === true,
     register: record.register === true,
+    password: record.password !== false && appPasswords,
     connectUrl,
     // A bridge needs somewhere to land AND a site that can mint the credential.
     bridge: connectUrl !== '' && appPasswords,

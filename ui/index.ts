@@ -66,3 +66,7 @@ export type { AvailableOnWebsiteProps } from './AvailableOnWebsite';
 export { WebsiteRow } from './WebsiteRow';
 export type { WebsiteRowProps } from './WebsiteRow';
 export { openExternal, openOnWebsite } from '../web/openOnWebsite';
+
+// 1.7.0: error boundaries with Retry.
+export { ErrorBoundary, RouteErrorBoundary } from './ErrorBoundary';
+export type { ErrorBoundaryProps } from './ErrorBoundary';

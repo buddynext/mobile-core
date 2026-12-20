@@ -59,6 +59,7 @@ describe('fetchAuthConfig', () => {
       ],
       twofactor: true,
       register: true,
+      password: true,
       connectUrl: 'https://site.com/login/connect-app/',
       bridge: true,
     });
@@ -147,5 +148,18 @@ describe('sanitizeAuthBlock (exported for discovery-integrated apps)', () => {
     expect(sanitizeAuthBlock({ contract_version: 1 })).toEqual(FALLBACK_AUTH_CONFIG);
     expect(sanitizeAuthBlock('not-an-object')).toEqual(FALLBACK_AUTH_CONFIG);
     expect(sanitizeAuthBlock(null)).toEqual(FALLBACK_AUTH_CONFIG);
+  });
+});
+
+describe('the password door flag (1.7.0)', () => {
+  it('is on for a site with an auth block that can mint', () => {
+    expect(sanitizeAuthBlock({ auth: { social_providers: [] } }).password).toBe(true);
+  });
+  it('is off when the site turns it off or cannot mint', () => {
+    expect(sanitizeAuthBlock({ auth: { password: false } }).password).toBe(false);
+    expect(sanitizeAuthBlock({ auth: { app_passwords_available: false } }).password).toBe(false);
+  });
+  it('is off for an older plugin with no auth block', () => {
+    expect(sanitizeAuthBlock({}).password).toBe(false);
   });
 });

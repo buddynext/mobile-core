@@ -22,133 +22,134 @@ import {
   type RedirectFailure,
 } from './appPassword';
 import { buildConnectUrl, parseBridgeRedirect } from './connect';
-
-/** The app's redirect scheme — must match `scheme` in app.json. */
-const REDIRECT_SCHEME = 'buddynextapp';
-const REDIRECT_URI = `${REDIRECT_SCHEME}://auth`;
-const APP_NAME = 'BuddyNext';
-
-/**
- * The stable per-install id key. One UUID per device, reused on every sign-in so wp-admin
- * shows ONE credential row per phone rather than a new row each time — SecureStore, not
- * app-config, because it must survive a sign-out (it identifies the device, not the
- * session).
- */
-const APP_ID_KEY = 'bn.app_id';
+import { passwordLogin, type PasswordLoginResult } from './passwordLogin';
 
 export type SignInResult =
   | { ok: true; siteUrl: string; credential: AppCredential }
   | { ok: false; reason: RedirectFailure | 'state-mismatch' | 'cancelled' | 'dismissed' };
 
-/**
- * Get (or mint once) this install's stable app id.
- *
- * randomUUID from expo-crypto is a real v4 UUID; generated the first time and persisted,
- * so a reinstall gets a new id (and a fresh credential row) while an ordinary relaunch
- * reuses the same one.
- */
-export async function getAppId(): Promise<string> {
-  const existing = await SecureStore.getItemAsync(APP_ID_KEY);
-  if (existing) {
-    return existing;
-  }
-  const id = Crypto.randomUUID();
-  await SecureStore.setItemAsync(APP_ID_KEY, id);
-  return id;
+/** Who the app is, for the sign-in handshakes. From the brand profile (1.7.0). */
+export interface AppSessionOptions {
+  /** URL scheme registered for the app, e.g. "buddynextapp". */
+  scheme: string;
+  /** Label on the credential row in wp-admin and on the approve screen. */
+  appName: string;
+  /** SecureStore prefix for the per-install id. Defaults to "bn" (key "bn.app_id"). */
+  storagePrefix?: string;
+}
+
+export interface PasswordSignInParams {
+  siteUrl: string;
+  namespace: string;
+  loginPath?: string;
+  user: string;
+  password: string;
+  deviceName?: string;
+}
+
+export interface AppSession {
+  getAppId(): Promise<string>;
+  /** WP core's authorize-application flow (older plugins with no bridge). */
+  signIn(siteUrl: string): Promise<SignInResult>;
+  /** The site's own login through the plugin's connect-app bridge. */
+  connectViaBridge(siteUrl: string, connectUrl: string, options?: { provider?: string }): Promise<SignInResult>;
+  /** The password door: the site mints an app password; only that is stored. */
+  passwordSignIn(params: PasswordSignInParams): Promise<PasswordLoginResult>;
+  loadCredential(siteUrl: string): Promise<AppCredential | null>;
+  /** Delete the stored credential. Prefer `signOutSite`, which also clears the caches. */
+  signOut(siteUrl: string): Promise<void>;
+}
+
+async function storeCredential(siteUrl: string, credential: AppCredential): Promise<void> {
+  await SecureStore.setItemAsync(credentialKey(siteUrl), JSON.stringify(credential));
 }
 
 /**
- * Run the full Application-Passwords sign-in for a site.
- *
- * Opens core's authorize screen in an auth session, waits for the redirect, validates it
- * (scheme + site, in appPassword), and on success stores the credential keyed by site.
- * A cancel or a dismiss is a first-class result, not an error — the member changed their
- * mind, and the caller shows the sign-in screen again rather than an error banner.
+ * The auth runtime for one app. A brand passes its own scheme and name; the functions
+ * exported below are BuddyNext's instance, unchanged from 1.6.
  */
-export async function signIn(siteUrl: string): Promise<SignInResult> {
-  const appId = await getAppId();
-  const authorizeUrl = buildAuthorizeUrl(siteUrl, {
-    appName: APP_NAME,
-    appId,
-    redirectUri: REDIRECT_URI,
-  });
+export function createAppSession({ scheme, appName, storagePrefix = 'bn' }: AppSessionOptions): AppSession {
+  const redirectUri = `${scheme}://auth`;
+  /**
+   * The stable per-install id. One UUID per device, reused on every sign-in so wp-admin
+   * shows ONE credential row per phone. SecureStore, because it must survive a sign-out
+   * (it identifies the device, not the session); a reinstall gets a new one.
+   */
+  const appIdKey = `${storagePrefix}.app_id`;
 
-  const result = await WebBrowser.openAuthSessionAsync(authorizeUrl, REDIRECT_URI);
+  const getAppId = async (): Promise<string> => {
+    const existing = await SecureStore.getItemAsync(appIdKey);
+    if (existing) {
+      return existing;
+    }
+    const id = Crypto.randomUUID();
+    await SecureStore.setItemAsync(appIdKey, id);
+    return id;
+  };
 
-  if (result.type === 'cancel') {
-    return { ok: false, reason: 'cancelled' };
-  }
-  if (result.type !== 'success') {
-    return { ok: false, reason: 'dismissed' };
-  }
+  /**
+   * A cancel or a dismiss is a first-class result, not an error: the member changed their
+   * mind, and the caller shows the sign-in screen again rather than an error banner.
+   */
+  const signIn = async (siteUrl: string): Promise<SignInResult> => {
+    const appId = await getAppId();
+    const authorizeUrl = buildAuthorizeUrl(siteUrl, { appName, appId, redirectUri });
+    const result = await WebBrowser.openAuthSessionAsync(authorizeUrl, redirectUri);
+    if (result.type === 'cancel') {
+      return { ok: false, reason: 'cancelled' };
+    }
+    if (result.type !== 'success') {
+      return { ok: false, reason: 'dismissed' };
+    }
+    const parsed = parseAuthRedirect(result.url, { scheme, siteUrl });
+    if (!parsed.ok) {
+      return { ok: false, reason: parsed.reason };
+    }
+    await storeCredential(parsed.siteUrl, parsed.credential);
+    return { ok: true, siteUrl: parsed.siteUrl, credential: parsed.credential };
+  };
 
-  const parsed = parseAuthRedirect(result.url, { scheme: REDIRECT_SCHEME, siteUrl });
-  if (!parsed.ok) {
-    return { ok: false, reason: parsed.reason };
-  }
+  /**
+   * A fresh state nonce per attempt, verified on the way back (parseBridgeRedirect), so a
+   * redirect this attempt did not cause is refused and its credential never stored. The
+   * caller passes the DISCOVERED bridge URL; this never guesses a path.
+   */
+  const connectViaBridge = async (
+    siteUrl: string,
+    connectUrl: string,
+    options?: { provider?: string }
+  ): Promise<SignInResult> => {
+    const appId = await getAppId();
+    const state = Crypto.randomUUID();
+    const bridgeUrl = buildConnectUrl(connectUrl, { appName, appId, scheme, state, provider: options?.provider });
+    const result = await WebBrowser.openAuthSessionAsync(bridgeUrl, redirectUri);
+    if (result.type === 'cancel') {
+      return { ok: false, reason: 'cancelled' };
+    }
+    if (result.type !== 'success') {
+      return { ok: false, reason: 'dismissed' };
+    }
+    const parsed = parseBridgeRedirect(result.url, { scheme, siteUrl, state });
+    if (!parsed.ok) {
+      return { ok: false, reason: parsed.reason };
+    }
+    await storeCredential(parsed.siteUrl, parsed.credential);
+    return { ok: true, siteUrl: parsed.siteUrl, credential: parsed.credential };
+  };
 
-  await SecureStore.setItemAsync(
-    credentialKey(parsed.siteUrl),
-    JSON.stringify(parsed.credential)
-  );
+  const passwordSignIn = async (params: PasswordSignInParams): Promise<PasswordLoginResult> => {
+    const result = await passwordLogin({
+      ...params,
+      appId: await getAppId(),
+      deviceName: params.deviceName ?? appName,
+    });
+    if (result.ok) {
+      await storeCredential(result.siteUrl, result.credential);
+    }
+    return result;
+  };
 
-  return { ok: true, siteUrl: parsed.siteUrl, credential: parsed.credential };
-}
-
-/**
- * Sign in through the plugin's connect-app bridge.
- *
- * Same contract and same storage tail as `signIn` — the difference is the
- * SCREEN the member sees: the site's own branded login (with whatever social
- * providers and two-factor the site runs) instead of wp-admin's
- * authorize-application page. The caller passes the DISCOVERED bridge URL from
- * `fetchAuthConfig().connectUrl`; when that is absent (`bridge: false`), call
- * `signIn` instead — this function never guesses a path.
- *
- * A fresh state nonce is generated per attempt and verified on the way back
- * (parseBridgeRedirect), so a redirect this attempt did not cause — however it
- * reached the OS — is refused and its credential never stored.
- */
-export async function connectViaBridge(
-  siteUrl: string,
-  connectUrl: string,
-  options?: { provider?: string }
-): Promise<SignInResult> {
-  const appId = await getAppId();
-  const state = Crypto.randomUUID();
-
-  const bridgeUrl = buildConnectUrl(connectUrl, {
-    appName: APP_NAME,
-    appId,
-    scheme: REDIRECT_SCHEME,
-    state,
-    provider: options?.provider,
-  });
-
-  const result = await WebBrowser.openAuthSessionAsync(bridgeUrl, REDIRECT_URI);
-
-  if (result.type === 'cancel') {
-    return { ok: false, reason: 'cancelled' };
-  }
-  if (result.type !== 'success') {
-    return { ok: false, reason: 'dismissed' };
-  }
-
-  const parsed = parseBridgeRedirect(result.url, {
-    scheme: REDIRECT_SCHEME,
-    siteUrl,
-    state,
-  });
-  if (!parsed.ok) {
-    return { ok: false, reason: parsed.reason };
-  }
-
-  await SecureStore.setItemAsync(
-    credentialKey(parsed.siteUrl),
-    JSON.stringify(parsed.credential)
-  );
-
-  return { ok: true, siteUrl: parsed.siteUrl, credential: parsed.credential };
+  return { getAppId, signIn, connectViaBridge, passwordSignIn, loadCredential, signOut };
 }
 
 /** The stored credential for a site, or null if the member is signed out there. */
@@ -169,10 +170,16 @@ export async function loadCredential(siteUrl: string): Promise<AppCredential | n
   }
 }
 
-/** Forget the credential for a site (sign-out). Leaves the app id — that is the device. */
+/** Forget the credential for a site. Leaves the app id: that is the device. */
 export async function signOut(siteUrl: string): Promise<void> {
   await SecureStore.deleteItemAsync(credentialKey(siteUrl));
 }
+
+// BuddyNext's instance: the 1.6 exports, unchanged.
+const buddynext = createAppSession({ scheme: 'buddynextapp', appName: 'BuddyNext' });
+export const getAppId = buddynext.getAppId;
+export const signIn = buddynext.signIn;
+export const connectViaBridge = buddynext.connectViaBridge;
 
 /**
  * The Authorization header for a site, or null when signed out.

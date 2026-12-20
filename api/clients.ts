@@ -14,14 +14,14 @@
  * with nothing rebuilt. The shipped apps that baked it in had to tear down and recreate
  * their client on every auth change; this does not.
  *
- * ONE REGISTRY PER SITE. The base URL is fixed for an instance's life, so a site switch
- * gets a fresh registry rather than a mutated one — matching "queryClient.clear() on
- * switch" and the module-reset teardown. The credential, which DOES change within a
- * site's session, is the only thing read late.
+ * THE SITE. With `siteUrl` the base URL is fixed for the registry's life, so a site switch
+ * gets a fresh registry. With `getSiteUrl` (1.7.0) the site is read late too, like the
+ * credential, so one registry built at import time follows the site picker.
  */
 
 import axios, { type AxiosInstance } from 'axios';
 
+import { createUnauthorizedLatch, attachUnauthorizedHandler } from '../session/unauthorized';
 import { normalizeSiteUrl } from './siteKey';
 
 /**
@@ -42,7 +42,18 @@ export interface ClientRegistry {
 }
 
 export interface ClientRegistryOptions {
-  siteUrl: string;
+  /** The site, fixed for the registry's life. Give this or `getSiteUrl`. */
+  siteUrl?: string;
+  /**
+   * Read the site at REQUEST time (1.7.0), like the credential, so one registry follows a
+   * site switch. When given it wins over `siteUrl`.
+   */
+  getSiteUrl?: () => string;
+  /**
+   * Called once per credential when a request that carried it comes back 401 (1.7.0): clear
+   * the credential and go to sign-in. Requests with `skipUnauthorized: true` are ignored.
+   */
+  onUnauthorized?: () => void | Promise<void>;
   /** Read at REQUEST time on every call. Never captured at build time. */
   getAuthHeader: AuthHeaderSource;
   /**
@@ -61,12 +72,15 @@ function baseUrlFor(normalizedSite: string, namespace: string): string {
 }
 
 export function createClientRegistry({
-  siteUrl,
+  siteUrl = '',
+  getSiteUrl,
   getAuthHeader,
+  onUnauthorized,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }: ClientRegistryOptions): ClientRegistry {
   const normalizedSite = normalizeSiteUrl(siteUrl);
   const cache = new Map<string, AxiosInstance>();
+  const latch = onUnauthorized ? createUnauthorizedLatch({ onUnauthorized }) : null;
 
   const build = (namespace: string): AxiosInstance => {
     const instance = axios.create({
@@ -76,6 +90,9 @@ export function createClientRegistry({
     });
 
     instance.interceptors.request.use((config) => {
+      if (getSiteUrl) {
+        config.baseURL = baseUrlFor(normalizeSiteUrl(getSiteUrl()), namespace);
+      }
       // The late read. Evaluated now, on this request, not when the instance was made.
       const header = getAuthHeader();
       if (header) {
@@ -88,11 +105,17 @@ export function createClientRegistry({
       return config;
     });
 
+    if (latch) {
+      attachUnauthorizedHandler(instance, latch);
+    }
+
     return instance;
   };
 
   return {
-    siteUrl: normalizedSite,
+    get siteUrl() {
+      return getSiteUrl ? normalizeSiteUrl(getSiteUrl()) : normalizedSite;
+    },
     getClient(namespace: string): AxiosInstance {
       const existing = cache.get(namespace);
       if (existing) {
