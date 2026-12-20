@@ -30,7 +30,14 @@ export function createConditionalCache(): ConditionalCache {
 
 export type ConditionalResult =
   /** The server answered. `status` is the real status, except a 304 reports 200 with the kept body. */
-  | { ok: true; status: number; body: unknown; revalidated: boolean }
+  | {
+      ok: true;
+      status: number;
+      body: unknown;
+      revalidated: boolean;
+      /** The response's HTTP `Date` header as UTC ISO, or null. The server's clock on a 304 too. */
+      date: string | null;
+    }
   /** No usable answer: transport error, or a 304 for a body this process never saw. */
   | { ok: false };
 
@@ -42,6 +49,12 @@ function headerValue(headers: unknown, name: string): string | null {
   const bag = headers as { get?: (n: string) => unknown } & Record<string, unknown>;
   const value = typeof bag.get === 'function' ? bag.get(name) : bag[name.toLowerCase()];
   return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+function httpDate(headers: unknown): string | null {
+  const raw = headerValue(headers, 'date');
+  const ms = raw ? Date.parse(raw) : NaN;
+  return Number.isNaN(ms) ? null : new Date(ms).toISOString();
 }
 
 /**
@@ -61,8 +74,9 @@ export async function conditionalGet(
       headers: known ? { 'If-None-Match': known.etag } : undefined,
     });
 
+    const date = httpDate(response.headers);
     if (response.status === 304) {
-      return known ? { ok: true, status: 200, body: known.body, revalidated: true } : { ok: false };
+      return known ? { ok: true, status: 200, body: known.body, revalidated: true, date } : { ok: false };
     }
 
     const etag = headerValue(response.headers, 'etag');
@@ -71,7 +85,7 @@ export async function conditionalGet(
     } else {
       cache.delete(url);
     }
-    return { ok: true, status: response.status, body: response.data, revalidated: false };
+    return { ok: true, status: response.status, body: response.data, revalidated: false, date };
   } catch {
     return { ok: false };
   }

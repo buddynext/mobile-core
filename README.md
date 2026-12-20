@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.6.0/buddynext-mobile-core-1.6.0.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.6.1/buddynext-mobile-core-1.6.1.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -92,8 +92,11 @@ if (!status.ok) {
 - A product that has not shipped the shape yet maps its body with `unwrap(raw)`:
   `unwrap: (raw) => raw.data` (Learnomy), or
   `unwrap: (raw) => ({ ...raw, app_enabled: raw.app?.app_enabled })` (Eventonomy).
+- The top level is read first: a body with `app_enabled` at the top skips `unwrap`, so a
+  plugin that moves to the standard shape needs no app release.
 - The config is revalidated with `If-None-Match`; a 304 reuses the body this process
-  already holds. Nothing is written to disk.
+  already holds, with `time.server_utc` taken from the HTTP `Date` header (plugins leave
+  `server_utc` out of the ETag). Nothing is written to disk.
 - Offline, a timeout or a 5xx is `unreachable` and the screen offers Retry. Only a body the
   server sent can say `app-disabled`, so a network failure never reads as "the app is off".
 - Gate words are `UiStrings` keys (`gateOfflineTitle` ... `gateDisabledMessage`, with a
@@ -150,6 +153,11 @@ Register a scope per list with `registerEntityScope` and `patchEntityEverywhere`
   runs typecheck, lint (when there is an `eslint.config.*`) and tests. The kit runs it too.
 
 ## Changelog
+
+= 1.6.1 =
+
+* Improve  - The config reader reads the top level first and calls `unwrap` only when `app_enabled` is not there.
+* Fix      - After a 304 the server time comes from the HTTP `Date` header, not the cached `server_utc`.
 
 = 1.6.0 =
 
