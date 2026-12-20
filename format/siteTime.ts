@@ -13,12 +13,13 @@ type SiteTime = Pick<AppTime, 'site_timezone' | 'gmt_offset'>;
 
 /** Format a UTC instant as the site's wall clock. Returns '' for an unparsable instant. */
 export function formatInSiteZone(
-  utcIso: string,
+  utcIso: string | null | undefined,
   time: SiteTime | null,
   options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' },
   locale?: string
 ): string {
-  const instant = new Date(utcIso);
+  // new Date(null) is the epoch, so only a string is a candidate.
+  const instant = new Date(typeof utcIso === 'string' ? utcIso : NaN);
   if (Number.isNaN(instant.getTime())) {
     return '';
   }
@@ -30,7 +31,11 @@ export function formatInSiteZone(
     }
   }
   const shifted = new Date(instant.getTime() + Math.round((time?.gmt_offset ?? 0) * 60) * 60_000);
-  return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(shifted);
+  try {
+    return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(shifted);
+  } catch {
+    return ''; // a locale tag or date this engine rejects
+  }
 }
 
 /**
@@ -38,8 +43,8 @@ export function formatInSiteZone(
  * device's monotonic-enough clock) it arrived. A device set to the wrong date cancels out:
  * only the elapsed time is read from it.
  */
-export function serverNow(serverUtc: string, receivedAtMs: number, deviceNowMs: number = Date.now()): number {
-  const anchor = Date.parse(serverUtc);
+export function serverNow(serverUtc: string | null | undefined, receivedAtMs: number, deviceNowMs: number = Date.now()): number {
+  const anchor = typeof serverUtc === 'string' ? Date.parse(serverUtc) : NaN;
   return Number.isNaN(anchor) ? deviceNowMs : anchor + (deviceNowMs - receivedAtMs);
 }
 
@@ -54,9 +59,9 @@ export interface Countdown {
 }
 
 /** Time left until `targetUtc`, measured from `nowMs` (pass `serverNow(...)`). */
-export function countdown(targetUtc: string, nowMs: number): Countdown {
-  const target = Date.parse(targetUtc);
-  const left = Number.isNaN(target) ? 0 : Math.max(0, target - nowMs);
+export function countdown(targetUtc: string | null | undefined, nowMs: number): Countdown {
+  const target = typeof targetUtc === 'string' ? Date.parse(targetUtc) : NaN;
+  const left = Number.isNaN(target) || !Number.isFinite(nowMs) ? 0 : Math.max(0, target - nowMs);
   const seconds = Math.floor(left / 1000);
   return {
     totalMs: left,

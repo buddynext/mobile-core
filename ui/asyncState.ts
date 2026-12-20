@@ -9,6 +9,8 @@
  * tangle of ternaries per screen.
  */
 
+import { isNotFound } from './describeApiError';
+
 export type AsyncState =
   | 'loading' // first load, nothing to show yet
   | 'ready' // have data, render it
@@ -65,4 +67,13 @@ export function selectAsyncState({ status, hasData, isEmpty, isOffline }: AsyncI
 
   // 5. Still loading.
   return 'loading';
+}
+
+/**
+ * What a failed read with nothing cached draws: 'empty' for a not-found on a list screen
+ * (the list's owner or the list itself is gone, which reads as empty), else 'error'.
+ * rest_no_route is never not-found (see isNotFound), so a missing route stays an error with Retry.
+ */
+export function errorView(error: unknown, onNotFound: 'empty' | 'error'): 'empty' | 'error' {
+  return onNotFound === 'empty' && isNotFound(error) ? 'empty' : 'error';
 }
