@@ -7,6 +7,8 @@ The file-level build plan for every item (files in the kit, tests, exports added
 Every release is additive, follows `APP-STANDARD.md` and `APP-SKELETON.md`, has unit tests, is tagged so apps pin it, and ships a public tarball. An item an app needs before a release exists stays `blocked: kit <version>` in that app's plan.
 
 ## 1.6.0: foundation seams (first, because the layout moves depend on it)
+
+**Shipped 2026-12-20 as v1.6.0** (K6-2 to K6-7). Not in it: the K6-5 frontend-only gate script and boundary test template (no spec for the gate yet; the ESLint preset already fails deep kit imports), and the per-product `disabled` copy map beyond the plugin's own message.
 - ~~K6-1 Module contract~~ **Removed by amendment A2 (2026-12-20):** the BuddyNext app is standalone and builds its own bridges, so no product module packages exist. The requests JET-KR-10, MVA-KR-11, LST-KR-01, EVT-KR-07, KR-LRN-8 and KR-CB-1 are closed as not needed.
 - **K6-2 Product-agnostic config reader and app gate:** the config path, namespace and key shape come from a product profile; `app_enabled` (Pro active and licence active), `features`, `auth`, `time`, `account`, `legal` and the plugin's `disabled` reason are read; every key fails closed; the calm "app not available" screen per reason; `/app/config` is revalidated with ETag and 304 on the existing route (no `config_version` key and no new plugin option). (JET-KR-06, MVA-KR-02, LST-KR-02, EVT-KR-06, KR-LRN-2, KR-CB-2)
 - **K6-3 Entity types** for the shared cache patch: `album`, `collection`, `application`, `company`. (MVA-KR-13, KR-CB-3)
