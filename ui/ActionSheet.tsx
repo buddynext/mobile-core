@@ -26,11 +26,13 @@ export interface ActionSheetProps {
   onClose: () => void;
   title?: string;
   message?: string;
+  /** Optional content between the title/message and the actions (e.g. a summary card). */
+  header?: ReactNode;
   actions: SheetAction[];
   cancelLabel?: string;
 }
 
-export function ActionSheet({ visible, onClose, title, message, actions, cancelLabel }: ActionSheetProps) {
+export function ActionSheet({ visible, onClose, title, message, header, actions, cancelLabel }: ActionSheetProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const strings = useUiStrings();
@@ -53,6 +55,7 @@ export function ActionSheet({ visible, onClose, title, message, actions, cancelL
         >
           {title ? <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>{title}</Text> : null}
           {message ? <Text style={[styles.message, { color: colors.ink3 }]}>{message}</Text> : null}
+          {header}
           <View style={styles.actions}>
             {actions.map((action, i) => (
               <Pressable
