@@ -5,7 +5,7 @@
  *
  * `url` carries the link and `message` carries words only. Do NOT put the URL in both: iOS
  * then shows "2 Links" in the sheet. Needs a mounted ToastProvider to show the failure toast
- * (the page still opens without one).
+ * (the page still opens without one). Only http(s) urls are shared; anything else is ignored.
  */
 
 import * as WebBrowser from 'expo-web-browser';

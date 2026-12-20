@@ -41,6 +41,15 @@ describe('runShareLink', () => {
     await expect(runShareLink('https://x.test/a', 'Look', m.deps)).resolves.toBeUndefined();
   });
 
+  it.each(['javascript:alert(1)', 'file:///etc/passwd', 'not a url', 'https://user:pw@x.test/'])('refuses %s before sharing or opening', async (bad) => {
+    const share = jest.fn().mockResolvedValue(undefined);
+    const m = make(share);
+    await runShareLink(bad, 'Look', m.deps);
+    expect(share).not.toHaveBeenCalled();
+    expect(m.notify).not.toHaveBeenCalled();
+    expect(m.openPage).not.toHaveBeenCalled();
+  });
+
   it('an error without a message uses the unknown-error copy', () => {
     expect(shareFailureText(undefined, strings)).toBe('Could not open the share sheet: Unknown error. Opening the page instead.');
   });

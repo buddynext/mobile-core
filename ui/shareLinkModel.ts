@@ -3,6 +3,8 @@
  * react-native. See shareLink.ts for the wired version and the url/message rule.
  */
 
+import { externalUrl } from '../web/resolveWebsiteUrl';
+
 export interface ShareLinkDeps {
   share: (content: { message: string; url: string }) => Promise<unknown>;
   /** Shown when the sheet failed (never on cancel). */
@@ -19,15 +21,20 @@ export function shareFailureText(error: unknown, s: ShareLinkDeps['strings']): s
 }
 
 export async function runShareLink(url: string, message: string, d: ShareLinkDeps): Promise<void> {
+  // http(s) only: a javascript:, file: or malformed url is refused before the sheet and before the browser.
+  const safe = externalUrl(url);
+  if (!safe) {
+    return;
+  }
   try {
     // The result is never read: on web navigator.share resolves with nothing.
-    await d.share({ message, url });
+    await d.share({ message, url: safe });
   } catch (e) {
     // The member closed the web share sheet: a cancel, not a failure.
     if ((e as { name?: unknown } | null)?.name === 'AbortError') {
       return;
     }
     d.notify(shareFailureText(e, d.strings));
-    await d.openPage(url).catch(() => {});
+    await d.openPage(safe).catch(() => {});
   }
 }
