@@ -20,4 +20,6 @@ jobs:
       # Tests only. `tsc --noEmit` over the ui/ layer needs react-native and its
       # native peers installed here, duplicating what all seven consumer apps
       # already run against this package on every build.
+      # Every public entry against the SDK 58 type packages; 1.9.0 shipped a push handler that failed here.
+      - run: npm run typecheck:sdk58
       - run: npm test

@@ -45,7 +45,12 @@ export async function askPushPermission({ ask = true }: { ask?: boolean } = {}):
 /** Show pushes that arrive in front as the app's own banner, not the system alert. Call once at startup. */
 export function showForegroundPushInApp(): void {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({ shouldShowAlert: false, shouldPlaySound: false, shouldSetBadge: false }),
+    handleNotification: async () => ({
+      shouldShowBanner: false,
+      shouldShowList: false,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
   });
 }
 
