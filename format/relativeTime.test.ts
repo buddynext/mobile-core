@@ -127,3 +127,14 @@ describe('translated through the kit i18n runtime', () => {
     expect(relativeTime(Date.UTC(2026, 6, 4, 9, 0, 0), NOW, 0, 'not_a_locale!!')).toBe('Jul 4');
   });
 });
+
+describe('total over a partial row', () => {
+  it.each([undefined, null, '', '   ', 'garbage', NaN, {}, []])('%p gives an empty label, never a throw', (bad) => {
+    expect(parseTimestamp(bad as never)).toBeNull();
+    expect(relativeTime(bad as never, NOW)).toBe('');
+  });
+
+  it('a non-finite now gives an empty label', () => {
+    expect(relativeTime(NOW, NaN)).toBe('');
+  });
+});

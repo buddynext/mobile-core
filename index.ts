@@ -94,9 +94,9 @@ export {
 // decisions they render — the F2 button treatment and the six-state async selection.
 export { resolveButtonTreatment } from './ui/buttonStyle';
 export type { ButtonTreatment, ButtonVariant } from './ui/buttonStyle';
-export { selectAsyncState } from './ui/asyncState';
+export { errorView, selectAsyncState } from './ui/asyncState';
 export { backOrHome } from './ui/navigation';
-export { describeApiError, errorStatus, serverMessage } from './ui/describeApiError';
+export { describeApiError, errorStatus, isNotFound, serverMessage } from './ui/describeApiError';
 export type { ErrorCopy } from './ui/describeApiError';
 export type { BackRouter } from './ui/navigation';
 export type { AsyncInputs, AsyncState } from './ui/asyncState';

@@ -67,3 +67,14 @@ describe('weekStart', () => {
     expect(weekStart(locale)).toBe(day);
   });
 });
+
+describe('total over missing input', () => {
+  it('formatInSiteZone, serverNow and countdown never throw on null/undefined/garbage', () => {
+    for (const bad of [undefined, null, '', 'garbage']) {
+      expect(formatInSiteZone(bad, null)).toBe('');
+      expect(serverNow(bad, 0, 5)).toBe(5);
+      expect(countdown(bad, 1000)).toMatchObject({ totalMs: 0, past: true });
+    }
+    expect(countdown('2026-01-01T00:00:00Z', NaN).past).toBe(true);
+  });
+});

@@ -31,9 +31,13 @@ const WEEK = 7 * DAY;
  *
  * Returns null for anything unparseable; the caller shows nothing rather than "NaN".
  */
-export function parseTimestamp(input: string | number): number | null {
+export function parseTimestamp(input: string | number | null | undefined): number | null {
   if (typeof input === 'number') {
     return Number.isFinite(input) ? input : null;
+  }
+  // A partial row (missing field, null, an object) is not a time: '' upstream, never a throw.
+  if (typeof input !== 'string') {
+    return null;
   }
 
   const value = input.trim();
@@ -53,9 +57,9 @@ export function parseTimestamp(input: string | number): number | null {
  * A future timestamp (clock skew between phone and server) clamps to "now" rather than
  * showing a negative — a "-3m" in the feed reads as a bug.
  */
-export function relativeTime(when: string | number, nowMs: number, gmtOffsetMinutes = 0, locale?: string): string {
+export function relativeTime(when: string | number | null | undefined, nowMs: number, gmtOffsetMinutes = 0, locale?: string): string {
   const then = parseTimestamp(when);
-  if (then === null) {
+  if (then === null || !Number.isFinite(nowMs)) {
     return '';
   }
 
@@ -88,6 +92,10 @@ export function relativeTime(when: string | number, nowMs: number, gmtOffsetMinu
   try {
     return new Intl.DateTimeFormat(locale ?? getUiLocale() ?? 'en', options).format(date);
   } catch {
-    return new Intl.DateTimeFormat('en', options).format(date); // a locale tag this engine rejects
+    try {
+      return new Intl.DateTimeFormat('en', options).format(date); // a locale tag this engine rejects
+    } catch {
+      return ''; // a date beyond Date's range
+    }
   }
 }

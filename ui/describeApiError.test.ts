@@ -1,4 +1,5 @@
-import { describeApiError, errorStatus } from './describeApiError';
+import { errorView } from './asyncState';
+import { describeApiError, errorStatus, isNotFound } from './describeApiError';
 import { getUiStrings } from './uiStrings';
 
 const s = getUiStrings();
@@ -46,10 +47,31 @@ test('403/404 keep the fixed title but show the server reason, still no retry', 
 test('axios own message and rest_no_route are never shown', () => {
   expect(describeApiError({ message: 'Request failed with status code 500', response: { status: 500, data: {} } })).toEqual({ retry: true });
   expect(describeApiError({ status: 404, code: 'rest_no_route', message: 'No route was found matching the URL and request method.' })).toEqual({
-    title: s.notFoundTitle,
-    message: s.notFoundMessage,
-    retry: false,
+    retry: true,
   });
+});
+
+test('rest_no_route 404 is an error with Retry, whether the code sits on the error or in the body', () => {
+  expect(describeApiError({ response: { status: 404, data: { code: 'rest_no_route', message: 'No route was found' } } })).toEqual({ retry: true });
+});
+
+test('isNotFound: a 404 with any other code is not found; rest_no_route, 5xx and network errors are not', () => {
+  expect(isNotFound({ response: { status: 404, data: { code: 'bn_not_found' } } })).toBe(true);
+  expect(isNotFound({ status: 404 })).toBe(true);
+  expect(isNotFound({ response: { status: 404, data: { code: 'rest_no_route' } } })).toBe(false);
+  expect(isNotFound({ status: 404, code: 'rest_no_route' })).toBe(false);
+  expect(isNotFound({ response: { status: 500 } })).toBe(false);
+  expect(isNotFound(new Error('Network Error'))).toBe(false);
+  expect(isNotFound(undefined)).toBe(false);
+});
+
+test('errorView: list screens map not-found to empty, detail screens and every other error stay errors', () => {
+  const notFound = { response: { status: 404, data: { code: 'bn_not_found' } } };
+  expect(errorView(notFound, 'empty')).toBe('empty');
+  expect(errorView(notFound, 'error')).toBe('error');
+  expect(errorView({ status: 404, code: 'rest_no_route' }, 'empty')).toBe('error');
+  expect(errorView({ response: { status: 503 } }, 'empty')).toBe('error');
+  expect(errorView(new Error('Network Error'), 'empty')).toBe('error');
 });
 
 test('401 ignores the server text (it is technical)', () => {
