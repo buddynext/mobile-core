@@ -30,6 +30,15 @@ export function createConditionalCache(): ConditionalCache {
   return new Map<string, Entry>();
 }
 
+/**
+ * A throwaway query param that makes a request miss the OS/browser HTTP cache. Gate checks
+ * (`/app/config` sends `max-age=3600`) must see the site's state now, not an hour ago. A
+ * param, not a `Cache-Control` request header, so web builds avoid a CORS preflight.
+ */
+export function noCacheParams(): { _: number } {
+  return { _: Date.now() };
+}
+
 export type ConditionalResult =
   /** The server answered. `status` is the real status, except a 304 reports 200 with the kept body. */
   | {
@@ -74,6 +83,7 @@ export async function conditionalGet(
   try {
     const response = await http.get(url, {
       headers: known ? { 'If-None-Match': known.etag } : undefined,
+      params: noCacheParams(),
     });
 
     const date = httpDate(response.headers);

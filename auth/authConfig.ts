@@ -19,6 +19,7 @@
 
 import axios, { type AxiosInstance } from 'axios';
 
+import { noCacheParams } from '../api/conditional';
 import { normalizeSiteUrl } from '../api/siteKey';
 
 /**
@@ -105,7 +106,7 @@ export async function fetchAuthConfig(
     });
 
   try {
-    const response = await http.get(url);
+    const response = await http.get(url, { params: noCacheParams() });
     if (response.status < 200 || response.status >= 300) {
       return FALLBACK_AUTH_CONFIG;
     }

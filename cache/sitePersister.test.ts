@@ -2,7 +2,14 @@ import { QueryClient } from '@tanstack/react-query';
 
 import { createMemoryStorage } from '../storage/keyValueStorage';
 import { persistKey } from './persist';
-import { startSitePersistence } from './sitePersister';
+import { persistQueryClientRestore } from '@tanstack/react-query-persist-client';
+import { DEFAULT_PERSIST_MAX_AGE_MS, startSitePersistence } from './sitePersister';
+
+jest.mock('@tanstack/react-query-persist-client', () => {
+  const actual = jest.requireActual('@tanstack/react-query-persist-client');
+  return { ...actual, persistQueryClientRestore: jest.fn(actual.persistQueryClientRestore) };
+});
+const restore = persistQueryClientRestore as jest.Mock;
 
 const SITE = 'https://site.example';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -55,4 +62,20 @@ describe('startSitePersistence', () => {
     stop();
     expect(storage.snapshot()[persistKey(SITE, 'ann')]!.length).toBeLessThan(25_000);
   }, 30_000); // 2000 writes: slow on shared CI runners, past jest's 5s default
+
+  it('passes maxAge (7 days by default, overridable) to TanStack and keeps gcTime >= maxAge', async () => {
+    restore.mockClear();
+    const base = { storage: createMemoryStorage(), siteUrl: SITE, memberId: 'ann', buster: 'v1' };
+
+    const a = new QueryClient();
+    (await startSitePersistence({ ...base, queryClient: a }))();
+    expect(restore.mock.calls[0]![0].maxAge).toBe(DEFAULT_PERSIST_MAX_AGE_MS);
+    expect(DEFAULT_PERSIST_MAX_AGE_MS).toBe(7 * 24 * 3600 * 1000);
+    expect(a.getDefaultOptions().queries?.gcTime).toBe(DEFAULT_PERSIST_MAX_AGE_MS);
+
+    const b = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } });
+    (await startSitePersistence({ ...base, queryClient: b, maxAge: 1000 }))();
+    expect(restore.mock.calls[1]![0].maxAge).toBe(1000);
+    expect(b.getDefaultOptions().queries).toMatchObject({ gcTime: Infinity, retry: false });
+  });
 });

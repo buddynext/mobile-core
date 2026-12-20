@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.4/buddynext-mobile-core-1.10.4.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.5/buddynext-mobile-core-1.10.5.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -357,6 +357,13 @@ under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen read
 Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 ## Changelog
+
+= 1.10.5 =
+
+Fix: offline cache lasts 7 days again, and the gate sees an app switched off at once.
+
+* Fix      - `startSitePersistence` takes `maxAge` (ms), default 7 days (TanStack drops the cache after 24 h by default); it raises the QueryClient default `gcTime` to `maxAge` when lower, so restored queries are not garbage-collected.
+* Fix      - `/app/config` reads (`verifySite`, the boot gate, `fetchAuthConfig`) bypass the HTTP cache, so a site whose app was just switched off no longer looks on at sign-in.
 
 = 1.10.4 =
 
