@@ -9,20 +9,20 @@
  * hours -> "3h", days -> "4d", then a calendar date. No "ago" suffix — the column context
  * already says these are timestamps, and the shorter form scans faster in a dense list.
  *
+ * Units and "now" come from uiStrings (translated through createI18n); the date uses the app's locale.
+ *
  * The relative buckets are timezone-independent (elapsed time is absolute). The calendar-date
  * fallback is rendered in the SITE timezone (the owner's WP setting), not the device's — we're
  * self-hosted, not SaaS — via an optional `gmtOffsetMinutes` (0 = UTC, the default).
  */
+
+import { getUiLocale, getUiStrings, uiCount } from '../ui/uiStrings';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
 
-const MONTHS = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
 
 /**
  * Parse a timestamp into epoch ms. Accepts an ISO 8601 string, a MySQL `Y-m-d H:i:s`
@@ -53,7 +53,7 @@ export function parseTimestamp(input: string | number): number | null {
  * A future timestamp (clock skew between phone and server) clamps to "now" rather than
  * showing a negative — a "-3m" in the feed reads as a bug.
  */
-export function relativeTime(when: string | number, nowMs: number, gmtOffsetMinutes = 0): string {
+export function relativeTime(when: string | number, nowMs: number, gmtOffsetMinutes = 0, locale?: string): string {
   const then = parseTimestamp(when);
   if (then === null) {
     return '';
@@ -63,16 +63,16 @@ export function relativeTime(when: string | number, nowMs: number, gmtOffsetMinu
 
   // Future or sub-minute -> "now".
   if (delta < MINUTE) {
-    return 'now';
+    return getUiStrings().timeNow;
   }
   if (delta < HOUR) {
-    return `${Math.floor(delta / MINUTE)}m`;
+    return uiCount('timeMinutes', Math.floor(delta / MINUTE));
   }
   if (delta < DAY) {
-    return `${Math.floor(delta / HOUR)}h`;
+    return uiCount('timeHours', Math.floor(delta / HOUR));
   }
   if (delta < WEEK) {
-    return `${Math.floor(delta / DAY)}d`;
+    return uiCount('timeDays', Math.floor(delta / DAY));
   }
 
   // Older than a week -> a calendar date, in the SITE timezone. Shift the instant by the
@@ -82,9 +82,12 @@ export function relativeTime(when: string | number, nowMs: number, gmtOffsetMinu
   const shift = gmtOffsetMinutes * 60_000;
   const date = new Date(then + shift);
   const now = new Date(nowMs + shift);
-  const day = date.getUTCDate();
-  const month = MONTHS[date.getUTCMonth()];
-  return date.getUTCFullYear() === now.getUTCFullYear()
-    ? `${month} ${day}`
-    : `${month} ${day}, ${date.getUTCFullYear()}`;
+  const withYear = date.getUTCFullYear() !== now.getUTCFullYear();
+  const options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' };
+  // The app's chosen language (from createI18n), never the device locale; English until one is set.
+  try {
+    return new Intl.DateTimeFormat(locale ?? getUiLocale() ?? 'en', options).format(date);
+  } catch {
+    return new Intl.DateTimeFormat('en', options).format(date); // a locale tag this engine rejects
+  }
 }
