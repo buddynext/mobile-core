@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.6/buddynext-mobile-core-1.10.6.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.10.7/buddynext-mobile-core-1.10.7.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -363,6 +363,13 @@ under RTL) with a light haptic; a pick closes it and calls `onPick`. Screen read
 Reduce Motion. Build other shapes from `Shimmer` and `SkeletonBlock`.
 
 ## Changelog
+
+= 1.10.7 =
+
+Fix: a site with and without `www.` is one site, and thrown plain objects no longer show as "[object Object]".
+
+* Fix      - `sameSite` and `sitePath` ignore one leading `www.` on both sides, so a push from `https://www.example.com` matches a saved `https://example.com`. Other subdomains still differ; stored site URLs and credential keys are unchanged.
+* Fix      - The outbox failure message uses a thrown object's `message`, then its JSON, then "Unknown error", never "[object Object]".
 
 = 1.10.6 =
 

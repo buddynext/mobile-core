@@ -1,5 +1,5 @@
 import { createMemoryStorage } from '../storage/keyValueStorage';
-import { createOutbox, IDEMPOTENCY_HEADER, outboxKey, type OutboxHandler } from './outbox';
+import { createOutbox, IDEMPOTENCY_HEADER, messageOf, outboxKey, type OutboxHandler } from './outbox';
 
 const SITE = 'https://site.example';
 const KEY = outboxKey(SITE, 'alice');
@@ -360,5 +360,19 @@ describe('1.8.3: getState() is a stable snapshot for useSyncExternalStore', () =
     expect(after).not.toBe(before);
     expect(after.items).toHaveLength(1);
     expect(outbox.getState()).toBe(after);
+  });
+});
+
+describe('messageOf', () => {
+  it('never prints [object Object]', () => {
+    expect(messageOf({ response: { data: { message: 'from server' } } })).toBe('from server');
+    expect(messageOf(new Error('boom'))).toBe('boom');
+    expect(messageOf({ message: 'plain' })).toBe('plain');
+    expect(messageOf({ code: 7 })).toBe('{"code":7}');
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    expect(messageOf(cyclic)).toBe('Unknown error');
+    expect(messageOf({})).toBe('Unknown error');
+    expect(messageOf('text')).toBe('text');
   });
 });
