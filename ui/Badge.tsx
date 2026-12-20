@@ -6,7 +6,7 @@
  */
 
 import { useColors } from '../theme/ThemeProvider';
-import { isLargeText } from './largeText';
+import { isLargeText, PILL_LABEL_MAX_SCALE } from './largeText';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 export function Badge({ count }: { count: number }) {
@@ -48,7 +48,7 @@ export function Chip({ label, selected = false, onPress, maxWidth = 220 }: ChipP
         },
       ]}
     >
-      <Text numberOfLines={isLargeText() ? undefined : 1} style={[styles.chipText, { color: selected ? colors.accentFg : colors.ink2 }]}>
+      <Text numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE} style={[styles.chipText, { color: selected ? colors.accentFg : colors.ink2 }]}>
         {label}
       </Text>
     </Pressable>

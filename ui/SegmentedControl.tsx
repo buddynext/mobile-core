@@ -3,7 +3,7 @@
  * Followers / Following, All / Requests). Not navigation: the screen stays, its content swaps.
  * Each segment is a 44pt tab with its selected state announced to screen readers.
  */
-import { isLargeText } from './largeText';
+import { isLargeText, SEGMENT_LABEL_MAX_SCALE } from './largeText';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useColors } from '../theme/ThemeProvider';
@@ -56,7 +56,7 @@ export function SegmentedControl<K extends string>({ segments, value, onChange, 
             ]}
           >
             {s.icon}
-            <Text style={[styles.label, { color, fontWeight: on ? '700' : '500' }]} numberOfLines={isLargeText() ? undefined : 1}>
+            <Text style={[styles.label, { color, fontWeight: on ? '700' : '500' }]} numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={SEGMENT_LABEL_MAX_SCALE}>
               {s.label}
               {s.count != null ? ` ${s.count}` : ''}
             </Text>
