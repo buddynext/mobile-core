@@ -332,4 +332,6 @@ export { mergeSince, sinceParam } from './api/since';
 export { scopedKey } from './api/siteKey';
 export { createAppPasswordRevoke, revokeAppPassword } from './auth/revoke';
 export { isCurrentCredential } from './session/unauthorized';
+export { bindAppStateToFocus, createResumeRefetcher } from './ui/appFocus';
+export type { AppStateLike, FocusManagerLike } from './ui/appFocus';
 export type { UnauthorizedContext } from './session/unauthorized';

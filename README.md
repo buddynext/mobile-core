@@ -249,6 +249,10 @@ modules, the TanStack persister):
   `auth.register_url` when the site sends one on its own address, else core's
   `wp-login.php?action=lostpassword|register` (`accountLinks`). Strings `loginForgotPassword`
   and `loginCreateAccount`. `footerSlot={(siteUrl, auth) => ...}` adds app-specific extras.
+- **Foreground refetch without polling.** `useRefreshControl(query)` also refetches when the
+  app returns to the foreground, only while its screen is focused (`useIsFocused`). For
+  badges and counts, call `bindAppStateToFocus(focusManager, AppState)` once at boot so
+  `refetchOnWindowFocus` queries refresh on return.
 - **401s are bound to their request.** `onUnauthorized` now gets `{ header, siteUrl }`; end
   the session only when `isCurrentCredential(context)`, so a late 401 from another site
   never signs the member out of this one.
@@ -264,6 +268,7 @@ Local-first data: per-site storage, an offline outbox, drafts and conditional GE
 * New      - A connectivity signal from NetInfo or from request outcomes, wired to the query client.
 * New      - An offline outbox: ordered sends, pending and failed states, retry with backoff and an idempotency key header on every send.
 * New      - Drafts that survive a restart.
+* New      - Lists refetch when the app returns to the foreground, only on the focused screen, and `bindAppStateToFocus` wires the query focus manager for badges.
 * New      - Conditional GET with ETag and Last-Modified, and `since` helpers for delta lists.
 * New      - Sign-out revokes the app password in use on the site, best effort.
 * New      - The login screen shows Forgot password and, when the site allows registration, Create account, opening the site's own pages, plus a `footerSlot` for app extras.
