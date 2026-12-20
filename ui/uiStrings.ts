@@ -115,6 +115,10 @@ export interface UiStrings {
   shareFailed: string;
   /** shareLink (1.12.0): closes the failure toast; the page opens in the in-app browser. */
   shareOpeningPage: string;
+  /** shareLink (1.12.1): toast when the url is refused (not http(s), malformed, or carries credentials). */
+  shareUnavailable: string;
+  /** describeApiError (1.12.1): a missing route (rest_no_route) or a 5xx with no message; replaces raw server text. */
+  featureUnavailable: string;
   /** Fallback text when an error carries no message at all. */
   unknownError: string;
 }
@@ -193,6 +197,8 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   timeDays: '{count}d',
   shareFailed: 'Could not open the share sheet',
   shareOpeningPage: 'Opening the page instead.',
+  shareUnavailable: "This link can't be shared.",
+  featureUnavailable: "This part of the site isn't available right now.",
   unknownError: 'Unknown error',
 };
 

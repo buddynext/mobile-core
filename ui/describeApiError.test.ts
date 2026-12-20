@@ -45,14 +45,15 @@ test('403/404 keep the fixed title but show the server reason, still no retry', 
 });
 
 test('axios own message and rest_no_route are never shown', () => {
-  expect(describeApiError({ message: 'Request failed with status code 500', response: { status: 500, data: {} } })).toEqual({ retry: true });
+  expect(describeApiError({ message: 'Request failed with status code 500', response: { status: 500, data: {} } })).toEqual({ message: s.featureUnavailable, retry: true });
   expect(describeApiError({ status: 404, code: 'rest_no_route', message: 'No route was found matching the URL and request method.' })).toEqual({
+    message: s.featureUnavailable,
     retry: true,
   });
 });
 
 test('rest_no_route 404 is an error with Retry, whether the code sits on the error or in the body', () => {
-  expect(describeApiError({ response: { status: 404, data: { code: 'rest_no_route', message: 'No route was found' } } })).toEqual({ retry: true });
+  expect(describeApiError({ response: { status: 404, data: { code: 'rest_no_route', message: 'No route was found' } } })).toEqual({ message: s.featureUnavailable, retry: true });
 });
 
 test('isNotFound: a 404 with any other code is not found; rest_no_route, 5xx and network errors are not', () => {
@@ -76,4 +77,26 @@ test('errorView: list screens map not-found to empty, detail screens and every o
 
 test('401 ignores the server text (it is technical)', () => {
   expect(describeApiError({ status: 401, message: 'rest_not_logged_in' })).toMatchObject({ message: s.signedOutMessage });
+});
+
+describe('friendly copy instead of raw server text (1.12.1)', () => {
+  const friendly = { message: s.featureUnavailable, retry: true };
+  const raw = 'No route was found matching the URL and request method.';
+
+  test('rest_no_route 404 (raw body) is friendly with Retry', () => {
+    expect(describeApiError({ response: { status: 404, data: { code: 'rest_no_route', message: raw } } })).toEqual(friendly);
+  });
+
+  test('rest_no_route 404 (normalized client error) is friendly with Retry', () => {
+    expect(describeApiError({ status: 404, code: 'rest_no_route', message: raw })).toEqual(friendly);
+  });
+
+  test('5xx with no message is friendly with Retry', () => {
+    expect(describeApiError({ response: { status: 502, data: {} } })).toEqual(friendly);
+    expect(describeApiError({ status: 500 })).toEqual(friendly);
+  });
+
+  test('5xx with a real message still shows it', () => {
+    expect(describeApiError({ response: { status: 500, data: { message: 'Quota reached' } } })).toEqual({ message: 'Quota reached', retry: true });
+  });
 });

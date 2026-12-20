@@ -1,4 +1,4 @@
-import { toastBottom, toastDuration } from './toastModel';
+import { routeToast, toastBottom, toastDuration } from './toastModel';
 
 describe('toastBottom', () => {
   it('keyboard closed: safe area plus margin', () => {
@@ -21,5 +21,28 @@ describe('toastDuration', () => {
   });
   it('long text is capped at 8 s', () => {
     expect(toastDuration('x'.repeat(400))).toBe(8000);
+  });
+});
+
+describe('routeToast', () => {
+  it('sends to the host and does not warn', () => {
+    const host = jest.fn();
+    const warn = jest.fn();
+    routeToast(host, 'Hi', true, warn);
+    expect(host).toHaveBeenCalledWith('Hi');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('with no host warns in development, naming the fix', () => {
+    const warn = jest.fn();
+    routeToast(null, 'Hi', true, warn);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('Mount <ToastProvider>');
+  });
+
+  it('with no host stays silent in release builds', () => {
+    const warn = jest.fn();
+    routeToast(null, 'Hi', false, warn);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

@@ -10,7 +10,7 @@ export interface ShareLinkDeps {
   /** Shown when the sheet failed (never on cancel). */
   notify: (text: string) => void;
   openPage: (url: string) => Promise<unknown>;
-  strings: { shareFailed: string; shareOpeningPage: string; unknownError: string };
+  strings: { shareFailed: string; shareOpeningPage: string; shareUnavailable: string; unknownError: string };
 }
 
 /** "Could not open the share sheet: <reason>. Opening the page instead." */
@@ -20,21 +20,30 @@ export function shareFailureText(error: unknown, s: ShareLinkDeps['strings']): s
   return `${s.shareFailed}: ${reason}. ${s.shareOpeningPage}`;
 }
 
-export async function runShareLink(url: string, message: string, d: ShareLinkDeps): Promise<void> {
+export type ShareOutcome = 'shared' | 'dismissed' | 'failed';
+
+/**
+ * Resolves with what happened so apps count a share only when one happened.
+ * Native Share.share gives { action: 'sharedAction' | 'dismissedAction' } (iOS may add activityType, ignored);
+ * web navigator.share resolves with nothing on success, so no action means shared.
+ */
+export async function runShareLink(url: string, message: string, d: ShareLinkDeps): Promise<ShareOutcome> {
   // http(s) only: a javascript:, file: or malformed url is refused before the sheet and before the browser.
   const safe = externalUrl(url);
   if (!safe) {
-    return;
+    d.notify(d.strings.shareUnavailable);
+    return 'failed';
   }
   try {
-    // The result is never read: on web navigator.share resolves with nothing.
-    await d.share({ message, url: safe });
+    const result = (await d.share({ message, url: safe })) as { action?: unknown } | null | undefined;
+    return result?.action === 'dismissedAction' ? 'dismissed' : 'shared';
   } catch (e) {
     // The member closed the web share sheet: a cancel, not a failure.
     if ((e as { name?: unknown } | null)?.name === 'AbortError') {
-      return;
+      return 'dismissed';
     }
     d.notify(shareFailureText(e, d.strings));
     await d.openPage(safe).catch(() => {});
+    return 'failed';
   }
 }
