@@ -76,8 +76,8 @@ export function useToast(): ToastFn {
 const styles = StyleSheet.create({
   toast: {
     position: 'absolute',
-    left: 24,
-    right: 24,
+    start: 24,
+    end: 24,
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderRadius: 12,

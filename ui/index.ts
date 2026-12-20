@@ -10,6 +10,8 @@
  */
 
 export { Button } from './Button';
+export { DirectionalIcon } from './DirectionalIcon';
+export { rtlFlip } from './rtlFlip';
 export type { ButtonProps } from './Button';
 export { AsyncBoundary } from './AsyncBoundary';
 export type { AsyncBoundaryProps } from './AsyncBoundary';

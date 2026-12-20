@@ -125,6 +125,7 @@ export function ReactionPicker({
               style={[
                 styles.panel,
                 elevation.raised,
+                // Physical on purpose: place.left is a measured screen x-coordinate, not a layout side.
                 { left: place.left, top: place.top, width: panel.width, backgroundColor: colors.surface, borderColor: colors.line },
               ]}
             >

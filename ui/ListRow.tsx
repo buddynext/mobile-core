@@ -9,6 +9,7 @@
 
 import { useColors } from '../theme/ThemeProvider';
 import { ChevronRight } from 'lucide-react-native';
+import { DirectionalIcon } from './DirectionalIcon';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -52,7 +53,9 @@ export function ListRow({
       {trailing ? (
         <View style={styles.trailing}>{trailing}</View>
       ) : chevron ? (
-        <ChevronRight size={20} color={colors.ink3} />
+        <DirectionalIcon>
+          <ChevronRight size={20} color={colors.ink3} />
+        </DirectionalIcon>
       ) : null}
     </View>
   );
