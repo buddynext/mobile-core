@@ -206,7 +206,7 @@ import { LoginScreen } from '@buddynext/mobile-core/login';
 Sign-in, saved sites and a sign-out that leaves nothing behind.
 
 * New      - One login screen for every app: password door, social and Apple buttons, and Continue on the website, driven by the site's auth block.
-* New      - The password door mints an app password from the WordPress password; an app password typed as the password gets a clear message.
+* New      - The password door mints an app password from the WordPress password; an app password typed as the password still signs in, or gets a clear message when the site refuses it.
 * New      - Saved sites with a switcher, site verification, and an address field that replaces instead of appending.
 * New      - The client registry can read the site per request and resets the session once on a 401.
 * New      - `signOutSite` clears the credential, the persister, the query cache and the site's persisted caches, with a cleanup registry.
