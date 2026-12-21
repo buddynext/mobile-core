@@ -78,11 +78,18 @@ export function openEncryptedMmkv(MMKV: MmkvCtor, id: string): MmkvLike {
   }
   // First open since encryption shipped: the file is plaintext (or new). Convert it in place.
   const mmkv = new MMKV({ id });
+  if (typeof mmkv.recrypt !== 'function') {
+    return mmkv; // no recrypt: stay plain, never flag a file we did not encrypt
+  }
   try {
-    mmkv.recrypt?.(key);
+    mmkv.recrypt(key);
   } catch {
-    mmkv.clearAll(); // cache only; never holds the session
-    mmkv.recrypt?.(key);
+    try {
+      mmkv.clearAll(); // cache only; never holds the session
+      mmkv.recrypt(key);
+    } catch {
+      return mmkv; // still plain and unflagged: retried on next launch
+    }
   }
   store.setItem(flag, '1');
   return mmkv;
