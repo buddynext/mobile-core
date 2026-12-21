@@ -13,11 +13,9 @@ export interface ShareLinkDeps {
   strings: { shareFailed: string; shareOpeningPage: string; shareUnavailable: string; unknownError: string };
 }
 
-/** "Could not open the share sheet: <reason>. Opening the page instead." */
-export function shareFailureText(error: unknown, s: ShareLinkDeps['strings']): string {
-  const raw = (error as { message?: unknown } | null)?.message;
-  const reason = (typeof raw === 'string' && raw ? raw : s.unknownError).replace(/[.\s]+$/, '');
-  return `${s.shareFailed}: ${reason}. ${s.shareOpeningPage}`;
+/** "Could not open the share sheet. Opening the page instead." Never the platform's raw error: it means nothing to a member. */
+export function shareFailureText(s: ShareLinkDeps['strings']): string {
+  return `${s.shareFailed}. ${s.shareOpeningPage}`;
 }
 
 export type ShareOutcome = 'shared' | 'dismissed' | 'failed';
@@ -42,7 +40,7 @@ export async function runShareLink(url: string, message: string, d: ShareLinkDep
     if ((e as { name?: unknown } | null)?.name === 'AbortError') {
       return 'dismissed';
     }
-    d.notify(shareFailureText(e, d.strings));
+    d.notify(shareFailureText(d.strings));
     await d.openPage(safe).catch(() => {});
     return 'failed';
   }
