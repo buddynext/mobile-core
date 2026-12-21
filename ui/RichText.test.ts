@@ -5,7 +5,13 @@ const openExternal = jest.fn(async (_url: string) => true);
 const openSystemLink = jest.fn(async (_url: string) => true);
 
 jest.mock('react', () => ({ ...jest.requireActual('react'), useMemo: (f: () => unknown) => f() }));
-jest.mock('react-native', () => ({ Platform: { OS: 'ios' }, Text: 'Text', View: 'View', StyleSheet: { create: (s: unknown) => s } }));
+jest.mock('react-native', () => ({
+  Platform: { OS: 'ios', select: (o: Record<string, unknown>) => o.ios ?? o.default },
+  ScrollView: 'ScrollView',
+  Text: 'Text',
+  View: 'View',
+  StyleSheet: { create: (s: unknown) => s },
+}));
 jest.mock('../theme/ThemeProvider', () => ({ useColors: () => new Proxy({}, { get: (_t, k) => String(k) }) }));
 jest.mock('../web/openOnWebsite', () => ({ openExternal: (u: string) => openExternal(u) }));
 jest.mock('./openSystemLink', () => ({ openSystemLink: (u: string) => openSystemLink(u) }));
@@ -13,7 +19,7 @@ jest.mock('./CachedImage', () => ({ CachedImage: 'CachedImage' }));
 
 import { RichText } from './RichText';
 
-type Props = { children?: ReactNode; onPress?: () => void; accessibilityRole?: string; uri?: string };
+type Props = { children?: ReactNode; onPress?: () => void; accessibilityRole?: string; uri?: string; horizontal?: boolean; style?: unknown };
 
 /** Every element in the tree, depth first (components left unrendered except Fragments). */
 function walk(node: ReactNode, out: ReactElement<Props>[] = []): ReactElement<Props>[] {
@@ -77,4 +83,48 @@ it('opens tel: through openSystemLink when the app opts in', () => {
   expect(found).toHaveLength(1);
   found[0].props.onPress?.();
   expect(openSystemLink).toHaveBeenCalledWith('tel:+15551234');
+});
+
+const flat = (style: unknown): Record<string, unknown> =>
+  Array.isArray(style) ? Object.assign({}, ...style.map(flat)) : ((style as Record<string, unknown>) ?? {});
+
+it('draws inline code in monospace on a token background, without linkifying it', () => {
+  const tree = RichText({ html: '<p>Use <code>#include https://x.test</code></p>', onHashtag: jest.fn() });
+  const code = walk(tree).find((e) => flat(e.props.style).fontFamily === 'Menlo');
+  expect(flat(code?.props.style).backgroundColor).toBe('surfaceSunken');
+  expect(links(tree)).toHaveLength(0);
+});
+
+it('draws a pre verbatim in a horizontal scroller', () => {
+  const tree = RichText({ html: '<p>a</p><pre><code>x  = 1\n  y</code></pre>' });
+  const scroller = walk(tree).find((e) => e.type === 'ScrollView');
+  expect(scroller?.props.horizontal).toBe(true);
+  const text = walk(scroller).find((e) => e.type === 'Text');
+  expect(text?.props.children).toBe('x  = 1\n  y');
+  expect(flat(text?.props.style)).toMatchObject({ fontFamily: 'Menlo', color: 'ink', writingDirection: 'ltr' });
+});
+
+it('marks h1-h6 as headers, h1 largest', () => {
+  const heads = walk(RichText({ html: '<h1>a</h1><h2>b</h2><h6>c</h6>' })).filter((e) => e.props.accessibilityRole === 'header');
+  const sizes = heads.map((h) => flat(h.props.style).fontSize as number);
+  expect(sizes).toHaveLength(3);
+  expect(sizes[0]).toBeGreaterThan(sizes[1]);
+  expect(sizes[1]).toBeGreaterThan(sizes[2]);
+});
+
+it('hands images to renderImage with the resolved src and size', () => {
+  const renderImage = jest.fn(() => 'IMG');
+  const tree = RichText({ html: '<p>a</p><img src="/a.jpg" alt="A" width="40" height="20"><img src="javascript:x">', siteUrl: 'https://site.test', renderImage });
+  expect(renderImage).toHaveBeenCalledTimes(1);
+  expect(renderImage).toHaveBeenCalledWith({ src: 'https://site.test/a.jpg', alt: 'A', width: 40, height: 20 });
+  expect(walk(tree).some((e) => e.type === 'CachedImage')).toBe(false);
+});
+
+it('hands a link-only paragraph to renderLinkCard, but never a refused scheme', () => {
+  const renderLinkCard = jest.fn((url: string) => `CARD ${url}`);
+  const html = '<p>https://x.test/a</p><p><a href="/b">/b</a></p><p>see https://x.test/c</p><p><a href="otpauth://totp/x">otpauth://totp/x</a></p>';
+  RichText({ html, siteUrl: 'https://site.test', renderLinkCard });
+  expect(renderLinkCard.mock.calls.map((c) => c[0])).toEqual(['https://x.test/a', 'https://site.test/b']);
+  // Without the prop, the bare URL stays a plain link.
+  expect(links(RichText({ html: '<p>https://x.test/a</p>' }))).toHaveLength(1);
 });

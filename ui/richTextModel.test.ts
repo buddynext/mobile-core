@@ -1,5 +1,5 @@
 /** RichText model: the HTML subset, whitespace, entities, linkify and the link/image URL decisions. */
-import { decodeEntities, firstUrl, htmlToText, imageUrl, linkifyText, linkTarget, parsePlainText, parseRichHtml } from './richTextModel';
+import { decodeEntities, firstUrl, htmlToText, imageUrl, linkifyText, linkTarget, parsePlainText, parseRichHtml, soleUrl, type RichInline } from './richTextModel';
 
 describe('parseRichHtml', () => {
   it('builds paragraphs with bold, italic, links and line breaks, collapsing whitespace', () => {
@@ -25,9 +25,9 @@ describe('parseRichHtml', () => {
     ]);
   });
 
-  it('builds headings (clamped to 2-4), lists, nested lists and quotes', () => {
+  it('builds headings h1-h6, lists, nested lists and quotes', () => {
     const tree = parseRichHtml('<h1>T</h1><h3>S</h3><h6>x</h6><ul><li>One</li><li>Two<ol><li>a</li></ol></li></ul><blockquote><p>Q</p></blockquote>');
-    expect(tree.map((b) => (b.kind === 'heading' ? b.level : b.kind))).toEqual([2, 3, 4, 'list', 'quote']);
+    expect(tree.map((b) => (b.kind === 'heading' ? b.level : b.kind))).toEqual([1, 3, 6, 'list', 'quote']);
     const list = tree[3] as Extract<(typeof tree)[number], { kind: 'list' }>;
     expect(list.ordered).toBe(false);
     expect(list.items).toHaveLength(2);
@@ -43,7 +43,7 @@ describe('parseRichHtml', () => {
   it('lifts images out of paragraphs, figures and links, with the aspect ratio when both sides are given', () => {
     expect(parseRichHtml('<p>Before<img src="https://x.test/a.jpg" alt="A cat" width="800" height="400">after</p><figure><a href="/x"><img src="/b.png"></a></figure>')).toEqual([
       { kind: 'paragraph', children: [{ kind: 'text', text: 'Before' }] },
-      { kind: 'image', src: 'https://x.test/a.jpg', alt: 'A cat', aspectRatio: 2 },
+      { kind: 'image', src: 'https://x.test/a.jpg', alt: 'A cat', width: 800, height: 400, aspectRatio: 2 },
       { kind: 'paragraph', children: [{ kind: 'text', text: 'after' }] },
       { kind: 'image', src: '/b.png', alt: '' },
     ]);
@@ -132,5 +132,34 @@ describe('linkTarget and imageUrl', () => {
     expect(imageUrl('https://cdn.test/a.jpg')).toBe('https://cdn.test/a.jpg');
     expect(imageUrl('/wp-content/a.jpg', 'https://site.test')).toBe('https://site.test/wp-content/a.jpg');
     expect(imageUrl('data:image/png;base64,xx', 'https://site.test')).toBeNull();
+  });
+});
+
+describe('code', () => {
+  it('keeps inline code as a code run, and a pre verbatim with its whitespace and newlines', () => {
+    expect(parseRichHtml('<p>Run <code>npm  i</code></p>')).toEqual([
+      { kind: 'paragraph', children: [{ kind: 'text', text: 'Run ' }, { kind: 'code', children: [{ kind: 'text', text: 'npm i' }] }] },
+    ]);
+    expect(parseRichHtml('<pre><code>\nif (a &lt; b) {\n    go();\n}\n</code></pre><p>after</p>')).toEqual([
+      { kind: 'code', text: 'if (a < b) {\n    go();\n}' },
+      { kind: 'paragraph', children: [{ kind: 'text', text: 'after' }] },
+    ]);
+    expect(parseRichHtml('<pre>a<br>  b</pre>')).toEqual([{ kind: 'code', text: 'a\n  b' }]);
+    expect(parseRichHtml('<pre>  \n </pre>')).toEqual([]);
+    expect(htmlToText('<p>x</p><pre>y\n  z</pre>')).toBe('x\n\ny\n  z');
+  });
+});
+
+describe('soleUrl', () => {
+  const para = (html: string) => (parseRichHtml(html)[0] as { children: RichInline[] }).children;
+  it('finds a paragraph that is one bare URL or one link whose text is its URL', () => {
+    expect(soleUrl(para('<p> https://x.test/a </p>'))).toBe('https://x.test/a');
+    expect(soleUrl(para('<p><a href="https://x.test/a">https://x.test/a</a></p>'))).toBe('https://x.test/a');
+  });
+  it('is null for anything else', () => {
+    expect(soleUrl(para('<p>see https://x.test/a</p>'))).toBeNull();
+    expect(soleUrl(para('<p><a href="https://x.test/a">Read this</a></p>'))).toBeNull();
+    expect(soleUrl(para('<p><strong>https://x.test/a</strong></p>'))).toBeNull();
+    expect(soleUrl(para('<p>https://x.test/a https://x.test/b</p>'))).toBeNull();
   });
 });
