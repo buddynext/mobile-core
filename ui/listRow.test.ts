@@ -54,10 +54,17 @@ describe('ListRow', () => {
   });
 
   it('wraps a subtitle to two lines; a host subtitle stays on one', () => {
-    const lines = (single?: boolean) =>
+    const lines = (single?: boolean | 'tail') =>
       all(ListRow({ title: 'Finn', subtitle: 'Contributor', subtitleSingleLine: single })).filter((e) => e.type === 'Text')[1]!.props.numberOfLines;
     expect(lines()).toBe(2);
     expect(lines(true)).toBe(1);
+  });
+
+  it("cuts a one-line host in the middle and a one-line sentence at the end ('tail')", () => {
+    const sub = (single: boolean | 'tail') =>
+      all(ListRow({ title: 'Finn', subtitle: 'Photographer and DevRel at a long company name', subtitleSingleLine: single })).filter((e) => e.type === 'Text')[1]!.props;
+    expect(sub(true)).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'middle' });
+    expect(sub('tail')).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'tail' });
   });
 
   it('moves the trailing control under the text at large text, so the text keeps the full width', () => {

@@ -24,8 +24,11 @@ export interface ListRowProps {
   trailing?: ReactNode;
   /** Show a chevron (navigational row). Ignored when `trailing` is set. */
   chevron?: boolean;
-  /** Keep the subtitle on one line, cut in the middle (a host or URL). Default wraps at large text. */
-  subtitleSingleLine?: boolean;
+  /**
+   * Keep the subtitle on one line. `true` cuts in the middle (a host or URL keeps both ends);
+   * `'tail'` cuts at the end (a sentence, e.g. why a member is suggested). Default wraps at large text.
+   */
+  subtitleSingleLine?: boolean | 'tail';
   onPress?: () => void;
   accessibilityLabel?: string;
 }
@@ -60,7 +63,7 @@ export function ListRow({
           <Text
             style={[styles.subtitle, { color: colors.ink3 }]}
             numberOfLines={subtitleSingleLine ? 1 : isLargeText() ? undefined : 2}
-            ellipsizeMode={subtitleSingleLine ? 'middle' : undefined}
+            ellipsizeMode={subtitleSingleLine === 'tail' ? 'tail' : subtitleSingleLine ? 'middle' : undefined}
             maxFontSizeMultiplier={subtitleSingleLine ? ROW_HOST_MAX_SCALE : undefined}
           >
             {subtitle}
