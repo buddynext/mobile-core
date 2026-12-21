@@ -436,8 +436,13 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 
 - **RichText.** `<RichText html={post.content_html} siteUrl={siteUrl} onLinkPress={routeInApp} />`
   or `<RichText text={body} style={styles.body} onHashtag={openTag} />` (`/ui`). Native text for
-  the site's sanitized HTML (p, br, strong/b, em/i, a, ul/ol/li, blockquote, h2-h4, img), no
-  WebView. `onLinkPress(url)` sees each link first (return true to route in the app); otherwise
+  the site's sanitized HTML (p, br, strong/b, em/i, code, pre, a, ul/ol/li, blockquote, h1-h6,
+  img), no WebView. Inline `code` is monospace on `surfaceSunken`; `pre` keeps its whitespace and
+  scrolls sideways; h1-h6 map to title1, title2, title3, headline, callout, body, each a header
+  for screen readers. `renderImage={({ src, alt, width, height }) => <Zoomable uri={src} />}`
+  replaces the image drawing; `renderLinkCard={(url) => <LinkPreview url={url} />}` draws a
+  paragraph that is only one http(s) link (bare, or text equal to its URL). Both get checked,
+  absolute URLs only. `onLinkPress(url)` sees each link first (return true to route in the app); otherwise
   http(s) goes to `openExternal` and mailto: to `openSystemLink`. Content is member-written, so
   tel:, sms: and maps open only when listed in `systemSchemes` (default `['mailto']`) and
   otpauth: never opens from content; refused links render as plain text. Bare URLs and
