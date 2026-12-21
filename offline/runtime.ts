@@ -13,6 +13,7 @@
 import { createConnectivity, type Connectivity } from '../net/connectivity';
 import type { ConnectionState } from '../net/quality';
 import type { KeyValueStorage } from '../storage/keyValueStorage';
+import { openEncryptedMmkv } from '../storage/encryptedMmkv';
 import { createSiteStorage, type AsyncStorageLike, type MmkvLike, type SiteStorage, type SiteStorageBackend } from '../storage/siteStorage';
 
 let backend: SiteStorageBackend | null = null;
@@ -24,9 +25,9 @@ export function pickStorageBackend(): SiteStorageBackend {
   }
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { MMKV } = require('react-native-mmkv') as { MMKV: new (config: { id: string }) => MmkvLike };
+    const { MMKV } = require('react-native-mmkv') as { MMKV: new (config: { id: string; encryptionKey?: string }) => MmkvLike };
     new MMKV({ id: 'bn-probe' }); // throws in Expo Go: the native module is not there
-    backend = { kind: 'mmkv', open: (id) => new MMKV({ id }) };
+    backend = { kind: 'mmkv', open: (id) => openEncryptedMmkv(MMKV, id) };
   } catch {
     // Its own try: Metro does not treat a require inside a catch block as optional.
     try {

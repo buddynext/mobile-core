@@ -51,7 +51,7 @@ export interface SitePersistenceOptions {
    * Extra, app-side persistence filter (default: always true). A query is written to disk
    * only if the kit's own rule (`shouldPersistQuery`: success + not viewer-state) allows it
    * AND this returns true, so it can only make persistence stricter. Use it for personal
-   * rows: the disk copy (MMKV) is not encrypted. See `excludeQueryRoots`.
+   * rows: the disk copy (MMKV) is encrypted at rest, but keep personal rows out anyway. See `excludeQueryRoots`.
    */
   shouldPersistQuery?: (queryKey: QueryKey) => boolean;
 }

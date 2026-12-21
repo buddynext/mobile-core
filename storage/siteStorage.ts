@@ -21,6 +21,8 @@ export interface MmkvLike {
   delete(key: string): void;
   getAllKeys(): string[];
   clearAll(): void;
+  /** Encrypt (or re-key) the file in place. */
+  recrypt?(key: string | undefined): void;
 }
 
 /** The slice of AsyncStorage this uses. */

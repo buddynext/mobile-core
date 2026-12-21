@@ -341,6 +341,7 @@ export type { UnauthorizedContext } from './session/unauthorized';
 
 // 1.8.1: network state (pure parts; the hook is on /ui and /offline) and design tokens.
 export { getNetworkState, isNetworkOffline, netInfoToNetworkState, pickNetworkSource, subscribeNetworkState, toNetworkState, UNKNOWN_NETWORK } from './net/networkState';
+export { isSiteReachable, setSiteReachable, useSiteReachable } from './net/siteReachability';
 export type { CellularGeneration, ExpoNetworkReading, NetInfoReading, NetworkState, NetworkStatus } from './net/networkState';
 export { elevation, radius, space, tokens, type } from './theme/tokens';
 export type { Tokens } from './theme/tokens';
