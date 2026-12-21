@@ -72,3 +72,8 @@ describe('LoginScreen as Switch community', () => {
     expect(src).toMatch(/currentSiteUrl=\{currentSiteUrl \?\? activeSiteUrl\}/);
   });
 });
+
+it('as Switch community it starts on the saved sites, not the current site doors', () => {
+  const src = fs.readFileSync(path.join(__dirname, 'LoginScreen.tsx'), 'utf8');
+  expect(src).toMatch(/const startUrl = lockedSiteUrl \?\? \(onClose \? null : activeSiteUrl\);/);
+});

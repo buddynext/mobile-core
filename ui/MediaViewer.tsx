@@ -38,7 +38,7 @@ const MAX_ZOOM = 3;
 
 export function MediaViewer({ visible, images, startIndex = 0, onClose, onIndexChange }: MediaViewerProps) {
   return (
-    <Modal visible={visible} transparent={false} animationType="fade" onRequestClose={onClose} statusBarTranslucent supportedOrientations={['portrait', 'landscape']}>
+    <Modal visible={visible} transparent={false} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       {/* Mounted only while open, so every opening starts on the tapped image. */}
       {visible ? <Stage images={images} startIndex={startIndex} onClose={onClose} onIndexChange={onIndexChange} /> : null}
     </Modal>

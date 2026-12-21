@@ -211,7 +211,8 @@ export function LoginScreen({
 
   // The site to start on: the locked one, else the active saved one. Verified on mount so
   // the doors come from the site's current auth block, never a remembered one.
-  const startUrl = lockedSiteUrl ?? activeSiteUrl;
+  // Opened as Switch community (`onClose`), it starts on the saved sites, never on the current site's doors.
+  const startUrl = lockedSiteUrl ?? (onClose ? null : activeSiteUrl);
   useEffect(() => {
     if (startUrl) {
       void openSite(startUrl, false);
@@ -225,8 +226,9 @@ export function LoginScreen({
     if (onSiteChosen && (await onSiteChosen(siteUrl))) {
       return;
     }
-    // The active-site effect verifies it; call directly when it was already active.
-    if (siteUrl === activeSiteUrl) {
+    // The active-site effect verifies it; call directly when it was already active, or in
+    // Switch community, where that effect is off.
+    if (onClose || siteUrl === activeSiteUrl) {
       void openSite(siteUrl, false);
     }
   };
