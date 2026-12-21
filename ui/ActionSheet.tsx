@@ -17,7 +17,7 @@ import { Check } from 'lucide-react-native';
 import { headingMaxScale } from './largeText';
 import { SkeletonBlock } from './skeletons';
 import { useUiStrings } from './uiStrings';
-import { useColors } from '../theme/ThemeProvider';
+import { useColors, useTheme } from '../theme/ThemeProvider';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -58,6 +58,8 @@ export function SheetHandle() {
 
 export function ActionSheet({ visible, onClose, title, message, header, actions, cancelLabel, loading = false, loadingRows = 3 }: ActionSheetProps) {
   const colors = useColors();
+  // Reduce Motion swaps the slide for a fade (HIG), as the other kit sheets do.
+  const { motionEnabled } = useTheme();
   const insets = useSafeAreaInsets();
   const strings = useUiStrings();
   const listed = actions.some((a) => a.icon || a.description || a.selected !== undefined);
@@ -70,7 +72,7 @@ export function ActionSheet({ visible, onClose, title, message, header, actions,
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={motionEnabled ? 'slide' : 'fade'} onRequestClose={onClose}>
       <View style={styles.backdrop}>
         {/* Dismiss layer behind the sheet, hidden from screen readers; see ConfirmSheet. */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />

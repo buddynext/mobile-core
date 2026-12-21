@@ -10,7 +10,8 @@ jest.mock('react-native', () => ({
   StyleSheet: { create: (s: unknown) => s, absoluteFill: {}, hairlineWidth: 1 },
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
-jest.mock('../theme/ThemeProvider', () => ({ useColors: () => new Proxy({}, { get: () => '#000' }) }));
+let mockMotion = true;
+jest.mock('../theme/ThemeProvider', () => ({ useColors: () => new Proxy({}, { get: () => '#000' }), useTheme: () => ({ motionEnabled: mockMotion }) }));
 jest.mock('./uiStrings', () => ({ useUiStrings: () => ({ cancel: 'Cancel' }) }));
 jest.mock('./skeletons', () => ({ SkeletonBlock: 'SkeletonBlock' }));
 jest.mock('lucide-react-native', () => ({ Check: 'Check' }));
@@ -91,5 +92,16 @@ describe('ActionSheet picker style', () => {
 
   it('keeps a plain menu centred with no check', () => {
     expect(find(ActionSheet(base), 'Check')).toHaveLength(0);
+  });
+});
+
+describe('ActionSheet motion', () => {
+  const anim = () => (ActionSheet(base) as ReactElement<{ animationType: string }>).props.animationType;
+  it('slides by default and fades when Reduce Motion is on', () => {
+    mockMotion = true;
+    expect(anim()).toBe('slide');
+    mockMotion = false;
+    expect(anim()).toBe('fade');
+    mockMotion = true;
   });
 });
