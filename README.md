@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.13.0/buddynext-mobile-core-1.13.0.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.13.1/buddynext-mobile-core-1.13.1.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -406,7 +406,7 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   keep the kit's English. Without `createI18n` nothing changes.
 - **Plurals.** `t('count.post', { count })` with `_one` / `_other` keys, via `Intl.PluralRules`.
   On Hermes without it, import `intl-pluralrules` once at the app entry.
-- **RTL.** `isRTL` reads `I18nManager.isRTL` (the native layout). The kit never calls
+- **RTL.** `isRTL` reads `I18nManager.isRTL` on native and the locale direction on web (react-native-web's `I18nManager.isRTL` is always false). In components use `useIsRTL()` from `/ui`. The kit never calls
   `forceRTL` or restarts the app.
 - `useT()` is `t` for components; `flatCatalog(locale?)` flattens a bundled catalog (for a
   server string lookup); `deviceLanguage()` is the raw device language code.
@@ -416,6 +416,13 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile-core-check-peers && tsc --noEmit`). Run from the app root, it exits non-zero and lists every required peer of the kit that is missing from your `dependencies` or installed outside the kit's range; optional peers are only listed. Required peers are every native module the kit loads at start (`expo-crypto`, `expo-secure-store`, `expo-web-browser`, `react-native-safe-area-context`, `lucide-react-native`); optional ones are loaded lazily or only by an opt-in entry (`/push`, `/i18n`, `/offline`).
 
 ## Changelog
+
+= 1.13.1 =
+
+Fix: right-to-left arrows on web.
+
+* Fix      - Back and next arrows point the right way in right-to-left languages on web.
+* Dev      - `useIsRTL()` (exported from `/ui`) is the one direction source: `I18nManager` on native, the nearest `dir` / locale context then `document.dir` on web. `DirectionalIcon`, `ThemeProvider` and `createI18n().isRTL` use it.
 
 = 1.11.6 =
 

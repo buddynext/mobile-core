@@ -7,9 +7,10 @@
  */
 
 import type { ReactNode } from 'react';
-import { I18nManager, View } from 'react-native';
+import { View } from 'react-native';
 import { rtlFlip } from './rtlFlip';
+import { useIsRTL } from './useIsRTL';
 
 export function DirectionalIcon({ children }: { children: ReactNode }) {
-  return <View style={rtlFlip(I18nManager.isRTL)}>{children}</View>;
+  return <View style={rtlFlip(useIsRTL())}>{children}</View>;
 }
