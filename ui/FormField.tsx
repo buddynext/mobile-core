@@ -58,7 +58,7 @@ export function FormField({
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
 
-  const borderColor = error ? colors.danger : focused ? colors.accent : colors.line;
+  const borderColor = error ? colors.danger : focused ? colors.accentBorder : colors.line;
 
   return (
     <View style={styles.wrap}>

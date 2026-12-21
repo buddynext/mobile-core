@@ -160,9 +160,11 @@ describe('the owner\'s accent is not repainted', () => {
   });
 
   it('flags — never hides — an accent that cannot carry a filled treatment', () => {
-    // F2: pale yellow can hold black text at AA, so accentFg is fine; what fails is
-    // the FILL against bg. accentMeetsAA is what makes Button render outlined.
-    expect(buildTheme('#FDE047', 'light').colors.accentMeetsAA).toBe(false);
+    // A near-black brand is an invisible shape on the dark page: accentMeetsAA is what makes
+    // Button render outlined. A pale yellow in light no longer needs it: its fill is darkened
+    // for the white label, which also gives it a visible shape.
+    expect(buildTheme('#0B1120', 'dark').colors.accentMeetsAA).toBe(false);
+    expect(buildTheme('#FDE047', 'light').colors.accentMeetsAA).toBe(true);
     expect(buildTheme('#7C3AED', 'light').colors.accentMeetsAA).toBe(true);
   });
 });
@@ -196,23 +198,22 @@ describe('malformed input fails closed, never crashes', () => {
 
   it('accepts a 3-digit hex and shorthand casing', () => {
     expect(buildTheme('#7c3aed', 'light').colors.accent).toBe('#7C3AED');
-    expect(buildTheme('#abc', 'light').colors.accent).toBe('#AABBCC');
+    expect(buildTheme('#036', 'light').colors.accent).toBe('#003366');
   });
 });
 
-describe('dark scheme: filled accents carry white labels (owner 2026-12-21)', () => {
-  const brands = ['#2283E2', '#16A34A', '#F59E0B', '#60A5FA', '#7C3AED', '#FDE047'];
+describe.each(['light', 'dark'] as const)('%s scheme: filled accents carry white labels (owner 2026-12-21)', (scheme) => {
+  const brands = ['#2283E2', '#3B82F6', '#16A34A', '#F59E0B', '#60A5FA', '#7C3AED', '#FDE047'];
   it.each(brands)('%s: label is white and reads at AA on the fill', (brand) => {
-    const { colors } = buildTheme(brand, 'dark');
+    const { colors } = buildTheme(brand, scheme);
     expect(colors.accentFg.toUpperCase()).toBe('#FFFFFF');
     expect(contrastRatio(parseHex(colors.accentFg)!, parseHex(colors.accent)!)).toBeGreaterThanOrEqual(4.5);
   });
   it('the reported correction names the darkened fill and keeps the brand as requested', () => {
-    const theme = buildTheme('#2283E2', 'dark');
-    expect(theme.diagnostics.requestedAccent).toBe('#2283E2');
-    expect(theme.diagnostics.corrections.map((c) => c.token)).toContain('accent');
-  });
-  it('light scheme is unchanged', () => {
-    expect(buildTheme('#2283E2', 'light').colors.accent.toUpperCase()).toBe('#2283E2');
+    const theme = buildTheme('#3B82F6', scheme);
+    const fix = theme.diagnostics.corrections.find((c) => c.token === 'accent');
+    expect(theme.diagnostics.requestedAccent).toBe('#3B82F6');
+    expect(fix).toMatchObject({ requested: '#3B82F6', shipped: theme.colors.accent });
+    expect(fix!.reason).toContain(`darkened to ${theme.colors.accent} for readable buttons`);
   });
 });

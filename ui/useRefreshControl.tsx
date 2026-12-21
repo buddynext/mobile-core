@@ -59,6 +59,6 @@ export function useRefreshControl(
     Promise.resolve(refetch()).finally(() => setPulling(false));
   }, [refetch]);
   return (
-    <RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />
+    <RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.accentBorder} colors={[colors.accentBorder]} />
   );
 }

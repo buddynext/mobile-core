@@ -3,8 +3,10 @@
  *
  * The rule, and the reason this file exists at all:
  *
- *   `accent` is the owner's brand. We never repaint it.
- *   Everything DERIVED from it is ours to correct, hue preserved, and reported.
+ *   The owner's brand is never repainted on a whim.
+ *   Everything DERIVED from it is ours to correct, hue preserved, and reported. That
+ *   includes the `accent` fill itself: it is darkened only when a white label cannot
+ *   read on it at AA.
  *
  * The four shipped apps all took `accent` and painted it wherever accent was wanted —
  * as a fill, as text, as an icon, in both schemes, unmeasured. That produced three
@@ -18,7 +20,6 @@ import {
   minContrast,
   mix,
   parseHex,
-  relativeLuminance,
   readableForeground,
   toHex,
   type RGB,
@@ -49,9 +50,9 @@ export interface Correction {
 }
 
 export interface AccentTokens {
-  /** The owner's brand, untouched. Fills, and nothing else. */
+  /** The fill for filled controls: the owner's brand, or the same hue darkened until white reads on it at AA. */
   accent: string;
-  /** Pure black or white — whichever is readable ON the accent. Labels of filled controls. */
+  /** The label on a filled accent control. Always white (see whiteLabelFill). */
   accentFg: string;
   /** The accent as text/icon on a background. Lightness-corrected, hue kept. */
   accentInk: string;
@@ -60,7 +61,7 @@ export interface AccentTokens {
   /**
    * Can the accent carry a FILLED treatment on this scheme's surfaces?
    *
-   * False means the fill is invisible as a shape (a pale yellow button on white), NOT
+   * False means the fill is invisible as a shape (a near-black brand on the dark page), NOT
    * that its label is unreadable — `accentFg` guarantees the label always works. The
    * answer to a failing fill is an OUTLINED control, which is why this is a token the
    * Button reads and not an error.
@@ -77,7 +78,7 @@ export interface AccentDerivation {
 /**
  * A fill that carries a WHITE label: the colour itself when white already reads on it at
  * AA, else the same hue darkened just until it does. One rule for every filled token in the
- * dark scheme (accent buttons, danger badges): never a dark label on a dark-mode fill.
+ * scheme (accent buttons, danger badges): a filled control never carries a dark label.
  */
 export function whiteLabelFill(fill: RGB): RGB {
   if (contrastRatio(WHITE, fill) >= AA_TEXT) {
@@ -152,29 +153,26 @@ export function deriveAccent(input: string, backgrounds: RGB[]): AccentDerivatio
     'The accent is not distinguishable as a boundary on this scheme\'s surfaces. Lightness rotated, hue preserved.'
   );
 
-  // Dark scheme: a filled accent never carries a black label (owner, 2026-12-21: black on a
-  // mid-bright fill over a dark page reads as dark-on-dark). If white cannot reach AA on the
-  // brand, the FILL alone is darkened, hue kept, just until it can; ink and border still come
-  // from the brand above.
-  const isDark = relativeLuminance(backgrounds[0]!) < 0.18;
-  let fill = accent;
-  if (isDark) {
-    fill = whiteLabelFill(accent);
-    if (fill !== accent) {
-      corrections.push({
-        token: 'accent',
-        requested: toHex(accent),
-        shipped: toHex(fill),
-        reason: 'Dark scheme: white labels must read on filled controls, so the fill is darkened, hue preserved.',
-      });
-    }
+  // Every scheme: a filled accent carries a WHITE label (owner, 2026-12-21: black on a mid-blue
+  // fill read as unreadable on iPhone in light, and as dark-on-dark in dark). If white cannot
+  // reach AA on the brand, the FILL alone is darkened, hue kept, just until it can; ink and
+  // border still come from the brand above.
+  const fill = whiteLabelFill(accent);
+  if (fill !== accent) {
+    corrections.push({
+      token: 'accent',
+      requested: toHex(accent),
+      shipped: toHex(fill),
+      reason: `Your accent was darkened to ${toHex(fill)} for readable buttons: white labels need 4.5:1 on filled controls. Hue preserved; links, icons and borders still derive from your accent.`,
+    });
   }
 
   return {
     tokens: {
       accent: toHex(fill),
       // Measured against the FILL, not the background — this is the label sitting on top.
-      accentFg: toHex(isDark && contrastRatio(WHITE, fill) >= AA_TEXT ? WHITE : readableForeground(fill)),
+      // whiteLabelFill always reaches AA for an sRGB colour; the fallback only guards that loop.
+      accentFg: toHex(contrastRatio(WHITE, fill) >= AA_TEXT ? WHITE : readableForeground(fill)),
       accentInk,
       accentBorder,
       accentMeetsAA: minContrast(fill, backgrounds) >= AA_UI,

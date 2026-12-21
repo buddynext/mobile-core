@@ -333,7 +333,7 @@ export function LoginScreen({
         ) : null}
 
         {checking && !ready ? (
-          <ActivityIndicator color={colors.accent} style={styles.spinner} accessibilityLabel={strings.loading} />
+          <ActivityIndicator color={colors.accentBorder} style={styles.spinner} accessibilityLabel={strings.loading} />
         ) : null}
 
         {!ready && !checking && (!lockedSiteUrl || siteError) ? (

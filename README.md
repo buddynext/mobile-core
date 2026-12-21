@@ -71,6 +71,20 @@ apps adopt on their own schedule, so do not expect consumers to track `latest`.
 - `ScreenHeader.right` holds 3 icons at most; further actions go in an ActionSheet.
 - A missing kit piece is added here and released as a version, never copied into one app.
 
+## Theming: the site accent
+
+`buildTheme(accent, scheme)` turns the site's accent into tokens for one scheme:
+
+- `accent` + `accentFg` are the fill and label of filled controls (primary buttons, selected
+  chips, checkboxes). The label is always white, in light and dark. When white reads on the
+  site accent below 4.5:1 (a mid blue such as #3B82F6, a yellow), the fill is darkened, hue
+  kept, just until it does (`whiteLabelFill`; `dangerFill` uses the same rule).
+- `accentInk` (text, links, icons), `accentBorder` (focus borders, underlines, spinners) and
+  `focusRing` come from the site accent itself and move only when it cannot reach 4.5:1 / 3:1
+  on the page, card and well surfaces.
+- Every move is listed in `theme.diagnostics.corrections`, so a site owner sees what shipped,
+  for example #3B82F6 ships as "Your accent was darkened to #3372D9 for readable buttons".
+
 ## Product config and the app gate (1.6.0)
 
 Every product's `/app/config` is read into one shape: `app_enabled`, `features`, `auth`,
