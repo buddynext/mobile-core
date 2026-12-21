@@ -21,7 +21,9 @@ const ROUTE = '/wp/v2/users/me/application-passwords';
 async function isAdopted(siteUrl: string): Promise<boolean> {
   try {
     // Loaded on use: the native keychain module must not load with every importer of the kit's index.
-    const { credentialStore } = await import('./credentialStore');
+    // require, not import(): jest-expo cannot run dynamic import, which made adopted read as minted in tests.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { credentialStore } = require('./credentialStore') as typeof import('./credentialStore');
     const raw = await credentialStore.getItemAsync(credentialKey(siteUrl));
     return !!raw && (JSON.parse(raw) as { adopted?: unknown }).adopted === true;
   } catch {

@@ -1,8 +1,15 @@
+jest.mock('./credentialStore', () => {
+  const items = new Map<string, string>();
+  return { credentialStore: { getItemAsync: async (k: string) => items.get(k) ?? null, setItemAsync: async (k: string, v: string) => void items.set(k, v), deleteItemAsync: async (k: string) => void items.delete(k) } };
+});
+
 import axios, { type AxiosRequestConfig } from 'axios';
 
 import { registerSignOutCleanup } from '../session/cleanup';
 import { sessionStore } from '../session/sessionStore';
 import { signOutSite } from '../session/signOutSite';
+import { credentialKey } from '../api/siteKey';
+import { credentialStore } from './credentialStore';
 import { createAppPasswordRevoke } from './revoke';
 
 const SITE = 'https://site.example';
@@ -42,6 +49,20 @@ describe('revoke the app password on sign-out', () => {
     ]);
     expect(calls[1]!.headers!.Authorization).toMatch(/^Basic /);
     expect(report.ran[0]).toBe('cleanup:revoke-app-password');
+    expect(sessionStore.getState().credential).toBeNull();
+  });
+
+  it('an adopted credential is only forgotten locally, never revoked on the site', async () => {
+    const { http, calls } = fakeSite();
+    await credentialStore.setItemAsync(credentialKey(SITE), JSON.stringify({ adopted: true }));
+    const off = registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http }));
+    sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
+
+    await signOutSite({ siteUrl: SITE });
+    off();
+    await credentialStore.deleteItemAsync(credentialKey(SITE));
+
+    expect(calls).toEqual([]);
     expect(sessionStore.getState().credential).toBeNull();
   });
 
