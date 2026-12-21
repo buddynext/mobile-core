@@ -8,7 +8,7 @@
 
 import { useUiStrings } from './uiStrings';
 import { useColors } from '../theme/ThemeProvider';
-import { ChevronLeft } from 'lucide-react-native';
+import { ChevronLeft, X } from 'lucide-react-native';
 import { DirectionalIcon } from './DirectionalIcon';
 import { headingMaxScale, isLargeText } from './largeText';
 import type { ReactNode } from 'react';
@@ -19,6 +19,8 @@ export interface ScreenHeaderProps {
   title: string;
   /** Show a back chevron and call this on press. Omit for a root screen. */
   onBack?: () => void;
+  /** A presented modal: show a close ✕ instead of a back chevron (iOS modals never go "back"). */
+  onClose?: () => void;
   /** Large title (roots) vs compact centred title (detail). */
   large?: boolean;
   /**
@@ -37,7 +39,7 @@ export interface ScreenHeaderProps {
   onTitlePress?: () => void;
 }
 
-export function ScreenHeader({ title, onBack, large = false, right, leading, subtitle, onTitlePress }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack, onClose, large = false, right, leading, subtitle, onTitlePress }: ScreenHeaderProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const strings = useUiStrings();
@@ -45,7 +47,11 @@ export function ScreenHeader({ title, onBack, large = false, right, leading, sub
   return (
     <View style={[styles.wrap, { paddingTop: insets.top, backgroundColor: colors.bg, borderBottomColor: large ? 'transparent' : colors.line }]}>
       <View style={styles.row}>
-        {onBack ? (
+        {onClose ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={strings.close} hitSlop={8} onPress={onClose} style={styles.back}>
+            <X size={24} color={colors.ink} />
+          </Pressable>
+        ) : onBack ? (
           <Pressable accessibilityRole="button" accessibilityLabel={strings.back} hitSlop={8} onPress={onBack} style={styles.back}>
             <DirectionalIcon>
               <ChevronLeft size={26} color={colors.ink} />
