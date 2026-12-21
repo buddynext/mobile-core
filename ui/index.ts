@@ -113,6 +113,6 @@ export type { RichTextImage, RichTextProps } from './RichText';
 
 // Kit batch K: full-screen media viewer, the kit Switch.
 export { MediaViewer } from './MediaViewer';
-export type { MediaViewerImage, MediaViewerProps } from './MediaViewer';
+export type { MediaViewerAction, MediaViewerImage, MediaViewerProps } from './MediaViewer';
 export { Switch } from './Switch';
 export type { SwitchProps } from './Switch';

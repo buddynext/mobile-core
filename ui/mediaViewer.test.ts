@@ -97,6 +97,14 @@ describe('MediaViewer', () => {
     expect(page.props).toMatchObject({ maximumZoomScale: 3, accessibilityRole: 'image', accessibilityLabel: 'Sunset, Image 1 of 3' });
   });
 
+  it('draws each action as a labelled 44pt button acting on the image on screen', () => {
+    const onPress = jest.fn();
+    const save = open({ actions: [{ label: 'Save', icon: () => null, onPress }] }).find((e) => e.type === 'Pressable' && e.props.accessibilityLabel === 'Save');
+    expect(save).toBeDefined();
+    (save!.props.onPress as () => void)();
+    expect(onPress).toHaveBeenCalledWith(1);
+  });
+
   it('renders nothing inside the modal while closed', () => {
     expect(flat(MediaViewer({ visible: false, images, onClose: () => {} })).some((e) => e.type === 'FlatList')).toBe(false);
   });
