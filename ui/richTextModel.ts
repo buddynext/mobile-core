@@ -290,12 +290,16 @@ export function linkTarget(href: string, os: string, siteUrl?: string): LinkTarg
   const raw = href.trim();
   const system = systemLinkUrl(raw, os);
   if (system) return { kind: 'system', url: raw };
-  const web = externalUrl(raw) ?? (siteUrl && !/^[a-z][a-z0-9+.-]*:/i.test(raw) && !raw.startsWith('#') ? resolveWebsiteUrl(siteUrl, raw) : null);
+  const web = raw.startsWith('#') ? null : absoluteUrl(raw, siteUrl);
   return web ? { kind: 'web', url: web } : null;
+}
+
+/** http(s) anywhere, or a scheme-less path resolved on `siteUrl`; null otherwise. */
+function absoluteUrl(raw: string, siteUrl?: string): string | null {
+  return externalUrl(raw) ?? (siteUrl && !/^[a-z][a-z0-9+.-]*:/i.test(raw) ? resolveWebsiteUrl(siteUrl, raw) : null);
 }
 
 /** An image's URL: http(s) anywhere, or a relative path on `siteUrl`; null otherwise. */
 export function imageUrl(src: string, siteUrl?: string): string | null {
-  const raw = src.trim();
-  return externalUrl(raw) ?? (siteUrl && !/^[a-z][a-z0-9+.-]*:/i.test(raw) ? resolveWebsiteUrl(siteUrl, raw) : null);
+  return absoluteUrl(src.trim(), siteUrl);
 }

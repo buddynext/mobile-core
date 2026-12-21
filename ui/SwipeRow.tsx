@@ -81,8 +81,12 @@ export function SwipeRow({ children, leadingActions = [], trailingActions = [], 
       PanResponder.create({
         onMoveShouldSetPanResponder: (_e, g) => shouldCaptureSwipe(g.dx, g.dy),
         onPanResponderGrant: () => {
-          x.stopAnimation();
           start.current = offset.current;
+          // Continue from where a still-moving row actually is, not where it was heading.
+          x.stopAnimation((value) => {
+            offset.current = value;
+            start.current = value;
+          });
         },
         onPanResponderMove: (_e, g) => {
           offset.current = clampOffset(start.current + toPhysical(g.dx, isRTL), leadingWidth, trailingWidth);
@@ -145,7 +149,6 @@ export function SwipeRow({ children, leadingActions = [], trailingActions = [], 
           onPress={() => (offset.current !== 0 ? moveTo(0) : onPress?.())}
           accessibilityRole={onPress ? 'button' : undefined}
           accessibilityLabel={accessibilityLabel}
-          accessibilityState={{ expanded: open }}
           accessibilityActions={swipeA11yActions(all)}
           onAccessibilityAction={(e) => {
             const action = findSwipeAction(all, e.nativeEvent.actionName);
