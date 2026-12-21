@@ -1,8 +1,9 @@
 /**
  * Badge (a count pill) and Chip (a filter/label pill) — the small status vocabulary.
  *
- * Badge is for unread counts (caps at 99+); Chip is for filter strips and tags, with a
- * selected state that uses an accent tint, not raw accent (readable in both schemes).
+ * Badge is for unread counts (caps at 99+); Chip is for filter strips and tags. A selected
+ * chip is a FILL, so it takes the fill pair `accent` + `accentFg` (never `accentInk`, which is
+ * the accent as text: light violet in dark, where white on it fails AA).
  */
 
 import { useColors } from '../theme/ThemeProvider';
@@ -43,8 +44,9 @@ export function Chip({ label, selected = false, onPress, maxWidth = 220 }: ChipP
         styles.chip,
         {
           maxWidth,
-          backgroundColor: selected ? colors.accentInk : colors.surfaceSunken,
-          borderColor: selected ? colors.accentInk : colors.line,
+          backgroundColor: selected ? colors.accent : colors.surfaceSunken,
+          // A pale brand cannot hold a shape on its own (accentMeetsAA false): its 3:1 border does.
+          borderColor: selected ? (colors.accentMeetsAA ? colors.accent : colors.accentBorder) : colors.line,
         },
       ]}
     >
