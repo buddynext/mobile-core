@@ -177,7 +177,7 @@ export function RichText({
     });
 
   const rendered = renderBlocks(tree, 'r', colors.ink);
-  if (tree.length === 1 && tree[0].kind === 'paragraph') return <>{rendered}</>;
+  if (tree.length === 1 && tree[0]?.kind === 'paragraph') return <>{rendered}</>;
   return <View style={styles.stack}>{rendered}</View>;
 }
 
