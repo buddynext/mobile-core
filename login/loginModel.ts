@@ -13,8 +13,8 @@ export interface LoginDoors {
   password: boolean;
   /** One button per social provider, Apple first on iOS. */
   providers: AuthProvider[];
-  /** "Continue on the website": the site's own login in the in-app browser. Always there. */
-  website: true;
+  /** "Continue on the website": the site's own login in the in-app browser. Off only on web when the password door works. */
+  website: boolean;
   /** The site offers the password door but is not https, so the door is hidden (1.7.0). */
   passwordInsecure: boolean;
 }
@@ -49,7 +49,13 @@ export function selectDoors(auth: AuthConfig, platform: string, siteUrl: string,
     providers = apple ? [apple, ...providers.filter((p) => p !== apple)] : [];
   }
   const passwordInsecure = auth.password && !isSecureForPassword(siteUrl, allowInsecure);
-  return { password: auth.password && !passwordInsecure, providers, website: true, passwordInsecure };
+  const password = auth.password && !passwordInsecure;
+  // The website door returns through the app's native link, which a browser can't receive:
+  // on web it never finishes, so hide it (and the providers it carries) when the password door works.
+  if (platform === 'web' && password) {
+    return { password, providers: [], website: false, passwordInsecure };
+  }
+  return { password, providers, website: true, passwordInsecure };
 }
 
 /**

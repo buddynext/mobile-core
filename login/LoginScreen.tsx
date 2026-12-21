@@ -486,7 +486,7 @@ export function LoginScreen({
               </Text>
             ) : null}
 
-            {doors.password ? <Text style={[styles.or, { color: colors.ink3 }]}>{strings.loginOr}</Text> : null}
+            {doors.password && doors.website ? <Text style={[styles.or, { color: colors.ink3 }]}>{strings.loginOr}</Text> : null}
 
             <View style={styles.form}>
               {/* Without a password form, the reason sits with the website buttons it disables. */}
@@ -501,13 +501,15 @@ export function LoginScreen({
                   onPress={() => void signInOnWebsite(provider.id)}
                 />
               ))}
-              <Button
-                label={strings.loginWebsite}
-                variant={doors.password ? 'secondary' : 'primary'}
-                block
-                disabled={busy || held}
-                onPress={() => void signInOnWebsite()}
-              />
+              {doors.website ? (
+                <Button
+                  label={strings.loginWebsite}
+                  variant={doors.password ? 'secondary' : 'primary'}
+                  block
+                  disabled={busy || held}
+                  onPress={() => void signInOnWebsite()}
+                />
+              ) : null}
             </View>
             {footerSlot ? footerSlot(ready.siteUrl, ready.auth) : null}
           </View>

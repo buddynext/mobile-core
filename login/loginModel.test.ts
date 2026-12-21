@@ -97,6 +97,15 @@ describe('the password door needs https (1.7.0)', () => {
     expect(passwordErrorMessage('insecure_site', null, null, getUiStrings())).toBe(getUiStrings().loginInsecureSite);
   });
 
+  it('hides the website door on web, where its native return link cannot arrive', () => {
+    const auth: AuthConfig = { ...on, providers: [{ id: 'google', label: 'Google' }] };
+    const web = selectDoors(auth, 'web', 'https://site.com');
+    expect([web.password, web.website, web.providers.length]).toEqual([true, false, 0]);
+    // With no working password door, keep the website door rather than show no way in.
+    expect(selectDoors({ ...auth, password: false }, 'web', 'https://site.com').website).toBe(true);
+    expect(selectDoors(auth, 'android', 'https://site.com').website).toBe(true);
+  });
+
   it('production builds: https and loopback only', () => {
     expect(selectDoors(on, 'android', 'https://site.com').password).toBe(true);
     for (const url of ['http://localhost:8080', 'http://127.0.0.1', 'http://[::1]:8080']) {
