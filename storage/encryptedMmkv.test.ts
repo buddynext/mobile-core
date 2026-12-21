@@ -60,3 +60,19 @@ it('clears only that cache instance when conversion fails', () => {
   expect(m.getAllKeys()).toEqual([]);
   expect(files.get('other')!.data.get('k')).toBe('v');
 });
+
+it('fails closed to memory when the keychain throws, leaving the file untouched', () => {
+  files.set('enc', { data: new Map([['k', 'v']]), key: 'old' });
+  const ss = require('expo-secure-store');
+  const orig = ss.getItem;
+  ss.getItem = () => { throw new Error('keychain locked'); };
+  try {
+    const m = openEncryptedMmkv(FakeMmkv, 'enc');
+    expect(m.getString('k')).toBeUndefined();
+    m.set('x', 'y');
+    expect(files.get('enc')!.data.has('x')).toBe(false);
+    expect(files.get('enc')!.key).toBe('old');
+  } finally {
+    ss.getItem = orig;
+  }
+});

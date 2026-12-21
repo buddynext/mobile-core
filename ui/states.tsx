@@ -13,6 +13,7 @@ import { Shimmer, SkeletonBlock } from './skeletons';
 import { useUiStrings } from './uiStrings';
 import { isNetworkOffline } from '../net/networkState';
 import { useNetworkState } from '../net/useNetworkState';
+import { useSiteReachable } from '../net/siteReachability';
 import { useColors } from '../theme/ThemeProvider';
 import { radius, space, type } from '../theme/tokens';
 import type { ReactNode } from 'react';
@@ -94,19 +95,21 @@ export function OfflineState() {
 }
 
 /**
- * Shown above cached content while offline. It reads useNetworkState() and draws only when
- * the device is definitely offline; 'unknown' (no netinfo or expo-network) draws nothing.
+ * Shown above cached content while offline, or while the active site does not answer
+ * (setSiteReachable). Device offline wins; 'unknown' network with a reachable site draws nothing.
  */
 export function OfflineBar() {
   const colors = useColors();
   const strings = useUiStrings();
   const network = useNetworkState();
-  if (!isNetworkOffline(network)) {
+  const siteReachable = useSiteReachable();
+  const offline = isNetworkOffline(network);
+  if (!offline && siteReachable) {
     return null;
   }
   return (
-    <View style={[styles.bar, { backgroundColor: colors.warningBg }]}>
-      <Text style={[styles.barText, { color: colors.warning }]}>{strings.offlineBar}</Text>
+    <View style={[styles.bar, { backgroundColor: colors.warningBg }]} accessibilityRole="alert">
+      <Text style={[styles.barText, { color: colors.warning }]}>{offline ? strings.offlineBar : strings.siteUnreachableBar}</Text>
     </View>
   );
 }

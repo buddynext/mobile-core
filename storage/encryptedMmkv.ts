@@ -60,17 +60,32 @@ function installKey(store: SecureSync): string {
   return key;
 }
 
+/** In-memory stand-in for one launch: the cache works, nothing is written to disk. */
+function memoryMmkv(): MmkvLike {
+  const map = new Map<string, string>();
+  return {
+    getString: (k) => map.get(k),
+    set: (k, v) => void map.set(k, v),
+    delete: (k) => void map.delete(k),
+    getAllKeys: () => [...map.keys()],
+    clearAll: () => map.clear(),
+  };
+}
+
 export function openEncryptedMmkv(MMKV: MmkvCtor, id: string): MmkvLike {
-  let store: SecureSync | null = null;
+  const store = secureStore();
+  if (!store) {
+    return new MMKV({ id }); // no keychain module (web): MMKV cannot encrypt there anyway
+  }
   let key = '';
   try {
-    store = secureStore();
-    key = store ? installKey(store) : '';
+    key = installKey(store);
   } catch {
-    store = null; // keychain unavailable: open plain rather than lose the cache
+    // Fail closed: a keychain error must not open an encrypted file plain (that discards it and writes plain).
+    return memoryMmkv();
   }
-  if (!store || !key) {
-    return new MMKV({ id });
+  if (!key) {
+    return memoryMmkv(); // no random source: keep this launch's cache in memory only
   }
   const flag = FLAG_PREFIX + id;
   if (store.getItem(flag)) {
