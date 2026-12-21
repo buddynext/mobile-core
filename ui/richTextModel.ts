@@ -261,6 +261,7 @@ export function htmlToText(html: string): string {
 export function soleUrl(children: RichInline[]): string | null {
   if (children.length !== 1) return null;
   const node = children[0];
+  if (!node) return null;
   if (node.kind === 'text') {
     const text = node.text.trim();
     return text.match(TEXT_URL)?.[0] === text ? text : null;
