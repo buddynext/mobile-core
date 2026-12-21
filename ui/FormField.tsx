@@ -10,7 +10,9 @@
 
 import { useColors } from '../theme/ThemeProvider';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { useUiStrings } from './uiStrings';
 import type { KeyboardTypeOptions } from 'react-native';
 
 export interface FormFieldProps {
@@ -29,7 +31,7 @@ export interface FormFieldProps {
   /** Character budget shown as a counter, and enforced on input. */
   maxLength?: number;
   editable?: boolean;
-  /** Password-style masked entry (implies no autocapitalize/autocorrect). */
+  /** Password-style masked entry (implies no autocapitalize/autocorrect), with a Show/Hide toggle. */
   secure?: boolean;
 }
 
@@ -49,7 +51,9 @@ export function FormField({
   secure = false,
 }: FormFieldProps) {
   const colors = useColors();
+  const strings = useUiStrings();
   const [focused, setFocused] = useState(false);
+  const [revealed, setRevealed] = useState(false);
 
   const borderColor = error ? colors.danger : focused ? colors.accent : colors.line;
 
@@ -67,6 +71,7 @@ export function FormField({
         ) : null}
       </View>
       {hint ? <Text style={[styles.hint, { color: colors.ink3 }]}>{hint}</Text> : null}
+      <View style={styles.inputRow}>
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -77,7 +82,7 @@ export function FormField({
         accessibilityHint={[hint, error].filter(Boolean).join('. ') || undefined}
         placeholderTextColor={colors.ink3}
         multiline={multiline}
-        secureTextEntry={secure}
+        secureTextEntry={secure && !revealed}
         keyboardType={keyboard}
         autoCapitalize={autoCapitalize}
         autoCorrect={!secure && autoCapitalize !== 'none'}
@@ -86,6 +91,7 @@ export function FormField({
         style={[
           styles.input,
           multiline && styles.inputMultiline,
+          secure && styles.inputWithToggle,
           {
             color: editable ? colors.ink : colors.ink3,
             backgroundColor: colors.surface,
@@ -93,6 +99,18 @@ export function FormField({
           },
         ]}
       />
+      {secure ? (
+        <Pressable
+          onPress={() => setRevealed((r) => !r)}
+          accessibilityRole="button"
+          accessibilityLabel={`${revealed ? strings.hidePassword : strings.showPassword} ${label}`}
+          hitSlop={8}
+          style={styles.toggle}
+        >
+          <Text style={[styles.toggleText, { color: colors.accentInk }]}>{revealed ? strings.hidePassword : strings.showPassword}</Text>
+        </Pressable>
+      ) : null}
+      </View>
       {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
     </View>
   );
@@ -112,6 +130,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     minHeight: 48,
   },
+  inputRow: { justifyContent: 'center' },
+  inputWithToggle: { paddingEnd: 72 },
+  toggle: { position: 'absolute', end: 12, minHeight: 44, justifyContent: 'center' },
+  toggleText: { fontSize: 14, fontWeight: '600' },
   inputMultiline: { minHeight: 104, paddingTop: 12, textAlignVertical: 'top' },
   error: { fontSize: 12, marginTop: -2 },
 });

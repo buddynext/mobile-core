@@ -34,6 +34,8 @@ export interface UiStrings {
   offlineMessage: string;
   /** OfflineBar text (shown above cached content). */
   offlineBar: string;
+  showPassword: string;
+  hidePassword: string;
   /** Device online but the site did not answer (timeout or server error). */
   siteUnreachableBar: string;
   /** Error copy for HTTP 401 (session expired / signed out). */
@@ -137,6 +139,8 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   offlineTitle: 'You are offline',
   offlineMessage: 'This will load as soon as you are back online.',
   offlineBar: 'Offline — showing saved content',
+  showPassword: 'Show',
+  hidePassword: 'Hide',
   siteUnreachableBar: 'Can’t reach the site — showing saved content',
   signedOutTitle: 'Please sign in again',
   signedOutMessage: 'Your session has ended. Sign in to keep going.',
