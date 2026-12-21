@@ -21,7 +21,9 @@ export function QuotedMessage({ sender, text, mine }: QuotedMessageProps) {
     <View
       style={[
         styles.quote,
-        { borderStartColor: mine ? colors.accentFg : colors.accentBorder, backgroundColor: mine ? 'rgba(255,255,255,0.16)' : colors.surface },
+        // On the accent bubble a DARK tint: white already passes on the accent fill (whiteLabelFill),
+        // and darkening only raises it. A white tint lowered it below AA (4.28:1 on #7C3AED).
+        { borderStartColor: mine ? colors.accentFg : colors.accentBorder, backgroundColor: mine ? 'rgba(0,0,0,0.18)' : colors.surface },
       ]}
     >
       <Text style={[styles.sender, { color: mine ? colors.accentFg : colors.accentInk }]} numberOfLines={1}>
