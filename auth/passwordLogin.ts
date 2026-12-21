@@ -133,7 +133,7 @@ export async function passwordLogin({
   if ((response.status === 401 || response.status === 403) && looksLikeAppPassword(password)) {
     const direct = await tryAppPassword(http, site, user, password);
     if (direct) {
-      return { ok: true, siteUrl: site, credential: direct };
+      return { ok: true, siteUrl: site, credential: { ...direct, adopted: true } };
     }
   }
   const message = typeof body.message === 'string' && body.message.trim() ? body.message.trim() : null;
@@ -153,6 +153,47 @@ export async function passwordLogin({
     status: response.status,
     message,
   };
+}
+
+/**
+ * Adopt an existing application password (1.13.0): verified with a core authenticated GET,
+ * kept as the credential, nothing minted and no plugin login route involved. For dev and
+ * test seeds, and for an owner pasting an app password. Sign-out never revokes it.
+ */
+export async function adoptAppPassword({
+  siteUrl,
+  username,
+  appPassword,
+  client,
+  timeoutMs = TIMEOUT_MS,
+  allowInsecure = false,
+}: {
+  siteUrl: string;
+  username: string;
+  appPassword: string;
+  client?: AxiosInstance;
+  timeoutMs?: number;
+  allowInsecure?: boolean;
+}): Promise<PasswordLoginResult> {
+  const site = normalizeSiteUrl(siteUrl);
+  if (!isSecureForPassword(site, allowInsecure)) {
+    return { ok: false, code: 'insecure_site', status: null, message: null };
+  }
+  if (!looksLikeAppPassword(appPassword)) {
+    return { ok: false, code: 'not_an_app_password', status: null, message: null };
+  }
+  const http =
+    client ??
+    axios.create({
+      timeout: timeoutMs,
+      headers: { Accept: 'application/json' },
+      validateStatus: () => true,
+      withCredentials: false,
+    });
+  const credential = await tryAppPassword(http, site, username, appPassword);
+  return credential
+    ? { ok: true, siteUrl: site, credential: { ...credential, adopted: true } }
+    : { ok: false, code: 'credential_rejected', status: null, message: null };
 }
 
 /** Use an existing application password as the credential when core accepts it. */
