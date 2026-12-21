@@ -25,3 +25,11 @@ export const ROW_HOST_MAX_SCALE = headingMaxScale(14, 28);
  */
 export const PILL_LABEL_MAX_SCALE = headingMaxScale(14, 28);
 export const SEGMENT_LABEL_MAX_SCALE = headingMaxScale(14, 20);
+
+/**
+ * Labels under an avatar in a fixed-width rail tile (a story ring, a space or badge tile, ~64-76pt).
+ * The tile cannot widen, and iOS cannot hyphenate, so an uncapped label splits mid-word ("Desig/n").
+ * A 12pt label grows to 14pt, where "Your story" and an 8-letter word still fit whole; a longer
+ * single word ends in an ellipsis. Cards on a rail are wide enough to grow taller instead.
+ */
+export const RAIL_LABEL_MAX_SCALE = headingMaxScale(12, 14);

@@ -116,6 +116,6 @@ const styles = StyleSheet.create({
   },
   block: { alignSelf: 'stretch' },
   pressed: { opacity: 0.85 },
-  label: { fontSize: type.callout.fontSize, fontWeight: '600' },
-  labelSmall: { fontSize: type.subhead.fontSize, fontWeight: '600' },
+  label: { fontSize: type.callout.fontSize, fontWeight: '600', textAlign: 'center' },
+  labelSmall: { fontSize: type.subhead.fontSize, fontWeight: '600', textAlign: 'center' },
 });

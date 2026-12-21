@@ -67,7 +67,7 @@ it('no kit style pins a height around scalable text', () => {
 it('ListRow and SiteSwitcher cap row text and keep the host on one line', () => {
   const row = fs.readFileSync(path.join(ROOT, 'ui/ListRow.tsx'), 'utf8');
   expect(row).toMatch(/maxFontSizeMultiplier=\{ROW_TITLE_MAX_SCALE\}/);
-  expect(row).toMatch(/ellipsizeMode=\{subtitleSingleLine \? 'middle'/);
+  expect(row).toMatch(/subtitleSingleLine === 'tail' \? 'tail' : subtitleSingleLine \? 'middle'/);
   expect(fs.readFileSync(path.join(ROOT, 'login/SiteSwitcher.tsx'), 'utf8')).toMatch(/subtitleSingleLine/);
 });
 

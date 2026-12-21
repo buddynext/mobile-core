@@ -22,7 +22,10 @@ export interface ScreenHeaderProps {
   onBack?: () => void;
   /** A presented modal: show a close ✕ instead of a back chevron (iOS modals never go "back"). */
   onClose?: () => void;
-  /** Large title (roots) vs compact centred title (detail). */
+  /**
+   * Large title (roots) vs compact centred title (detail). A root (no back, no close) draws one
+   * row: large title at the start, `right` at the end (Instagram/Threads); no empty bar above it.
+   */
   large?: boolean;
   /**
    * Trailing action(s), e.g. a compose or settings button. Laid out in a row; keep it to
@@ -44,6 +47,31 @@ export function ScreenHeader({ title, onBack, onClose, large = false, right, lea
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const strings = useUiStrings();
+  const largeTitle = (
+    <Text
+      accessibilityRole="header"
+      style={[styles.largeTitle, { color: colors.ink }]}
+      maxFontSizeMultiplier={headingMaxScale(30)}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.7}
+    >
+      {title}
+    </Text>
+  );
+
+  if (large && !onBack && !onClose) {
+    return (
+      <View style={[styles.wrap, { paddingTop: insets.top, backgroundColor: colors.bg, borderBottomColor: 'transparent' }]}>
+        <View style={[styles.largeRow, styles.rootRow]}>
+          {leading}
+          {largeTitle}
+          <View style={styles.spacer} />
+          {right ? <View style={styles.rightSlot}>{right}</View> : null}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.wrap, { paddingTop: insets.top, backgroundColor: colors.bg, borderBottomColor: large ? 'transparent' : colors.line }]}>
@@ -89,16 +117,7 @@ export function ScreenHeader({ title, onBack, onClose, large = false, right, lea
       {large ? (
         <View style={styles.largeRow}>
           {leading}
-          <Text
-            accessibilityRole="header"
-            style={[styles.largeTitle, { color: colors.ink }]}
-            maxFontSizeMultiplier={headingMaxScale(30)}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}
-          >
-            {title}
-          </Text>
+          {largeTitle}
         </View>
       ) : null}
     </View>
@@ -159,6 +178,8 @@ const styles = StyleSheet.create({
   compactTitle: { fontSize: 17, fontWeight: '700', textAlign: 'center' },
   subtitle: { fontSize: 12, textAlign: 'center' },
   largeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
+  // The trailing icons are 44pt and end flush with the 8pt bar inset, like the compact row.
+  rootRow: { minHeight: 52, paddingTop: 4, paddingBottom: 4, paddingEnd: 8 },
   largeTitle: { flexShrink: 1, fontSize: 30, fontWeight: '800' },
   rightSlot: { minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
 });

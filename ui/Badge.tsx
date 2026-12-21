@@ -1,8 +1,9 @@
 /**
  * Badge (a count pill) and Chip (a filter/label pill) — the small status vocabulary.
  *
- * Badge is for unread counts (caps at 99+); Chip is for filter strips and tags, with a
- * selected state that uses an accent tint, not raw accent (readable in both schemes).
+ * Badge is for unread counts (caps at 99+); Chip is for filter strips and tags. A selected
+ * chip is a FILL, so it takes the fill pair `accent` + `accentFg` (never `accentInk`, which is
+ * the accent as text: light violet in dark, where white on it fails AA).
  */
 
 import { useColors } from '../theme/ThemeProvider';
@@ -37,29 +38,32 @@ export function Chip({ label, selected = false, onPress, maxWidth = 220 }: ChipP
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      // The pill is 34pt at normal text and grows with large text (minHeight, never a fixed height); the slop makes the target 44pt.
-      hitSlop={CHIP_HIT_SLOP}
-      style={[
-        styles.chip,
-        {
-          maxWidth,
-          backgroundColor: selected ? colors.accentInk : colors.surfaceSunken,
-          borderColor: selected ? colors.accentInk : colors.line,
-        },
-      ]}
+      // A tappable chip's 34pt pill sits in a 44pt tap box made of real layout, not hitSlop (web ignores
+      // hitSlop); the box grows with large text because the pill does. A static tag keeps its 34pt.
+      style={[onPress ? styles.chipTarget : null, { maxWidth }]}
     >
-      <Text numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE} style={[styles.chipText, { color: selected ? colors.accentFg : colors.ink2 }]}>
-        {label}
-      </Text>
+      <View
+        style={[
+          styles.chip,
+          {
+            backgroundColor: selected ? colors.accent : colors.surfaceSunken,
+            // A pale brand cannot hold a shape on its own (accentMeetsAA false): its 3:1 border does.
+            borderColor: selected ? (colors.accentMeetsAA ? colors.accent : colors.accentBorder) : colors.line,
+          },
+        ]}
+      >
+        <Text numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE} style={[styles.chipText, { color: selected ? colors.accentFg : colors.ink2 }]}>
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
 
-const CHIP_HIT_SLOP = { top: 5, bottom: 5, left: 0, right: 0 };
-
 const styles = StyleSheet.create({
   badge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
+  chipTarget: { minHeight: 44, justifyContent: 'center' },
   chip: { paddingHorizontal: 14, paddingVertical: 6, minHeight: 34, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontSize: 14, fontWeight: '600' },
 });
