@@ -12,12 +12,15 @@ import { SheetHandle } from './ActionSheet';
 import { Button } from './Button';
 import { headingMaxScale } from './largeText';
 import { useColors } from '../theme/ThemeProvider';
+import { useUiStrings } from './uiStrings';
 
 export interface PromptSheetProps {
   visible: boolean;
   title: string;
   placeholder: string;
   confirmLabel: string;
+  /** Defaults to the kit's Cancel string. */
+  cancelLabel?: string;
   initial?: string;
   maxLength?: number;
   onClose: () => void;
@@ -31,6 +34,7 @@ export function PromptSheet({
   title,
   placeholder,
   confirmLabel,
+  cancelLabel,
   initial = '',
   maxLength = 100,
   onClose,
@@ -38,6 +42,7 @@ export function PromptSheet({
   fallbackError = "Couldn't save. Try again.",
 }: PromptSheetProps) {
   const colors = useColors();
+  const strings = useUiStrings();
   const insets = useSafeAreaInsets();
   const [value, setValue] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -96,7 +101,11 @@ export function PromptSheet({
                 {error}
               </Text>
             ) : null}
-            <Button label={confirmLabel} onPress={submit} busy={busy} disabled={!value.trim()} />
+            {/* A visible way out: the backdrop tap is hidden from screen readers and not obvious to anyone. */}
+            <View style={styles.actions}>
+              <Button label={cancelLabel ?? strings.cancel} variant="secondary" onPress={onClose} disabled={busy} style={styles.action} />
+              <Button label={confirmLabel} onPress={submit} busy={busy} disabled={!value.trim()} style={styles.action} />
+            </View>
           </View>
         </KeyboardAvoidingView>
       </View>
@@ -110,4 +119,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: '700' },
   input: { borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontSize: 16 },
   error: { fontSize: 14 },
+  actions: { flexDirection: 'row', gap: 12 },
+  action: { flex: 1 },
 });
