@@ -63,11 +63,14 @@ export type {
 // Modules DO use these: a module owns its own mutations, and `registerEntityScope` is
 // how it tells core where its entities live without core having to know its key layout.
 //
-// `patchInData` is exported for tests and for a module with a cache shape core has not
-// met; `resetEntityScopes` is a test seam. Neither is a normal call site.
+// `removeFromCollectionsEverywhere` drops a deleted/blocked/hidden entity from every cached list.
+// `patchInData` / `removeInData` are exported for tests and for a module with a cache shape core has not
+// met; `resetEntityScopes` is a test seam. None of those three is a normal call site.
 export {
   patchEntityEverywhere,
   patchInData,
+  removeFromCollectionsEverywhere,
+  removeInData,
 } from './cache/optimisticCache';
 export type { Rollback } from './cache/optimisticCache';
 export {
@@ -252,6 +255,10 @@ export type { BrandProfile } from './brand';
 // Leaving the app safely: same-site website links and plain external links. The RN openers
 // (`openOnWebsite`, `openExternal`) and the rows are on `@buddynext/mobile-core/ui`.
 export { externalUrl, resolveWebsiteUrl } from './web/resolveWebsiteUrl';
+
+// The pure half of RichText (`/ui`): the site's HTML subset as a block tree, HTML as plain text.
+export { DEFAULT_CONTENT_SCHEMES, firstUrl, htmlToText, linkifyText, parseRichHtml } from './ui/richTextModel';
+export type { ContentScheme, RichBlock, RichInline, TextSegment } from './ui/richTextModel';
 
 // Site time: the site's zone, the server's clock, the locale's week start.
 export { countdown, formatInSiteZone, serverNow, weekStart } from './format/siteTime';

@@ -120,7 +120,22 @@ export default ({ config }: ConfigContext): ExpoConfig => brandExpoConfig(brand,
 ```
 
 `defineBrand` checks the id, name, slug, scheme, bundle id, Android package, accent, locked
-site URL, module list and `product`, and throws naming the field. `APP_BRAND` picks the
+site URL, module list, `product` and the optional assets, and throws naming the field.
+
+Per-brand assets (optional; unset keeps app.json's), paths from the app root:
+
+```js
+// brand/acme.js
+module.exports = {
+  ...,
+  icon: './brand/acme/icon.png', // 1024x1024 PNG -> `icon`
+  adaptiveIcon: { foregroundImage: './brand/acme/adaptive.png', backgroundColor: '#0E7490' }, // replaces android.adaptiveIcon
+  splash: { image: './brand/acme/splash.png', backgroundColor: '#0E7490', imageWidth: 200 }, // -> expo-splash-screen plugin
+};
+```
+
+`brandExpoConfig` writes them: `splash` merges into the `expo-splash-screen` plugin entry
+(keeping options such as `resizeMode`), or adds the entry when app.json has none. `APP_BRAND` picks the
 profile (set it per build profile in `eas.json`); unset means `default`.
 
 ## Leaving the app (1.6.0)
@@ -410,6 +425,42 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   `forceRTL` or restarts the app.
 - `useT()` is `t` for components; `flatCatalog(locale?)` flattens a bundled catalog (for a
   server string lookup); `deviceLanguage()` is the raw device language code.
+
+## Kit additions (unreleased)
+
+- **SwipeRow.** `<SwipeRow accessibilityLabel={title} onPress={open} trailingActions={[{ key: 'delete', label: t('delete'), tone: 'destructive', icon: (p) => <Trash2 {...p} />, onPress: confirmDelete }]}><ListRow title={title} /></SwipeRow>`
+  (`/ui`). Leading and trailing actions, mirrored under RTL, 80pt full-height buttons in token
+  colours, honours Reduce Motion, and every action is also a screen-reader custom action on the
+  row. PanResponder + Animated, no native gesture peer. Put the tap on SwipeRow, not on the
+  content; a destructive action confirms or offers Undo in its own `onPress`.
+
+- **RichText.** `<RichText html={post.content_html} siteUrl={siteUrl} onLinkPress={routeInApp} />`
+  or `<RichText text={body} style={styles.body} onHashtag={openTag} />` (`/ui`). Native text for
+  the site's sanitized HTML (p, br, strong/b, em/i, a, ul/ol/li, blockquote, h2-h4, img), no
+  WebView. `onLinkPress(url)` sees each link first (return true to route in the app); otherwise
+  http(s) goes to `openExternal` and mailto: to `openSystemLink`. Content is member-written, so
+  tel:, sms: and maps open only when listed in `systemSchemes` (default `['mailto']`) and
+  otpauth: never opens from content; refused links render as plain text. Bare URLs and
+  emails link; #hashtags and @mentions do when `onHashtag` / `onMention` is set. One paragraph
+  renders as a single `Text`. `htmlToText(html)` and `firstUrl(text)` (root) replace the apps'
+  `lib/html` helpers.
+- **CachedImage `fill`.** `<CachedImage uri={cover} fill />` fills a parent that already has
+  its size (a fixed tile, a hero). `width="100%" height="100%"` works too. `onError` is kept.
+- **Remove from every list.** `removeFromCollectionsEverywhere(qc, (p) => isRef(p, { type: 'post', id }))`
+  (root barrel) drops a deleted, blocked or hidden entity from every cached list shape (arrays,
+  `{ items }` / `{ data }`, infinite `{ pages }`) and returns a rollback for the queries it
+  touched. Detail caches are left alone; pass a third `filters` argument to narrow the walk.
+- **System links.** `openSystemLink(url)` (`/ui`) hands `mailto:`, `tel:`, `sms:`, `geo:` /
+  `maps:` / Apple and Google Maps links and `otpauth:` to the app that owns them, after
+  `Linking.canOpenURL`. When nothing can open it, it shows a toast (`linkCannotOpen`) and
+  resolves false. `geo:` becomes Apple Maps on iOS. It is for links the app itself builds
+  (a 2FA setup screen's otpauth:, a listing's phone button); RichText never sends otpauth: to it. Declare extra schemes (e.g. `otpauth`) in
+  `ios.infoPlist.LSApplicationQueriesSchemes`.
+- **Gate states.** `<ModuleMissingState moduleName="MediaVerse" onOpenWebsite={open} />` when the
+  site lacks a module a screen needs, and `<AccessOnHoldState message={serverMessage(error)} />`
+  for a 403 that means the member's access is paused. Both are `EmptyState`s (no Retry; the
+  website button only when `onOpenWebsite` is given); words are the `moduleMissing*` /
+  `accessOnHold*` UiStrings (`{module}` is filled from the prop).
 
 ## Checking native peers
 

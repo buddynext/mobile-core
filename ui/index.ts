@@ -18,14 +18,16 @@ export type { ButtonProps } from './Button';
 export { AsyncBoundary } from './AsyncBoundary';
 export type { AsyncBoundaryProps } from './AsyncBoundary';
 export {
+  AccessOnHoldState,
   EmptyState,
   ErrorState,
   InlineSpinner,
+  ModuleMissingState,
   OfflineBar,
   OfflineState,
   Skeleton,
 } from './states';
-export type { EmptyStateProps, ErrorStateProps } from './states';
+export type { AccessOnHoldStateProps, EmptyStateProps, ErrorStateProps, ModuleMissingStateProps } from './states';
 export { backOrHome } from './navigation';
 export { describeApiError, errorStatus, isNotFound, serverMessage } from './describeApiError';
 export type { ErrorCopy } from './describeApiError';
@@ -92,3 +94,11 @@ export type { GridTileSkeletonProps, MediaCardSkeletonProps } from './skeletons'
 // 1.12.0: share a link; kit-level default for AsyncBoundary's offline bar.
 export { shareLink } from './shareLink';
 export { setStaleBarDefault } from './asyncState';
+
+// Kit additions (unreleased): system links (mail, phone, sms, maps, authenticator).
+export { openSystemLink } from './openSystemLink';
+export { systemLinkUrl } from './openSystemLinkModel';
+export { SwipeRow } from './SwipeRow';
+export type { SwipeAction, SwipeRowProps } from './SwipeRow';
+export { RichText } from './RichText';
+export type { RichTextProps } from './RichText';

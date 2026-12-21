@@ -24,6 +24,18 @@ export interface BrandProfile {
   features?: Record<string, boolean>;
   /** The plugin this app talks to: namespace, config path and the optional `unwrap` hook. */
   product: ProductProfile;
+  /**
+   * App icon: path from the app root to a 1024x1024 PNG, e.g. "./brand/acme/icon.png".
+   * Unset keeps app.json's `icon`.
+   */
+  icon?: string;
+  /** Android adaptive icon. Replaces app.json's `android.adaptiveIcon` whole, so no default-brand layer leaks in. */
+  adaptiveIcon?: { foregroundImage: string; backgroundColor?: string; monochromeImage?: string };
+  /**
+   * Splash screen, written into the `expo-splash-screen` plugin entry (other options on that
+   * entry, such as `resizeMode`, are kept; the entry is added when app.json has none).
+   */
+  splash?: { image: string; backgroundColor?: string; imageWidth?: number };
 }
 
 export function defineBrand<T extends BrandProfile>(profile: T): T;

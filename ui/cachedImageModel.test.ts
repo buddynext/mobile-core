@@ -44,3 +44,11 @@ it('passes onError to both expo-image and the RN fallback, and omits it when abs
   expect(toNativeImageProps({ uri: 'https://x/a.jpg', width: 10, height: 10, onError }).onError).toBe(onError);
   expect('onError' in toExpoImageProps({ uri: 'https://x/a.jpg', width: 10, height: 10 })).toBe(false);
 });
+
+it('fills its parent with `fill` or percentage sides, and keeps onError on both renderers', () => {
+  const onError = () => {};
+  expect(boxStyle({ uri: null, fill: true })).toEqual({ width: '100%', height: '100%' });
+  expect(boxStyle({ uri: null, width: '100%', height: '100%' })).toEqual({ width: '100%', height: '100%' });
+  expect(toExpoImageProps({ uri: 'https://x.test/a.jpg', fill: true, onError })).toMatchObject({ style: { width: '100%', height: '100%' }, onError });
+  expect(toNativeImageProps({ uri: 'https://x.test/a.jpg', fill: true, onError })).toMatchObject({ style: { width: '100%', height: '100%' }, onError });
+});

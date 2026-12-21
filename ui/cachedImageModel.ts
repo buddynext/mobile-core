@@ -5,8 +5,14 @@ export type ContentFit = 'cover' | 'contain' | 'fill' | 'none' | 'scale-down';
 /** A blurhash/thumbhash string, or an image source shown while the real one loads. */
 export type ImagePlaceholder = string | { uri: string } | number;
 
-/** The box is required so a list never shifts when the image lands: an aspect ratio, or both sides. */
-export type ImageBox = { aspectRatio: number; width?: number } | { width: number; height: number };
+/**
+ * The box is required so a list never shifts when the image lands: an aspect ratio, both sides,
+ * or `fill` (100% of a parent that already has its size, e.g. a fixed tile or a hero).
+ */
+export type ImageBox =
+  | { aspectRatio: number; width?: number }
+  | { width: number | `${number}%`; height: number | `${number}%` }
+  | { fill: true };
 
 export type CachedImageProps = ImageBox & {
   uri?: string | null;
@@ -27,7 +33,10 @@ export type CachedImageProps = ImageBox & {
 
 export function boxStyle(p: CachedImageProps): Record<string, number | string> {
   const style: Record<string, number | string> = {};
-  if ('aspectRatio' in p) {
+  if ('fill' in p) {
+    style.width = '100%';
+    style.height = '100%';
+  } else if ('aspectRatio' in p) {
     style.aspectRatio = p.aspectRatio;
     style.width = p.width ?? '100%';
   } else {

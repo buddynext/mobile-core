@@ -4,8 +4,8 @@
  * Uses `expo-image` (disk + memory cache, placeholder, fade, recycling) when the app has it,
  * and falls back to react-native's <Image> with the same props when it does not. `expo-image`
  * is an optional peer, required lazily like `expo-haptics`, so an app without it still bundles.
- * The box (`aspectRatio`, or `width` + `height`) is required so nothing shifts when the image
- * lands. Pass `recyclingKey` in recycled lists, `accessibilityLabel` for meaningful images and
+ * The box (`aspectRatio`, `width` + `height`, or `fill` for a parent that already has its size)
+ * is required so nothing shifts when the image lands. Pass `recyclingKey` in recycled lists, `accessibilityLabel` for meaningful images and
  * `decorative` for the rest.
  */
 

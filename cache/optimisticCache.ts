@@ -33,7 +33,7 @@
  *    ran. Here the snapshot covers only the queries actually patched.
  */
 
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { QueryClient, QueryFilters, QueryKey } from '@tanstack/react-query';
 
 import { isRef, scopeFor, type EntityRef } from './entities';
 
@@ -50,47 +50,66 @@ import { isRef, scopeFor, type EntityRef } from './entities';
  * Exported for its own tests: this is where the shape handling lives, and it is pure.
  */
 export function patchInData<T>(data: unknown, ref: EntityRef, fn: (entity: T) => T): unknown {
-  if (!data) {
-    return data;
-  }
-
   // The entity itself — a detail screen's cache.
-  if (isRef(data, ref)) {
+  if (data && isRef(data, ref)) {
     return fn(data as T);
   }
-
-  if (Array.isArray(data)) {
+  return mapLists(data, (list) => {
     let changed = false;
-    const next = data.map((element) => {
+    const next = list.map((element) => {
       if (!isRef(element, ref)) {
         return element;
       }
       changed = true;
       return fn(element as T);
     });
-    return changed ? next : data;
-  }
+    return changed ? next : list;
+  });
+}
 
+/**
+ * Drop every row `match` accepts from ONE cached value's lists (same shapes as patchInData).
+ * A bare entity (a detail cache) is left alone: the detail screen decides what a deleted
+ * object looks like. Same reference when nothing was removed. Pure; exported for tests.
+ */
+export function removeInData<T>(data: unknown, match: (entity: T) => boolean): unknown {
+  return mapLists(data, (list) => {
+    const next = list.filter((element) => !match(element as T));
+    return next.length === list.length ? list : next;
+  });
+}
+
+/**
+ * Run `listFn` on every row list inside one cached value: the value itself when it is an
+ * array, each page's `items` / `data`, or a plain envelope's. `listFn` returns the same
+ * array when it changed nothing, and so does this.
+ */
+function mapLists(data: unknown, listFn: (list: unknown[]) => unknown[]): unknown {
+  if (!data || typeof data !== 'object') {
+    return data;
+  }
+  if (Array.isArray(data)) {
+    return listFn(data);
+  }
   const paged = data as { pages?: unknown[] };
   if (Array.isArray(paged.pages)) {
     let anyChanged = false;
     const pages = paged.pages.map((page) => {
-      const next = patchRecordLists(page, ref, fn);
+      const next = mapEnvelopeLists(page, listFn);
       anyChanged ||= next !== page;
       return next;
     });
     return anyChanged ? { ...paged, pages } : data;
   }
-
   // A plain, non-paged envelope: `{ data: [...] }` or `{ items: [...] }`.
-  return patchRecordLists(data, ref, fn);
+  return mapEnvelopeLists(data, listFn);
 }
 
 /** The array keys a list envelope (a page, or a plain response) may carry its rows under. */
 const LIST_KEYS = ['items', 'data'] as const;
 
-/** Patch the rows under `items` / `data` of one envelope; same reference when none matched. */
-function patchRecordLists<T>(envelope: unknown, ref: EntityRef, fn: (entity: T) => T): unknown {
+/** Run `listFn` on the rows under `items` / `data` of one envelope; same reference when none changed. */
+function mapEnvelopeLists(envelope: unknown, listFn: (list: unknown[]) => unknown[]): unknown {
   if (!envelope || typeof envelope !== 'object') {
     return envelope;
   }
@@ -101,7 +120,7 @@ function patchRecordLists<T>(envelope: unknown, ref: EntityRef, fn: (entity: T) 
     if (!Array.isArray(list)) {
       continue;
     }
-    const next = patchInData<T>(list, ref, fn);
+    const next = listFn(list);
     if (next !== list) {
       patched = { ...(patched ?? record), [key]: next };
     }
@@ -132,31 +151,42 @@ export function patchEntityEverywhere<T>(
   fn: (entity: T) => T
 ): Rollback {
   const scope = scopeFor(ref.type);
-  const predicate = (query: { queryKey: QueryKey }) => scope(query.queryKey);
+  return applyEverywhere(qc, { predicate: (query) => scope(query.queryKey) }, (data) => patchInData<T>(data, ref, fn));
+}
 
-  // Snapshot BEFORE patching, and only within scope. `getQueriesData` returns the live
-  // references; we are about to replace them with new ones rather than mutate them, so
-  // holding the old reference is a valid snapshot.
-  const snapshot = qc.getQueriesData({ predicate });
+/**
+ * Remove an entity from every cached list (plain arrays, `{ items }` / `{ data }` envelopes,
+ * infinite `{ pages }`), and return a rollback. Use it when an object is deleted, blocked,
+ * left or hidden, so no other cached screen keeps showing it.
+ *
+ *   onMutate: () => ({ rollback: removeFromCollectionsEverywhere(qc, (p) => isRef(p, { type: 'post', id })) })
+ *
+ * `filters` narrows the walk (e.g. `{ queryKey: ['feed'] }`); the default is every query.
+ * A list's own `total` / `meta` counts are not touched: the next fetch corrects them.
+ */
+export function removeFromCollectionsEverywhere<T>(
+  qc: QueryClient,
+  predicate: (entity: T) => boolean,
+  filters: QueryFilters = {}
+): Rollback {
+  return applyEverywhere(qc, filters, (data) => removeInData<T>(data, predicate));
+}
 
-  const touched: QueryKey[] = [];
-  for (const [key, data] of snapshot) {
-    const next = patchInData<T>(data, ref, fn);
+/**
+ * Write `transform(data)` into every query `filters` matches that it changes, and return a
+ * rollback for exactly those. Snapshot BEFORE writing: `getQueriesData` returns the live
+ * references and we replace rather than mutate them, so the old reference is a valid
+ * snapshot. A query this call did not touch is never rewound — something else may own it by now.
+ */
+function applyEverywhere(qc: QueryClient, filters: QueryFilters, transform: (data: unknown) => unknown): Rollback {
+  const restore: [QueryKey, unknown][] = [];
+  for (const [key, data] of qc.getQueriesData({ ...filters })) {
+    const next = transform(data);
     if (next !== data) {
       qc.setQueryData(key, next);
-      touched.push(key);
+      restore.push([key, data]);
     }
   }
-
-  // Restore only what we changed. A query that this patch did not touch must not be
-  // rewound — something else may legitimately own it by now.
-  const restore = new Map<QueryKey, unknown>();
-  for (const [key, data] of snapshot) {
-    if (touched.some((t) => t === key)) {
-      restore.set(key, data);
-    }
-  }
-
   return () => {
     for (const [key, data] of restore) {
       qc.setQueryData(key, data);

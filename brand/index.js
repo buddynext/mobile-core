@@ -29,6 +29,57 @@ function requireText(profile, id, field) {
   return value;
 }
 
+function checkPath(id, field, value) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    fail(id, field, 'must be a path to an image, e.g. ./brand/acme/icon.png');
+  }
+}
+
+function checkHex(id, field, value) {
+  if (value !== undefined && !HEX.test(value)) {
+    fail(id, field, `"${value}" must be a hex colour such as #7C3AED`);
+  }
+}
+
+/** icon, adaptiveIcon and splash: the per-brand assets app.config writes into the Expo config. */
+function checkAssets(profile, id) {
+  if (profile.icon !== undefined) {
+    checkPath(id, 'icon', profile.icon);
+  }
+  if (profile.adaptiveIcon !== undefined) {
+    checkPath(id, 'adaptiveIcon.foregroundImage', (profile.adaptiveIcon || {}).foregroundImage);
+    checkHex(id, 'adaptiveIcon.backgroundColor', profile.adaptiveIcon.backgroundColor);
+    if (profile.adaptiveIcon.monochromeImage !== undefined) {
+      checkPath(id, 'adaptiveIcon.monochromeImage', profile.adaptiveIcon.monochromeImage);
+    }
+  }
+  if (profile.splash !== undefined) {
+    checkPath(id, 'splash.image', (profile.splash || {}).image);
+    checkHex(id, 'splash.backgroundColor', profile.splash.backgroundColor);
+    const width = profile.splash.imageWidth;
+    if (width !== undefined && !(typeof width === 'number' && width > 0)) {
+      fail(id, 'splash.imageWidth', 'must be a positive number');
+    }
+  }
+}
+
+/** Write the brand's splash into the `expo-splash-screen` plugin entry, keeping its other options. */
+function withSplash(plugins, splash) {
+  const list = Array.isArray(plugins) ? plugins : [];
+  const NAME = 'expo-splash-screen';
+  const opts = { image: splash.image };
+  if (splash.backgroundColor) opts.backgroundColor = splash.backgroundColor;
+  if (splash.imageWidth) opts.imageWidth = splash.imageWidth;
+  let found = false;
+  const next = list.map((entry) => {
+    const name = Array.isArray(entry) ? entry[0] : entry;
+    if (name !== NAME) return entry;
+    found = true;
+    return [NAME, { ...(Array.isArray(entry) && entry[1] ? entry[1] : {}), ...opts }];
+  });
+  return found ? next : [...next, [NAME, { resizeMode: 'contain', ...opts }]];
+}
+
 /** Validate a brand profile and return it unchanged. Throws an Error naming the field. */
 function defineBrand(profile) {
   const id = profile && typeof profile.id === 'string' && profile.id ? profile.id : '(no id)';
@@ -50,6 +101,7 @@ function defineBrand(profile) {
   if (profile.accent !== undefined && !HEX.test(profile.accent)) {
     fail(id, 'accent', `"${profile.accent}" must be a hex colour such as #7C3AED`);
   }
+  checkAssets(profile, id);
   if (profile.product.unwrap !== undefined && typeof profile.product.unwrap !== 'function') {
     fail(id, 'product.unwrap', 'must be a function');
   }
@@ -95,16 +147,25 @@ function resolveBrand(env, profiles) {
   return defineBrand(profiles[name]);
 }
 
-/** Lay a brand's identity over the base Expo config (app.json), leaving every other key alone. */
+/**
+ * Lay a brand's identity (and its icon, adaptive icon and splash when set) over the base Expo
+ * config (app.json), leaving every other key alone.
+ */
 function brandExpoConfig(brand, base) {
   const config = base || {};
+  const android = { ...(config.android || {}), package: brand.androidPackage || brand.bundleId };
+  if (brand.adaptiveIcon) {
+    android.adaptiveIcon = { ...brand.adaptiveIcon };
+  }
   return {
     ...config,
     name: brand.name,
     slug: brand.slug,
     scheme: brand.scheme,
+    ...(brand.icon ? { icon: brand.icon } : {}),
     ios: { ...(config.ios || {}), bundleIdentifier: brand.bundleId },
-    android: { ...(config.android || {}), package: brand.androidPackage || brand.bundleId },
+    android,
+    ...(brand.splash ? { plugins: withSplash(config.plugins, brand.splash) } : {}),
     extra: { ...(config.extra || {}), brand: brand.id },
   };
 }
