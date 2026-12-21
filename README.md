@@ -273,7 +273,7 @@ modules, the TanStack persister):
   false in Expo Go). Pass it to `signOutSite` and `switchSite` as `clearHttpCache`.
 - **Account links on the login screen.** Under the password form: "Forgot password?" whenever
   the password door shows, and "Create account" only when the site's `auth.register` is true.
-  Each opens the site's own page in the in-app browser: `auth.lostpassword_url` /
+  Each opens the site's own page in the in-app browser: `auth.lostpassword_url` (else `links.lost_password`) /
   `auth.register_url` when the site sends one on its own address, else core's
   `wp-login.php?action=lostpassword|register` (`accountLinks`). Strings `loginForgotPassword`
   and `loginCreateAccount`. `footerSlot={(siteUrl, auth) => ...}` adds app-specific extras.
