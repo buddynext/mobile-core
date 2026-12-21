@@ -10,7 +10,7 @@
  */
 
 export { Button } from './Button';
-export { headingMaxScale, isLargeText } from './largeText';
+export { headingMaxScale, isLargeText, RAIL_LABEL_MAX_SCALE } from './largeText';
 export { DirectionalIcon } from './DirectionalIcon';
 export { rtlFlip } from './rtlFlip';
 export { useIsRTL } from './useIsRTL';

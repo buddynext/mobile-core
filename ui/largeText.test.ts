@@ -33,3 +33,8 @@ it('row caps: title 36pt over 16, host 28pt over 14', async () => {
   expect(ROW_TITLE_MAX_SCALE).toBe(2.25);
   expect(ROW_HOST_MAX_SCALE).toBe(2);
 });
+
+it('rail tile labels: 14pt over 12', async () => {
+  const { RAIL_LABEL_MAX_SCALE } = await import('./largeText');
+  expect(RAIL_LABEL_MAX_SCALE).toBeCloseTo(14 / 12);
+});
