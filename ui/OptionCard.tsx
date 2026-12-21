@@ -35,7 +35,7 @@ export function OptionCard({ title, description, selected, onPress, leading }: O
           styles.card,
           {
             backgroundColor: selected ? colors.surfaceSunken : colors.surface,
-            borderColor: selected ? colors.accentInk : colors.line,
+            borderColor: selected ? colors.accentBorder : colors.line,
           },
           pressed && { opacity: 0.85 },
         ]}
@@ -45,7 +45,7 @@ export function OptionCard({ title, description, selected, onPress, leading }: O
         <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
         {description ? <Text style={[styles.desc, { color: colors.ink3 }]}>{description}</Text> : null}
       </View>
-      <View style={[styles.check, { borderColor: selected ? colors.accentInk : colors.line }]}>
+      <View style={[styles.check, { borderColor: selected ? colors.accentBorder : colors.line }]}>
         {selected ? <Check size={14} color={colors.accentInk} strokeWidth={3} /> : null}
       </View>
       </View>
