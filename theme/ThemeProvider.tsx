@@ -46,6 +46,8 @@ export interface ThemeContextValue {
   motionEnabled: boolean;
   /** RTL is a device/locale fact, surfaced here so components read it from one place. */
   isRTL: boolean;
+  /** The OS text size. Read it from here so a change in Settings re-renders at once. */
+  fontScale: number;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -72,9 +74,9 @@ export function ThemeProvider({
   const reducedMotion = useReducedMotion();
   const isRTL = useIsRTL();
 
-  // Subscribe to dimension changes so a rotation/resize re-renders the tree; the value
-  // itself is unused here but the subscription keeps derived layout honest.
-  useWindowDimensions();
+  // fontScale is part of the value so a text-size change in iOS Settings re-renders every
+  // consumer at once; without it, isLargeText and clampLines stayed stale until a relaunch.
+  const { fontScale } = useWindowDimensions();
 
   const value = useMemo<ThemeContextValue>(() => {
     const scheme = resolveScheme(schemePref, serverDefault, systemScheme);
@@ -84,8 +86,9 @@ export function ThemeProvider({
       schemeChosen: hasChosenScheme(schemePref),
       motionEnabled: !reducedMotion,
       isRTL,
+      fontScale,
     };
-  }, [accent, serverDefault, schemePref, systemScheme, reducedMotion, isRTL]);
+  }, [accent, serverDefault, schemePref, systemScheme, reducedMotion, isRTL, fontScale]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
