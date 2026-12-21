@@ -118,7 +118,7 @@ export interface UiStrings {
   loginWebsiteFailed: string;
   /** ReactionPicker (1.10.0): the screen-reader action on the trigger that opens the picker. */
   chooseReaction: string;
-  /** ReactionPicker (1.10.0): the backdrop that closes the picker without a pick. */
+  /** Close button label (screen header, media viewer). */
   close: string;
   /** relativeTime (1.11.2): the short feed scale. Units take {count}; plural forms via i18next `_one`/`_other` keys. */
   timeNow: string;
