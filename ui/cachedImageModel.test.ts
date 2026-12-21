@@ -37,3 +37,10 @@ it('fallback maps contentFit to resizeMode and keeps the box and a11y', () => {
   expect(toNativeImageProps({ ...base, accessibilityLabel: 'Cover' })).toMatchObject({ accessible: true, accessibilityLabel: 'Cover' });
   expect(toNativeImageProps(base).style).toEqual(toExpoImageProps(base).style);
 });
+
+it('passes onError to both expo-image and the RN fallback, and omits it when absent', () => {
+  const onError = () => undefined;
+  expect(toExpoImageProps({ uri: 'https://x/a.jpg', width: 10, height: 10, onError }).onError).toBe(onError);
+  expect(toNativeImageProps({ uri: 'https://x/a.jpg', width: 10, height: 10, onError }).onError).toBe(onError);
+  expect('onError' in toExpoImageProps({ uri: 'https://x/a.jpg', width: 10, height: 10 })).toBe(false);
+});

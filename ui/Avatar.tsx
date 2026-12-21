@@ -15,7 +15,8 @@
 
 import { useColors, useTheme } from '../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { CachedImage } from './CachedImage';
 import { avatarTint, hueFor } from './avatarTint';
 import { isRenderable } from './avatarUri';
 
@@ -53,12 +54,9 @@ export function Avatar({ uri, name, size = 44, online = false }: AvatarProps) {
   const showImage = isRenderable(uri) && !failed;
 
   const face = showImage ? (
-    <Image
-      source={{ uri }}
-      style={[dimension, { backgroundColor: colors.surfaceSunken }]}
-      onError={() => setFailed(true)}
-      accessibilityIgnoresInvertColors
-    />
+    <View style={[dimension, styles.clip, { backgroundColor: colors.surfaceSunken }]} accessibilityIgnoresInvertColors>
+      <CachedImage uri={uri} width={size} height={size} borderRadius={size / 2} decorative recyclingKey={uri ?? undefined} onError={() => setFailed(true)} />
+    </View>
   ) : (
     <View
       style={[dimension, styles.fallback, { backgroundColor: tint.backgroundColor }]}
@@ -100,6 +98,7 @@ export function Avatar({ uri, name, size = 44, online = false }: AvatarProps) {
 }
 
 const styles = StyleSheet.create({
+  clip: { overflow: 'hidden' },
   fallback: { alignItems: 'center', justifyContent: 'center' },
   text: { fontWeight: '700' },
   dot: { position: 'absolute', end: 0, bottom: 0, borderWidth: 2 },

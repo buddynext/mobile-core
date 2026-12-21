@@ -21,6 +21,8 @@ export type CachedImageProps = ImageBox & {
   /** Fade-in ms (expo-image only). Default 150. */
   transition?: number;
   borderRadius?: number;
+  /** Load failed (404, bad file): lets a caller fall back, e.g. Avatar to initials. */
+  onError?: () => void;
 };
 
 export function boxStyle(p: CachedImageProps): Record<string, number | string> {
@@ -55,6 +57,7 @@ export function toExpoImageProps(p: CachedImageProps) {
     transition: p.transition ?? 150,
     ...(p.placeholder !== undefined ? { placeholder: p.placeholder } : {}),
     ...(p.recyclingKey ? { recyclingKey: p.recyclingKey } : {}),
+    ...(p.onError ? { onError: p.onError } : {}),
     ...a11y(p),
   };
 }
@@ -73,6 +76,7 @@ export function toNativeImageProps(p: CachedImageProps) {
     source: p.uri ? { uri: p.uri, cache: 'force-cache' as const } : undefined,
     style: boxStyle(p),
     resizeMode: RESIZE[p.contentFit ?? 'cover'],
+    ...(p.onError ? { onError: p.onError } : {}),
     ...a11y(p),
   };
 }
