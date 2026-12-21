@@ -255,7 +255,7 @@ export function InlineSpinner() {
   const colors = useColors();
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={colors.accentInk} />
+      <ActivityIndicator color={colors.accentBorder} />
     </View>
   );
 }
