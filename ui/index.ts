@@ -92,3 +92,7 @@ export type { GridTileSkeletonProps, MediaCardSkeletonProps } from './skeletons'
 // 1.12.0: share a link; kit-level default for AsyncBoundary's offline bar.
 export { shareLink } from './shareLink';
 export { setStaleBarDefault } from './asyncState';
+
+// Kit additions (unreleased): system links (mail, phone, sms, maps, authenticator).
+export { openSystemLink } from './openSystemLink';
+export { systemLinkUrl } from './openSystemLinkModel';

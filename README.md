@@ -419,6 +419,11 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   (root barrel) drops a deleted, blocked or hidden entity from every cached list shape (arrays,
   `{ items }` / `{ data }`, infinite `{ pages }`) and returns a rollback for the queries it
   touched. Detail caches are left alone; pass a third `filters` argument to narrow the walk.
+- **System links.** `openSystemLink(url)` (`/ui`) hands `mailto:`, `tel:`, `sms:`, `geo:` /
+  `maps:` / Apple and Google Maps links and `otpauth:` to the app that owns them, after
+  `Linking.canOpenURL`. When nothing can open it, it shows a toast (`linkCannotOpen`) and
+  resolves false. `geo:` becomes Apple Maps on iOS. Declare extra schemes (e.g. `otpauth`) in
+  `ios.infoPlist.LSApplicationQueriesSchemes`.
 
 ## Checking native peers
 

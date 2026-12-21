@@ -125,6 +125,8 @@ export interface UiStrings {
   featureUnavailable: string;
   /** Fallback text when an error carries no message at all. */
   unknownError: string;
+  /** openSystemLink: toast when no app on the device can open a mailto:/tel:/sms:/map/otpauth link. */
+  linkCannotOpen: string;
 }
 
 /** English defaults — the fallback when the host app never calls setUiStrings. */
@@ -207,6 +209,7 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   shareUnavailable: "This link can't be shared.",
   featureUnavailable: "This part of the site isn't available right now.",
   unknownError: 'Unknown error',
+  linkCannotOpen: 'No app on this device can open this link.',
 };
 
 let current: UiStrings = DEFAULT_UI_STRINGS;
