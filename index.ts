@@ -148,6 +148,7 @@ export type {
   ClientRegistryOptions,
 } from './api/clients';
 export { keysFor, moduleKey } from './api/queryKeys';
+export { shouldRetryQuery } from './api/shouldRetryQuery';
 export type { KeySegment } from './api/queryKeys';
 export {
   credentialKey,
