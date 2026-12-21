@@ -155,6 +155,15 @@ describe('accountLinks (1.8.0)', () => {
     const auth = sanitizeAuthBlock({ auth: { register: true, register_url: 'https://s/x', lostpassword_url: 7 } });
     expect([auth.register, auth.registerUrl, auth.lostPasswordUrl]).toEqual([true, 'https://s/x', undefined]);
   });
+
+  it('falls back to the shared links block for the site pages', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { sanitizeAuthBlock } = require('../auth/authConfig') as typeof import('../auth/authConfig');
+    const links = { register: 'https://s/join', lost_password: 'https://s/login/reset/' };
+    const auth = sanitizeAuthBlock({ auth: { register: true }, links });
+    expect([auth.registerUrl, auth.lostPasswordUrl]).toEqual(['https://s/join', 'https://s/login/reset/']);
+    expect(sanitizeAuthBlock({ auth: { lostpassword_url: 'https://s/own' }, links }).lostPasswordUrl).toBe('https://s/own');
+  });
 });
 
 import { platformLabel } from './loginModel';

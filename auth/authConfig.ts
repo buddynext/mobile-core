@@ -137,6 +137,11 @@ export function sanitizeAuthBlock(body: unknown): AuthConfig {
   }
 
   const record = auth as Record<string, unknown>;
+  // Sites send their pages in the shared top-level `links` block; the auth-block keys win when present.
+  const links = ((body as { links?: unknown }).links ?? {}) as Record<string, unknown>;
+  const url = (...v: unknown[]) => v.find((x): x is string => typeof x === 'string' && x !== '');
+  const registerUrl = url(record.register_url, links.register);
+  const lostPasswordUrl = url(record.lostpassword_url, links.lost_password);
 
   const providers: AuthProvider[] = [];
   if (Array.isArray(record.social_providers)) {
@@ -163,7 +168,7 @@ export function sanitizeAuthBlock(body: unknown): AuthConfig {
     connectUrl,
     // A bridge needs somewhere to land AND a site that can mint the credential.
     bridge: connectUrl !== '' && appPasswords,
-    ...(typeof record.register_url === 'string' && record.register_url ? { registerUrl: record.register_url } : {}),
-    ...(typeof record.lostpassword_url === 'string' && record.lostpassword_url ? { lostPasswordUrl: record.lostpassword_url } : {}),
+    ...(registerUrl ? { registerUrl } : {}),
+    ...(lostPasswordUrl ? { lostPasswordUrl } : {}),
   };
 }
