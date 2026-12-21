@@ -199,3 +199,20 @@ describe('malformed input fails closed, never crashes', () => {
     expect(buildTheme('#abc', 'light').colors.accent).toBe('#AABBCC');
   });
 });
+
+describe('dark scheme: filled accents carry white labels (owner 2026-12-21)', () => {
+  const brands = ['#2283E2', '#16A34A', '#F59E0B', '#60A5FA', '#7C3AED', '#FDE047'];
+  it.each(brands)('%s: label is white and reads at AA on the fill', (brand) => {
+    const { colors } = buildTheme(brand, 'dark');
+    expect(colors.accentFg.toUpperCase()).toBe('#FFFFFF');
+    expect(contrastRatio(parseHex(colors.accentFg)!, parseHex(colors.accent)!)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('the reported correction names the darkened fill and keeps the brand as requested', () => {
+    const theme = buildTheme('#2283E2', 'dark');
+    expect(theme.diagnostics.requestedAccent).toBe('#2283E2');
+    expect(theme.diagnostics.corrections.map((c) => c.token)).toContain('accent');
+  });
+  it('light scheme is unchanged', () => {
+    expect(buildTheme('#2283E2', 'light').colors.accent.toUpperCase()).toBe('#2283E2');
+  });
+});
