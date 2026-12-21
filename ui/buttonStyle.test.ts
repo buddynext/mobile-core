@@ -10,9 +10,10 @@ import { buildTheme } from '../theme';
 import { resolveButtonTreatment } from './buttonStyle';
 import { contrastRatio, parseHex, relativeLuminance } from '../theme/primitives';
 
-// #7C3AED carries a fill fine; #FDE047 (pale yellow) does not.
+// #7C3AED carries a fill fine; a near-black brand on the dark page does not (a pale light-scheme
+// brand is darkened for its white label, so it always has a shape now).
 const okAccent = buildTheme('#7C3AED', 'light').colors;
-const paleAccent = buildTheme('#FDE047', 'light').colors;
+const paleAccent = buildTheme('#0B1120', 'dark').colors;
 
 describe('primary — the F2 fix', () => {
   it('fills with the accent when the accent can carry a fill', () => {

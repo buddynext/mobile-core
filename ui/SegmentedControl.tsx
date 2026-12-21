@@ -51,7 +51,7 @@ export function SegmentedControl<K extends string>({ segments, value, onChange, 
             style={[
               styles.segment,
               underline
-                ? { borderBottomWidth: 2, borderBottomColor: on ? colors.accent : 'transparent' }
+                ? { borderBottomWidth: 2, borderBottomColor: on ? colors.accentBorder : 'transparent' }
                 : on && { backgroundColor: colors.surface, borderRadius: 9 },
             ]}
           >
