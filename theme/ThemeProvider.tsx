@@ -20,7 +20,6 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import {
   useColorScheme,
   useWindowDimensions,
-  I18nManager,
   AccessibilityInfo,
 } from 'react-native';
 
@@ -32,6 +31,7 @@ import {
   type ServerSchemeDefault,
 } from './scheme';
 import { useReducedMotion } from './useReducedMotion';
+import { useIsRTL } from '../ui/useIsRTL';
 
 export interface ThemeContextValue {
   theme: Theme;
@@ -70,6 +70,7 @@ export function ThemeProvider({
   // a transition; treat that as light, the safer default surface.
   const systemScheme = useColorScheme() ?? 'light';
   const reducedMotion = useReducedMotion();
+  const isRTL = useIsRTL();
 
   // Subscribe to dimension changes so a rotation/resize re-renders the tree; the value
   // itself is unused here but the subscription keeps derived layout honest.
@@ -82,9 +83,9 @@ export function ThemeProvider({
       schemePref,
       schemeChosen: hasChosenScheme(schemePref),
       motionEnabled: !reducedMotion,
-      isRTL: I18nManager.isRTL,
+      isRTL,
     };
-  }, [accent, serverDefault, schemePref, systemScheme, reducedMotion]);
+  }, [accent, serverDefault, schemePref, systemScheme, reducedMotion, isRTL]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

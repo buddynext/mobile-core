@@ -15,6 +15,7 @@ import i18next, { type i18n as I18nInstance, type TFunction } from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';
 
 import { setUiStrings, setUiLocale, setUiPlural, getUiStrings, type UiStrings } from '../ui/uiStrings';
+import { documentDirection, resolveIsRTL } from '../ui/direction';
 
 /** A nested catalog, e.g. `{ feed: { home: 'Home' } }`. */
 export type Catalog = Record<string, unknown>;
@@ -45,7 +46,7 @@ export interface I18nRuntime {
   useT: () => TFunction;
   /** The active locale. */
   readonly locale: string;
-  /** True when the native layout is right-to-left (I18nManager); the kit never forces a restart. */
+  /** True when the layout is right-to-left: I18nManager on native, the locale or document direction on web. The kit never forces a restart. */
   readonly isRTL: boolean;
   /** Overlay a site's flat translations for a locale; keys outside `overlayNamespaces` are dropped. */
   applyOverlay: (locale: string, map: FlatStrings) => void;
@@ -61,6 +62,7 @@ interface LocalizationModule {
 
 interface I18nManagerModule {
   I18nManager?: { isRTL?: boolean };
+  Platform?: { OS?: string };
 }
 
 function load<T>(name: 'expo-localization' | 'react-native'): T | null {
@@ -222,7 +224,14 @@ export function createI18n(options: CreateI18nOptions): I18nRuntime {
       return instance.language;
     },
     get isRTL() {
-      return load<I18nManagerModule>('react-native')?.I18nManager?.isRTL ?? instance.dir() === 'rtl';
+      const rn = load<I18nManagerModule>('react-native');
+      // Web: react-native-web's I18nManager.isRTL is always false, so the locale decides.
+      return resolveIsRTL({
+        os: rn?.Platform?.OS ?? 'web',
+        nativeIsRTL: rn?.I18nManager?.isRTL ?? instance.dir() === 'rtl',
+        contextDirection: instance.dir(),
+        documentDir: documentDirection(),
+      });
     },
     applyOverlay(locale, map) {
       if (!locale || !map) {
