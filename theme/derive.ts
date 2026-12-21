@@ -14,12 +14,18 @@
 
 import {
   adjustLightness,
+  contrastRatio,
   minContrast,
+  mix,
   parseHex,
+  relativeLuminance,
   readableForeground,
   toHex,
   type RGB,
 } from './primitives';
+
+const WHITE: RGB = { r: 255, g: 255, b: 255 };
+const BLACK: RGB = { r: 0, g: 0, b: 0 };
 
 /** WCAG AA for body text and icons that carry meaning. */
 export const AA_TEXT = 4.5;
@@ -128,15 +134,38 @@ export function deriveAccent(input: string, backgrounds: RGB[]): AccentDerivatio
     'The accent is not distinguishable as a boundary on this scheme\'s surfaces. Lightness rotated, hue preserved.'
   );
 
+  // Dark scheme: a filled accent never carries a black label (owner, 2026-12-21: black on a
+  // mid-bright fill over a dark page reads as dark-on-dark). If white cannot reach AA on the
+  // brand, the FILL alone is darkened, hue kept, just until it can; ink and border still come
+  // from the brand above.
+  const isDark = relativeLuminance(backgrounds[0]!) < 0.18;
+  let fill = accent;
+  if (isDark && contrastRatio(WHITE, accent) < AA_TEXT) {
+    for (let keep = 0.99; keep >= 0.4; keep -= 0.01) {
+      const candidate = mix(accent, BLACK, keep);
+      if (contrastRatio(WHITE, candidate) >= AA_TEXT) {
+        fill = candidate;
+        break;
+      }
+    }
+    if (fill !== accent) {
+      corrections.push({
+        token: 'accent',
+        requested: toHex(accent),
+        shipped: toHex(fill),
+        reason: 'Dark scheme: white labels must read on filled controls, so the fill is darkened, hue preserved.',
+      });
+    }
+  }
+
   return {
     tokens: {
-      accent: toHex(accent),
-      // Measured against the ACCENT, not the background — this is the label sitting on
-      // top of the fill.
-      accentFg: toHex(readableForeground(accent)),
+      accent: toHex(fill),
+      // Measured against the FILL, not the background — this is the label sitting on top.
+      accentFg: toHex(isDark && contrastRatio(WHITE, fill) >= AA_TEXT ? WHITE : readableForeground(fill)),
       accentInk,
       accentBorder,
-      accentMeetsAA: minContrast(accent, backgrounds) >= AA_UI,
+      accentMeetsAA: minContrast(fill, backgrounds) >= AA_UI,
     },
     corrections,
     usedFallback,
