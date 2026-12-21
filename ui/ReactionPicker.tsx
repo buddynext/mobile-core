@@ -5,7 +5,7 @@
  *
  * Accessible: the trigger carries a "Choose a reaction" action (VoiceOver rotor, TalkBack
  * actions menu), each option is a labelled button with its selected state, the panel is a
- * modal so focus stays inside it, and the backdrop and Back/Escape close it. Haptic on open
+ * modal so focus stays inside it, and a tap outside, Back or the VoiceOver escape gesture closes it. Haptic on open
  * and on pick (silent under Reduce Motion). Feed, media and messages all use this one.
  */
 
@@ -118,10 +118,14 @@ export function ReactionPicker({
       <Modal visible={!!place} transparent animationType={motionEnabled ? 'fade' : 'none'} onRequestClose={close} statusBarTranslucent>
         {/* Physical left/top from measureInWindow; rows flip under I18nManager on their own (no `direction` style: react-native-web rejects it). */}
         <View style={styles.overlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={strings.close} />
+          {/* Tap-to-dismiss is a sibling hidden from screen readers, like ConfirmSheet: an accessible
+              full-screen button swallowed the panel on iOS, so VoiceOver saw one element, not each
+              reaction. Screen readers close with the escape gesture or Back. */}
+          <Pressable style={StyleSheet.absoluteFill} onPress={close} accessible={false} importantForAccessibility="no" />
           {place ? (
             <View
               accessibilityViewIsModal
+              onAccessibilityEscape={close}
               style={[
                 styles.panel,
                 elevation.raised,
