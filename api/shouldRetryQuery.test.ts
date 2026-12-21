@@ -8,6 +8,11 @@ describe('shouldRetryQuery', () => {
     expect(shouldRetryQuery(0, { code: 'ECONNABORTED' })).toBe(true);
     expect(shouldRetryQuery(0, undefined)).toBe(true);
   });
+  it('treats status 0 (a network drop reported by XHR/fetch wrappers) as no answer, retried once', () => {
+    expect(shouldRetryQuery(0, { status: 0, message: 'x' })).toBe(true);
+    expect(shouldRetryQuery(0, axiosErr(0))).toBe(true);
+    expect(shouldRetryQuery(1, { status: 0 })).toBe(false);
+  });
   it('retries 408, 429 and 5xx once, axios or fetch shaped', () => {
     for (const s of [408, 429, 500, 502, 503, 504]) {
       expect(shouldRetryQuery(0, axiosErr(s))).toBe(true);

@@ -100,3 +100,11 @@ describe('friendly copy instead of raw server text (1.12.1)', () => {
     expect(describeApiError({ response: { status: 500, data: { message: 'Quota reached' } } })).toEqual({ message: 'Quota reached', retry: true });
   });
 });
+
+describe('status 0 is no answer', () => {
+  it('errorStatus reads 0 as no status, so a network drop is not a client error', () => {
+    expect(errorStatus({ status: 0 })).toBeUndefined();
+    expect(errorStatus({ response: { status: 0 } })).toBeUndefined();
+    expect(describeApiError({ status: 0, message: 'Network Error' })).toEqual(describeApiError(undefined));
+  });
+});
