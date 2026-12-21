@@ -5,7 +5,9 @@
  * chevron, a count). Used by members, spaces, notifications, conversations, settings — one
  * vocabulary so every list reads as one product. The whole row is one focus target with a
  * composed label; `trailing` sits beside it as a sibling, so a Follow or Join button there is
- * its own tap target and its own screen-reader element. Subtitles wrap to two lines.
+ * its own tap target and its own screen-reader element. Subtitles wrap to two lines. At large
+ * text the trailing control moves under the text (iOS cells do the same), so the text keeps the
+ * full width and a word never splits mid-word beside a button.
  */
 
 import { useColors } from '../theme/ThemeProvider';
@@ -40,6 +42,7 @@ export function ListRow({
 }: ListRowProps) {
   const colors = useColors();
 
+  const stacked = !!trailing && isLargeText();
   const composedLabel = accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title);
 
   const content = (pressed: boolean) => (
@@ -74,12 +77,12 @@ export function ListRow({
 
   // A static row is still ONE focus target with the composed label (UX.md §3), it just isn't a button.
   const main = onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={composedLabel} onPress={onPress} style={trailing ? styles.grow : null}>
+    <Pressable accessibilityRole="button" accessibilityLabel={composedLabel} onPress={onPress} style={trailing && !stacked ? styles.grow : null}>
       {/* Children function, not a style function: RN 0.88 drops layout from the latter. */}
       {({ pressed }) => content(pressed)}
     </Pressable>
   ) : (
-    <View accessible accessibilityRole="text" accessibilityLabel={composedLabel} style={trailing ? styles.grow : null}>
+    <View accessible accessibilityRole="text" accessibilityLabel={composedLabel} style={trailing && !stacked ? styles.grow : null}>
       {content(false)}
     </View>
   );
@@ -90,9 +93,9 @@ export function ListRow({
   // The trailing control (Follow, Join, a count) is a SIBLING of the row's target, never inside
   // it: a button in a button swallows taps, folds into the parent for VoiceOver, and is invalid DOM on web.
   return (
-    <View style={styles.line}>
+    <View style={stacked ? null : styles.line}>
       {main}
-      <View style={styles.trailing}>{trailing}</View>
+      <View style={stacked ? styles.trailingStacked : styles.trailing}>{trailing}</View>
     </View>
   );
 }
@@ -107,4 +110,5 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   rowBeforeTrailing: { paddingEnd: 12 },
   trailing: { paddingEnd: 16 },
+  trailingStacked: { alignItems: 'flex-start', paddingHorizontal: 16, paddingBottom: 12 },
 });
