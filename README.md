@@ -422,6 +422,8 @@ Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile
 Fix: right-to-left arrows on web.
 
 * Fix      - Back and next arrows point the right way in right-to-left languages on web.
+* Fix      - Apps no longer repeat a request the site has already refused.
+* Dev      - `shouldRetryQuery(failureCount, error)` is the one QueryClient retry rule: once, for network errors, timeouts, 408, 429 and 5xx only.
 * Dev      - `useIsRTL()` (exported from `/ui`) is the one direction source: `I18nManager` on native, the nearest `dir` / locale context then `document.dir` on web. `DirectionalIcon`, `ThemeProvider` and `createI18n().isRTL` use it.
 
 = 1.11.6 =

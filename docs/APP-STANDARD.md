@@ -49,6 +49,7 @@ Measure with a release build, never Expo Go or dev mode.
 - Ask for only the fields the screen shows (card or `_fields` shapes), and batch where the plugin allows it (badge counts in one call).
 - No request waterfalls on screen open: independent requests run in parallel. More than 3 requests to paint one screen needs a server change instead, which goes on the plugin's card list.
 - Timeouts, retries with backoff for idempotent reads, and no automatic retry of non-idempotent writes, which go to the outbox.
+- Every app's QueryClient uses `retry: shouldRetryQuery`: one retry at most, only for network errors, timeouts, 408, 429 and 5xx; a definite 4xx answer (401, 403, 404, 409, 422 ...) is never repeated.
 - Requests are cancelled when the member leaves the screen.
 - Errors map through `describeApiError` to words the member can act on. Raw server text and codes are never shown.
 
