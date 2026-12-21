@@ -15,7 +15,7 @@ export function Badge({ count }: { count: number }) {
     return null;
   }
   return (
-    <View style={[styles.badge, { backgroundColor: colors.danger }]}>
+    <View style={[styles.badge, { backgroundColor: colors.dangerFill }]}>
       <Text style={styles.badgeText} maxFontSizeMultiplier={1}>{count > 99 ? '99+' : count}</Text>
     </View>
   );

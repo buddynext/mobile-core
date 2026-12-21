@@ -1,59 +1,68 @@
 /**
- * Saved sites with a switcher (K7-2). One row per site, the active one ticked; tap to
- * switch, the trailing button forgets a site. Renders nothing when there are no sites.
+ * Saved sites with a switcher (K7-2). One row per site: its logo (initials without one), its
+ * name from the site's /app/config, the host only when it differs from the name, and a check
+ * on the current site. Tap to switch; the trailing ✕ forgets a site. Renders nothing when
+ * there are no sites.
  */
 
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Check, X } from 'lucide-react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { siteKey } from '../api/siteKey';
 import type { SavedSite } from '../sites/siteStore';
 import { useColors } from '../theme/ThemeProvider';
+import { Avatar } from '../ui/Avatar';
 import { ListRow } from '../ui/ListRow';
 import { ListSection } from '../ui/ListSection';
 import { useUiStrings } from '../ui/uiStrings';
+import { siteHost } from './loginModel';
 
 export interface SiteSwitcherProps {
   sites: SavedSite[];
-  /** Reserved for a selected mark; not drawn yet. */
   onSelect: (siteUrl: string) => void;
   onRemove?: (siteUrl: string) => void;
   title?: string;
+  /** The site the member is on now: its row carries a check. */
+  currentSiteUrl?: string | null;
 }
 
-export function SiteSwitcher({ sites, onSelect, onRemove, title }: SiteSwitcherProps) {
+export function SiteSwitcher({ sites, onSelect, onRemove, title, currentSiteUrl }: SiteSwitcherProps) {
   const colors = useColors();
   const strings = useUiStrings();
   if (sites.length === 0) {
     return null;
   }
+  const currentKey = currentSiteUrl ? siteKey(currentSiteUrl) : null;
   return (
     <ListSection title={title ?? strings.loginSavedSites}>
       {sites.map((site) => {
-        const host = site.siteUrl.replace(/^https?:\/\//, '');
+        const host = siteHost(site.siteUrl);
+        // A site saved before its config had a name was stored under its host: say it once.
+        const subtitle = site.name.toLowerCase() === host.toLowerCase() ? undefined : host;
+        const current = currentKey !== null && siteKey(site.siteUrl) === currentKey;
         const removeLabel = strings.loginRemoveSite.replace('{site}', site.name);
         return (
-          <View key={site.siteUrl} style={styles.line}>
-            <View style={styles.fill}>
-              <ListRow
-                title={site.name}
-                subtitle={host}
-                subtitleSingleLine
-                onPress={() => onSelect(site.siteUrl)}
-                accessibilityLabel={`${site.name}, ${host}`}
-              />
-            </View>
-            {onRemove ? (
-              // A sibling of the row, not its trailing: a button inside the row's button is invalid DOM on web.
-              <Pressable
-                onPress={() => onRemove(site.siteUrl)}
-                accessibilityRole="button"
-                accessibilityLabel={removeLabel}
-                hitSlop={12}
-                style={styles.remove}
-              >
-                <Text style={[styles.removeText, { color: colors.ink3 }]}>✕</Text>
-              </Pressable>
-            ) : null}
-          </View>
+          <ListRow
+            key={site.siteUrl}
+            title={site.name}
+            subtitle={subtitle}
+            subtitleSingleLine
+            leading={<Avatar uri={site.logo} name={site.name} size={40} />}
+            onPress={() => onSelect(site.siteUrl)}
+            accessibilityLabel={[site.name, subtitle, current ? strings.loginCurrentSite : undefined].filter(Boolean).join(', ')}
+            trailing={
+              current || onRemove ? (
+                <View style={styles.trailing}>
+                  {current ? <Check size={20} color={colors.accentInk} strokeWidth={2.5} /> : null}
+                  {onRemove ? (
+                    <Pressable onPress={() => onRemove(site.siteUrl)} accessibilityRole="button" accessibilityLabel={removeLabel} style={styles.remove}>
+                      <X size={18} color={colors.ink3} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : undefined
+            }
+          />
         );
       })}
     </ListSection>
@@ -61,8 +70,6 @@ export function SiteSwitcher({ sites, onSelect, onRemove, title }: SiteSwitcherP
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: 'row', alignItems: 'center' },
-  fill: { flex: 1 },
+  trailing: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   remove: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  removeText: { fontSize: 16 },
 });

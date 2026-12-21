@@ -4,7 +4,8 @@
  * Leading (avatar/icon) + title + optional subtitle + optional trailing (a button, a
  * chevron, a count). Used by members, spaces, notifications, conversations, settings — one
  * vocabulary so every list reads as one product. The whole row is one focus target with a
- * composed label; a trailing INTERACTIVE control is separately focusable by the caller.
+ * composed label; `trailing` sits beside it as a sibling, so a Follow or Join button there is
+ * its own tap target and its own screen-reader element. Subtitles wrap to two lines.
  */
 
 import { useColors } from '../theme/ThemeProvider';
@@ -41,8 +42,8 @@ export function ListRow({
 
   const composedLabel = accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title);
 
-  const body = (
-    <View style={styles.row}>
+  const content = (pressed: boolean) => (
+    <View style={[styles.row, trailing ? styles.rowBeforeTrailing : null, pressed && { backgroundColor: colors.surfaceSunken }]}>
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.text}>
         <Text
@@ -55,7 +56,7 @@ export function ListRow({
         {subtitle ? (
           <Text
             style={[styles.subtitle, { color: colors.ink3 }]}
-            numberOfLines={subtitleSingleLine || !isLargeText() ? 1 : undefined}
+            numberOfLines={subtitleSingleLine ? 1 : isLargeText() ? undefined : 2}
             ellipsizeMode={subtitleSingleLine ? 'middle' : undefined}
             maxFontSizeMultiplier={subtitleSingleLine ? ROW_HOST_MAX_SCALE : undefined}
           >
@@ -63,9 +64,7 @@ export function ListRow({
           </Text>
         ) : null}
       </View>
-      {trailing ? (
-        <View style={styles.trailing}>{trailing}</View>
-      ) : chevron ? (
+      {!trailing && chevron ? (
         <DirectionalIcon>
           <ChevronRight size={20} color={colors.ink3} />
         </DirectionalIcon>
@@ -73,25 +72,28 @@ export function ListRow({
     </View>
   );
 
-  if (!onPress) {
-    // A static row is still ONE focus target with the composed label (UX.md §3),
-    // it just isn't a button.
-    return (
-      <View accessible accessibilityRole="text" accessibilityLabel={composedLabel}>
-        {body}
-      </View>
-    );
-  }
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={composedLabel}
-      onPress={onPress}
-      style={({ pressed }) => [pressed && { backgroundColor: colors.surfaceSunken }]}
-    >
-      {body}
+  // A static row is still ONE focus target with the composed label (UX.md §3), it just isn't a button.
+  const main = onPress ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={composedLabel} onPress={onPress} style={trailing ? styles.grow : null}>
+      {/* Children function, not a style function: RN 0.88 drops layout from the latter. */}
+      {({ pressed }) => content(pressed)}
     </Pressable>
+  ) : (
+    <View accessible accessibilityRole="text" accessibilityLabel={composedLabel} style={trailing ? styles.grow : null}>
+      {content(false)}
+    </View>
+  );
+
+  if (!trailing) {
+    return main;
+  }
+  // The trailing control (Follow, Join, a count) is a SIBLING of the row's target, never inside
+  // it: a button in a button swallows taps, folds into the parent for VoiceOver, and is invalid DOM on web.
+  return (
+    <View style={styles.line}>
+      {main}
+      <View style={styles.trailing}>{trailing}</View>
+    </View>
   );
 }
 
@@ -101,5 +103,8 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0, justifyContent: 'center' },
   title: { fontSize: 16, fontWeight: '600' },
   subtitle: { fontSize: 14, marginTop: 2 },
-  trailing: { marginStart: 'auto' },
+  line: { flexDirection: 'row', alignItems: 'center' },
+  grow: { flex: 1, minWidth: 0 },
+  rowBeforeTrailing: { paddingEnd: 12 },
+  trailing: { paddingEnd: 16 },
 });

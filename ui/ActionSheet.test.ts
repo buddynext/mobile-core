@@ -12,6 +12,8 @@ jest.mock('react-native', () => ({
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 jest.mock('../theme/ThemeProvider', () => ({ useColors: () => new Proxy({}, { get: () => '#000' }) }));
 jest.mock('./uiStrings', () => ({ useUiStrings: () => ({ cancel: 'Cancel' }) }));
+jest.mock('./skeletons', () => ({ SkeletonBlock: 'SkeletonBlock' }));
+jest.mock('lucide-react-native', () => ({ Check: 'Check' }));
 
 import { ActionSheet } from './ActionSheet';
 
@@ -36,5 +38,58 @@ describe('ActionSheet header', () => {
 
   it('renders exactly as before when header is omitted', () => {
     expect(render()).toEqual(['Title', 'First', 'Cancel']);
+  });
+});
+
+/** Every element of a type in the tree, Pressable child functions called unpressed; components are expanded. */
+function find(node: ReactNode, type: unknown, out: ReactElement<Record<string, unknown>>[] = []): ReactElement<Record<string, unknown>>[] {
+  if (typeof node === 'function') find((node as (s: { pressed: boolean }) => ReactNode)({ pressed: false }), type, out);
+  else if (Array.isArray(node)) node.forEach((n) => find(n, type, out));
+  else if (node && typeof node === 'object') {
+    const el = node as ReactElement<Record<string, unknown>>;
+    if (el.type === type) out.push(el);
+    if (typeof el.type === 'function') find((el.type as (p: unknown) => ReactNode)(el.props), type, out);
+    find(el.props.children as ReactNode, type, out);
+  }
+  return out;
+}
+
+describe('ActionSheet picker style', () => {
+  const picker = (extra = {}) =>
+    ActionSheet({
+      ...base,
+      title: 'Notify me about',
+      actions: [
+        { label: 'All posts', description: 'Notify me about everything here', selected: true, onPress: () => {} },
+        { label: 'None', description: 'No notifications from this space', selected: false, onPress: () => {} },
+      ],
+      ...extra,
+    });
+
+  it('puts the description on its own line and marks the current choice with a check, not text', () => {
+    const out = texts(picker());
+    expect(out).toEqual(['Notify me about', 'All posts', 'Notify me about everything here', 'None', 'No notifications from this space', 'Cancel']);
+    expect(out.join(' ')).not.toMatch(/current|—/);
+    expect(find(picker(), 'Check')).toHaveLength(1);
+  });
+
+  it('tells a screen reader which row is selected, with the description in its label', () => {
+    const rows = find(picker(), 'Pressable').filter((p) => p.props.accessibilityState);
+    expect(rows.map((r) => (r.props.accessibilityState as { selected?: boolean }).selected)).toEqual([true, false]);
+    expect(rows[0]!.props.accessibilityLabel).toBe('All posts, Notify me about everything here');
+  });
+
+  it('draws a grab handle on every sheet', () => {
+    expect(find(ActionSheet(base), 'View').some((v) => v.props.importantForAccessibility === 'no')).toBe(true);
+  });
+
+  it('holds its height with placeholder rows while loading, and draws no options', () => {
+    const el = picker({ loading: true, loadingRows: 4 });
+    expect(find(el, 'SkeletonBlock')).toHaveLength(4);
+    expect(texts(el)).toEqual(['Notify me about', 'Cancel']);
+  });
+
+  it('keeps a plain menu centred with no check', () => {
+    expect(find(ActionSheet(base), 'Check')).toHaveLength(0);
   });
 });

@@ -11,8 +11,8 @@
  * red, the new value is unreadable, not the test wrong.
  */
 
-import { deriveAccent, type Correction } from './derive';
-import { parseHex, type RGB } from './primitives';
+import { deriveAccent, whiteLabelFill, type Correction } from './derive';
+import { parseHex, toHex, type RGB } from './primitives';
 
 export type Scheme = 'light' | 'dark';
 
@@ -55,6 +55,15 @@ export interface Colors extends Neutrals, StatusFamily {
   accentMeetsAA: boolean;
   /** Focus indicator. Same value as accentInk — one ring, always visible. */
   focusRing: string;
+  /**
+   * `danger` as a FILL under a white label (count badges, a recording dot). `danger` itself is
+   * ink: light red in dark, so white on it fails. This is the same hue darkened until white
+   * reads at AA (whiteLabelFill), and equals `danger` in light.
+   */
+  dangerFill: string;
+  /** The media viewer's stage and the ink on it: black and white in both schemes (photos read best on black). */
+  stage: string;
+  stageInk: string;
 }
 
 /**
@@ -155,6 +164,9 @@ export function buildTheme(accent: string, scheme: Scheme): Theme {
       ...status,
       ...tokens,
       focusRing: tokens.accentInk,
+      dangerFill: toHex(whiteLabelFill(parseHex(status.danger)!)),
+      stage: '#000000',
+      stageInk: '#FFFFFF',
     },
     diagnostics: {
       requestedAccent: accent,

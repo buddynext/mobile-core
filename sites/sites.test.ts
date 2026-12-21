@@ -72,7 +72,7 @@ describe('verifySite', () => {
 
   it('unreachable when offline or a 5xx', async () => {
     expect(await verifySite('https://site.com', profile, answer(0, null, true))).toEqual({ kind: 'unreachable' });
-    expect(await verifySite('https://site.com', profile, answer(503, {}))).toEqual({ kind: 'unreachable' });
+    expect(await verifySite('https://site.com', profile, answer(503, {}))).toEqual({ kind: 'unreachable', serverError: true });
   });
 
   it('bypasses HTTP caches: every config read carries a cache-busting param', async () => {

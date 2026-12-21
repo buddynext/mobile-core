@@ -41,7 +41,8 @@ export type ProductGateStatus =
 
 /** What the fetch hands the gate. `status` lets a 404 read as wrong-site, not offline. */
 export type ProductConfigFetch =
-  | { reachable: false }
+  /** `serverError`: the host answered with a 5xx (it exists but is failing), not a network failure. */
+  | { reachable: false; serverError?: boolean }
   /** `serverUtc`: the HTTP Date of a 304, the only fresh server clock a kept body has. */
   | { reachable: true; status: number; body: unknown; serverUtc?: string | null };
 
@@ -77,7 +78,7 @@ export async function fetchProductConfig(
     });
   const result = await conditionalGet(http, `${normalizeSiteUrl(siteUrl)}${productConfigPath(profile)}`, cache);
   if (!result.ok || result.status >= SERVER_ERROR_FLOOR) {
-    return { reachable: false };
+    return result.ok ? { reachable: false, serverError: true } : { reachable: false };
   }
   return {
     reachable: true,

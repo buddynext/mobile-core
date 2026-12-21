@@ -10,7 +10,7 @@ it('avatar initials and badge counts ignore the system text size', () => {
 });
 
 it.each([
-  ['ui/ScreenHeader.tsx', 2],
+  ['ui/ScreenHeader.tsx', 3],
   ['ui/states.tsx', 3],
   ['ui/ActionSheet.tsx', 1],
   ['ui/ConfirmSheet.tsx', 1],

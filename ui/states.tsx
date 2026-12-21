@@ -3,8 +3,8 @@
  *
  * Every async surface renders exactly one of these. Skeleton is shaped like real content
  * (never a centred spinner — UX.md §9). Error and Offline are DIFFERENT: offline has its
- * own copy and no retry (it recovers on reconnect), because a "Try again" button that
- * cannot work while the radio is off is the shipped bug this split exists to kill.
+ * own copy ("Nothing saved here yet") and recovers on reconnect; its Retry is there because
+ * the network status can lag the real connection, never as the only way out.
  */
 
 import { Button } from './Button';
@@ -14,16 +14,68 @@ import { useUiStrings } from './uiStrings';
 import { isNetworkOffline } from '../net/networkState';
 import { useNetworkState } from '../net/useNetworkState';
 import { useSiteReachable } from '../net/siteReachability';
+import { openOnWebsite } from '../web/openOnWebsite';
+import { resolveWebsiteUrl } from '../web/resolveWebsiteUrl';
 import { useColors } from '../theme/ThemeProvider';
 import { radius, space, type } from '../theme/tokens';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-/** The list-row skeleton. Since 1.10.0 it shimmers (still under Reduce Motion); other shapes are in skeletons.tsx. */
-export function Skeleton({ height = 72, count = 6 }: { height?: number; count?: number }) {
+export interface SkeletonProps {
+  /**
+   * 'block' (default): plain rounded blocks `height` tall. 'row': avatar circle and two text
+   * lines (a member, space or conversation row). 'post': author row, two text lines and a
+   * media block (a feed post).
+   */
+  shape?: 'block' | 'row' | 'post';
+  /** Block height ('block' only). Default 72. */
+  height?: number;
+  /** How many to draw. Default 6 ('post': 2). */
+  count?: number;
+}
+
+/** The loading skeleton, shaped like the content it stands in for; other shapes are in skeletons.tsx. */
+export function Skeleton({ shape = 'block', height = 72, count }: SkeletonProps) {
+  const colors = useColors();
+  const n = count ?? (shape === 'post' ? 2 : 6);
+  if (shape === 'row') {
+    return (
+      <Shimmer style={styles.rows}>
+        {Array.from({ length: n }).map((_, i) => (
+          <View key={i} style={styles.skelLine}>
+            <SkeletonBlock width={44} height={44} round />
+            <View style={styles.skelText}>
+              <SkeletonBlock width="55%" height={14} />
+              <SkeletonBlock width="35%" height={12} />
+            </View>
+          </View>
+        ))}
+      </Shimmer>
+    );
+  }
+  if (shape === 'post') {
+    return (
+      <Shimmer style={styles.pad}>
+        {Array.from({ length: n }).map((_, i) => (
+          <View key={i} style={[styles.skelPost, { backgroundColor: colors.surface }]}>
+            <View style={styles.skelLine}>
+              <SkeletonBlock width={40} height={40} round />
+              <View style={styles.skelText}>
+                <SkeletonBlock width="45%" height={14} />
+                <SkeletonBlock width="25%" height={12} />
+              </View>
+            </View>
+            <SkeletonBlock width="85%" height={14} style={styles.skelInset} />
+            <SkeletonBlock width="60%" height={14} style={styles.skelInset} />
+            <SkeletonBlock aspectRatio={4 / 3} style={styles.skelMedia} />
+          </View>
+        ))}
+      </Shimmer>
+    );
+  }
   return (
     <Shimmer style={styles.pad}>
-      {Array.from({ length: count }).map((_, i) => (
+      {Array.from({ length: n }).map((_, i) => (
         <SkeletonBlock key={i} height={height} style={styles.skelRow} />
       ))}
     </Shimmer>
@@ -82,14 +134,29 @@ export function ErrorState({ onRetry, title, message }: ErrorStateProps) {
   );
 }
 
-export function OfflineState() {
+export interface OfflineStateProps {
+  /**
+   * Offline with nothing saved for this screen: says so ("Nothing saved here yet") and offers
+   * Retry, because the network status can lag the real connection. AsyncBoundary passes its
+   * refetch. Without it, the plain "You are offline" state that recovers on reconnect.
+   */
+  onRetry?: () => void;
+}
+
+export function OfflineState({ onRetry }: OfflineStateProps = {}) {
   const colors = useColors();
   const strings = useUiStrings();
   return (
     <View style={styles.center}>
-      <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{strings.offlineTitle}</Text>
+      <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>
+        {onRetry ? strings.offlineEmptyTitle : strings.offlineTitle}
+      </Text>
       <Text style={[styles.body, { color: colors.ink3 }]}>{strings.offlineMessage}</Text>
-      {/* No retry — reconnecting recovers it. */}
+      {onRetry ? (
+        <View style={styles.action}>
+          <Button label={strings.retry} variant="primary" onPress={onRetry} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -114,24 +181,49 @@ export function OfflineBar() {
   );
 }
 
+/** A page of the connected site, opened in the in-app browser (same check as WebsiteRow). */
+export interface WebsiteTarget {
+  siteUrl: string;
+  /** Path on the site, e.g. "/members/me/media/". */
+  path: string;
+}
+
+/**
+ * The "Open on the website" action: the app's own handler, else the target when it stays on
+ * the site, else none. The copy only mentions the website when this returns an action.
+ */
+function websiteAction(label: string, onOpenWebsite?: () => void, target?: WebsiteTarget): EmptyStateProps['action'] {
+  if (onOpenWebsite) return { label, onPress: onOpenWebsite };
+  if (target && resolveWebsiteUrl(target.siteUrl, target.path)) {
+    return { label, onPress: () => void openOnWebsite(target.siteUrl, target.path) };
+  }
+  return undefined;
+}
+
 export interface ModuleMissingStateProps {
   /** The missing module's name as the site shows it, e.g. "MediaVerse". */
   moduleName: string;
-  /** Offer the website (the feature may still work there). */
+  /** Offer the website (the feature may still work there) with the app's own handler. */
   onOpenWebsite?: () => void;
+  /** Or: the page to open on the website; the kit opens it in the in-app browser. */
+  openOnWebsite?: WebsiteTarget;
   icon?: EmptyStateProps['icon'];
 }
 
-/** The site lacks a plugin or module this screen needs. Calm, no Retry: retrying cannot install it. */
-export function ModuleMissingState({ moduleName, onOpenWebsite, icon }: ModuleMissingStateProps) {
+/**
+ * The site lacks a plugin or module this screen needs. Calm, no Retry: retrying cannot install
+ * it. It never says "use the website" without the button that does it.
+ */
+export function ModuleMissingState({ moduleName, onOpenWebsite, openOnWebsite: target, icon }: ModuleMissingStateProps) {
   const strings = useUiStrings();
   const fill = (text: string) => text.split('{module}').join(moduleName);
+  const action = websiteAction(strings.openOnWebsite, onOpenWebsite, target);
   return (
     <EmptyState
       title={fill(strings.moduleMissingTitle)}
-      message={fill(strings.moduleMissingMessage)}
+      message={fill(action ? strings.moduleMissingMessage : strings.moduleMissingMessageNoWebsite)}
       icon={icon}
-      action={onOpenWebsite ? { label: strings.openOnWebsite, onPress: onOpenWebsite } : undefined}
+      action={action}
     />
   );
 }
@@ -140,18 +232,21 @@ export interface AccessOnHoldStateProps {
   /** The server's own reason (the 403 body's message), shown instead of the generic copy. */
   message?: string;
   onOpenWebsite?: () => void;
+  /** Or: the account page to open on the website (in-app browser). */
+  openOnWebsite?: WebsiteTarget;
   icon?: EmptyStateProps['icon'];
 }
 
 /** A 403 that means the member's access is paused, not that the thing is private. No Retry. */
-export function AccessOnHoldState({ message, onOpenWebsite, icon }: AccessOnHoldStateProps) {
+export function AccessOnHoldState({ message, onOpenWebsite, openOnWebsite: target, icon }: AccessOnHoldStateProps) {
   const strings = useUiStrings();
+  const action = websiteAction(strings.openOnWebsite, onOpenWebsite, target);
   return (
     <EmptyState
       title={strings.accessOnHoldTitle}
-      message={message || strings.accessOnHoldMessage}
+      message={message || (action ? strings.accessOnHoldMessage : strings.accessOnHoldMessageNoWebsite)}
       icon={icon}
-      action={onOpenWebsite ? { label: strings.openOnWebsite, onPress: onOpenWebsite } : undefined}
+      action={action}
     />
   );
 }
@@ -168,6 +263,12 @@ export function InlineSpinner() {
 const styles = StyleSheet.create({
   pad: { padding: space.lg, gap: space.md },
   skelRow: { borderRadius: radius.md },
+  rows: { paddingVertical: space.sm },
+  skelLine: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 60, paddingVertical: space.sm },
+  skelText: { flex: 1, gap: space.sm },
+  skelInset: { marginHorizontal: space.lg },
+  skelMedia: { borderRadius: 0, marginTop: space.xs },
+  skelPost: { borderRadius: radius.md, paddingVertical: space.md, gap: space.sm, overflow: 'hidden' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.sm },
   title: { fontSize: type.headline.fontSize, fontWeight: '700', textAlign: 'center' },
   body: { ...type.body, textAlign: 'center', maxWidth: 320 },

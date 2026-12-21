@@ -461,11 +461,49 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   resolves false. `geo:` becomes Apple Maps on iOS. It is for links the app itself builds
   (a 2FA setup screen's otpauth:, a listing's phone button); RichText never sends otpauth: to it. Declare extra schemes (e.g. `otpauth`) in
   `ios.infoPlist.LSApplicationQueriesSchemes`.
-- **Gate states.** `<ModuleMissingState moduleName="MediaVerse" onOpenWebsite={open} />` when the
-  site lacks a module a screen needs, and `<AccessOnHoldState message={serverMessage(error)} />`
-  for a 403 that means the member's access is paused. Both are `EmptyState`s (no Retry; the
-  website button only when `onOpenWebsite` is given); words are the `moduleMissing*` /
-  `accessOnHold*` UiStrings (`{module}` is filled from the prop).
+- **Gate states.** `<ModuleMissingState moduleName="MediaVerse" openOnWebsite={{ siteUrl, path: '/media/' }} />`
+  when the site lacks a module a screen needs, and `<AccessOnHoldState message={serverMessage(error)} />`
+  for a 403 that means the member's access is paused. Both are `EmptyState`s with no Retry. The
+  "Open on the website" button comes from `onOpenWebsite` (your handler) or `openOnWebsite`
+  (a `WebsiteTarget`; the kit opens it in the in-app browser, and a path that would leave the
+  site draws no button). The copy only mentions the website when the button is there
+  (`moduleMissingMessage` vs `moduleMissingMessageNoWebsite`, same for `accessOnHold*`).
+- **Danger fill.** `colors.dangerFill` is `danger` as a fill under a white label (count badges,
+  a recording dot): the same hue darkened in dark mode until white reads at AA
+  (`whiteLabelFill`, the accent rule). `danger` stays the ink colour. Badge uses it.
+- **Disabled buttons.** `resolveButtonTreatment(variant, colors, disabled)` fades a disabled
+  button in solid colours, never layer opacity: a filled label stays a dimmed white in dark
+  mode and every disabled label still clears 3:1. Button applies it to every variant; a busy
+  button keeps its full colours with the spinner.
+- **Skeleton shapes.** `<Skeleton shape="post" />` (author row, two lines, media block) and
+  `<Skeleton shape="row" />` (avatar and two lines), next to the default `shape="block"`.
+- **Offline with nothing saved.** AsyncBoundary reads `query.fetchStatus` (pass the React Query
+  result as before): a paused fetch with no cached data draws `<OfflineState onRetry={refetch} />`,
+  "Nothing saved here yet" with Try again, instead of a skeleton forever. `OfflineState()` with
+  no props is unchanged.
+- **One sheet style.** ActionSheet has a grab handle and `loading` / `loadingRows` placeholder
+  rows that hold its height. Pickers pass `selected` (a check on the current choice, read out
+  as selected) and `description` (its own line): `{ label: t('allPosts'), description: t('allPostsHint'), selected: level === 'all', onPress }`.
+  Never put "(current)" or a dash-joined description in a label. PromptSheet has the same handle.
+- **MediaViewer.** `<MediaViewer visible={open} images={[{ uri, alt }]} startIndex={i} onClose={close} />`
+  (`/ui`): black stage, horizontal swipe, "2 / 5" counter, 44pt ✕, pinch-zoom on iOS (native
+  ScrollView zoom; Android and web have none, the kit has no gesture-handler peer), each image
+  labelled with its alt and position, swipe up/down to move between images with a screen reader.
+- **ListRow trailing is a sibling.** `trailing` (Follow, Join, a Switch) now sits beside the
+  row's button instead of inside it, so it is its own tap target and its own screen-reader
+  element. Subtitles wrap to two lines (`subtitleSingleLine` keeps one).
+- **HeaderAction.** `<ScreenHeader title={t('editProfile')} onBack={back} right={<HeaderAction label={t('save')} onPress={save} disabled={!dirty} busy={saving} />} />`
+  (`/ui`): an accent text action, 44pt, inset from the edge, with the disabled fade and a busy spinner.
+- **Switch.** `<Switch value={on} onValueChange={set} accessibilityLabel={title} />` (`/ui`): the
+  accent track, a 3:1 off track and an explicit near-white thumb (web drew teal).
+- **Sign-in screen.** Field errors show under their field with a danger outline and focus the
+  first bad field (`FormField inputRef`); the Show toggle, Forgot password, Create account and
+  the Terms/Privacy links are 44pt targets; the "accept the terms" reason sits under the
+  disabled Sign in button. A typed address that does not resolve or is not a community reads
+  "We couldn't find a community at <host>. Check the address." (`loginSiteNotFound`); offline
+  and 5xx stay connection errors. Opened from inside the app as Switch community, pass
+  `onClose` (a ✕) and `currentSiteUrl`: the saved sites show each site's name and logo from
+  its config (refreshed on every visit), the host only when it differs, and a check on the current one.
 
 ## Checking native peers
 

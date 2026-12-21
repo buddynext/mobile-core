@@ -55,7 +55,8 @@ export function Button({
   ...pressable
 }: ButtonProps) {
   const colors = useColors();
-  const treatment = resolveButtonTreatment(variant, colors);
+  // Disabled fades in solid colours (never layer opacity: that put dark text on dark-mode fills).
+  const treatment = resolveButtonTreatment(variant, colors, !!disabled);
   const inert = disabled || busy;
   const small = size === 'sm';
 
@@ -67,7 +68,7 @@ export function Button({
       hitSlop={small ? 6 : undefined}
       // Static style + a children function: on RN 0.88 layout returned from a
       // Pressable style function is not applied, so nothing goes through one.
-      style={[block && styles.block, inert && styles.inert, style]}
+      style={[block && styles.block, style]}
       {...pressable}
     >
       {({ pressed }) => (
@@ -114,7 +115,6 @@ const styles = StyleSheet.create({
     borderRadius: 17, // pill
   },
   block: { alignSelf: 'stretch' },
-  inert: { opacity: 0.5 },
   pressed: { opacity: 0.85 },
   label: { fontSize: type.callout.fontSize, fontWeight: '600' },
   labelSmall: { fontSize: type.subhead.fontSize, fontWeight: '600' },

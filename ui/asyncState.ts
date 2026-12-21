@@ -28,6 +28,11 @@ export interface AsyncInputs {
   isEmpty: boolean;
   /** Is the device offline right now? */
   isOffline: boolean;
+  /**
+   * React Query paused the fetch (`fetchStatus === 'paused'`): it is waiting for a connection.
+   * With nothing cached that is offline, not loading, even when the app passes no `isOffline`.
+   */
+  isPaused?: boolean;
 }
 
 /**
@@ -42,7 +47,7 @@ export interface AsyncInputs {
  *   4. error              -> ERROR.
  *   5. otherwise          -> LOADING.
  */
-export function selectAsyncState({ status, hasData, isEmpty, isOffline }: AsyncInputs): AsyncState {
+export function selectAsyncState({ status, hasData, isEmpty, isOffline, isPaused = false }: AsyncInputs): AsyncState {
   // 1. Offline but we have something cached — show it. Content wins over connectivity.
   if (hasData && isOffline) {
     return 'stale';
@@ -55,8 +60,9 @@ export function selectAsyncState({ status, hasData, isEmpty, isOffline }: AsyncI
 
   // No data in hand from here on.
 
-  // 3. Offline with nothing cached is NOT an error — it recovers on its own.
-  if (isOffline) {
+  // 3. Offline with nothing cached is NOT an error — it recovers on its own. A paused fetch
+  //    is the same thing seen from the query: otherwise it would be a skeleton forever.
+  if (isOffline || isPaused) {
     return 'offline';
   }
 

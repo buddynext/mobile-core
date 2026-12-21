@@ -292,3 +292,50 @@ export async function rememberTermsAccepted(storage: KeyValueStorage, siteUrl: s
 export function loginContentPadding(insets: { top: number; bottom: number }): { paddingTop: number; paddingBottom: number } {
   return { paddingTop: Math.max(48, insets.top + 24), paddingBottom: Math.max(48, insets.bottom + 24) };
 }
+
+/** Which sign-in field an error belongs under. */
+export interface CredentialErrors {
+  user?: string;
+  password?: string;
+}
+
+/**
+ * Field errors for the password form before it is sent: each empty field gets the message
+ * under it. The screen focuses the first one that has an error.
+ */
+export function credentialErrors(user: string, password: string, strings: Pick<UiStrings, 'loginUserMissing' | 'loginPasswordMissing'>): CredentialErrors {
+  return {
+    user: user.trim() ? undefined : strings.loginUserMissing,
+    password: password ? undefined : strings.loginPasswordMissing,
+  };
+}
+
+/** The site's host as a member typed it ("club.example.com"), for messages. */
+export function siteHost(siteUrl: string): string {
+  return siteUrl.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+}
+
+/**
+ * The message for a site that did not verify.
+ *
+ * An address the member just typed that answers with nothing usable (no product config, or no
+ * answer at all while the device is online) is almost always a typo or a site without the
+ * plugin: "We couldn't find a community at <host>". A saved or locked site that stops
+ * answering, a 5xx, or a device that is offline is a connection problem and says so.
+ */
+export function siteErrorMessage(
+  verdict: { kind: 'wrong-site' } | { kind: 'unreachable'; serverError?: boolean } | { kind: 'app-off'; message: string | null },
+  context: { typed: boolean; offline: boolean; host: string; product: string },
+  strings: Pick<UiStrings, 'loginSiteNotFound' | 'gateOfflineMessage' | 'gateWrongSiteTitle' | 'gateDisabledMessage'>
+): string {
+  const fill = (s: string) => s.replace('{product}', context.product);
+  const notFound = strings.loginSiteNotFound.replace('{host}', context.host);
+  switch (verdict.kind) {
+    case 'unreachable':
+      return context.typed && !context.offline && !verdict.serverError ? notFound : strings.gateOfflineMessage;
+    case 'wrong-site':
+      return context.typed ? notFound : fill(strings.gateWrongSiteTitle);
+    case 'app-off':
+      return verdict.message ?? fill(strings.gateDisabledMessage);
+  }
+}

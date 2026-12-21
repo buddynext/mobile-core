@@ -13,7 +13,7 @@
  * result to `onSignedIn`; the app sets its session and starts its cache there.
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -23,9 +23,10 @@ import {
   StyleSheet,
   Text,
   View,
+  type TextInput,
 } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
-import { Check } from 'lucide-react-native';
+import { Check, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 
@@ -36,14 +37,17 @@ import type { ProductProfile } from '../config/productConfig';
 import { createSiteStore, type SiteStore } from '../sites/siteStore';
 import { createMemoryStorage } from '../storage/keyValueStorage';
 import { verifySite, type SiteVerdict } from '../sites/verifySite';
+import { isNetworkOffline } from '../net/networkState';
+import { useNetworkState } from '../net/useNetworkState';
 import { useColors } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
 import { FormField } from '../ui/FormField';
 import { headingMaxScale } from '../ui/largeText';
-import { useUiStrings, type UiStrings } from '../ui/uiStrings';
+import { useUiStrings } from '../ui/uiStrings';
 import { openAppStorage } from '../offline/runtime';
 import {
   accountLinks,
+  credentialErrors,
   legalLinks,
   passwordErrorKind,
   passwordErrorMessage,
@@ -53,12 +57,16 @@ import {
   rememberTermsAccepted,
   selectDoors,
   signInHeld,
+  siteErrorMessage,
+  siteHost,
   siteUrlFromInput,
   loginContentPadding,
   termsGate,
   termsStep,
 } from './loginModel';
 import { SiteSwitcher } from './SiteSwitcher';
+
+type Input = ComponentRef<typeof TextInput>;
 
 /** The product, plus what the sign-in handshakes need. Usually spread from the brand profile. */
 export interface LoginProduct extends ProductProfile {
@@ -106,21 +114,16 @@ export interface LoginScreenProps {
    * storage) and remove it from `sites`. Defaults to only removing it from `sites`.
    */
   onRemoveSite?: (siteUrl: string) => void | Promise<void>;
+  /**
+   * Opened from inside the app ("Switch community"): draws a ✕ that calls this, so the member
+   * can go back to the community they are in. Omit on the signed-out sign-in route.
+   */
+  onClose?: () => void;
+  /** The community the member is on now (Switch community): its saved row carries a check. Defaults to the active site. */
+  currentSiteUrl?: string | null;
 }
 
 type Ready = Extract<SiteVerdict, { kind: 'ok' }>;
-
-function verdictMessage(verdict: Exclude<SiteVerdict, { kind: 'ok' }>, strings: UiStrings, product: string): string {
-  const fill = (s: string) => s.replace('{product}', product);
-  switch (verdict.kind) {
-    case 'unreachable':
-      return strings.gateOfflineMessage;
-    case 'wrong-site':
-      return fill(strings.gateWrongSiteTitle);
-    case 'app-off':
-      return verdict.message ?? fill(strings.gateDisabledMessage);
-  }
-}
 
 export function LoginScreen({
   product,
@@ -134,6 +137,8 @@ export function LoginScreen({
   deviceName,
   footerSlot,
   onRemoveSite,
+  onClose,
+  currentSiteUrl,
 }: LoginScreenProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -154,6 +159,12 @@ export function LoginScreen({
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Errors that belong to one field are drawn under it, outlined; `error` is for the rest.
+  const [fieldErrors, setFieldErrors] = useState<{ user?: string; password?: string }>({});
+  const userInput = useRef<Input>(null);
+  const passwordInput = useRef<Input>(null);
+  const addressInput = useRef<Input>(null);
+  const offline = isNetworkOffline(useNetworkState());
   // The built-in terms step (1.11.1): accepted per site and terms URL, in the app's storage.
   const legal = useMemo(() => legalLinks(ready?.legal), [ready]);
   const [accepted, setAccepted] = useState(false);
@@ -185,10 +196,13 @@ export function LoginScreen({
     const verdict = await verifySite(siteUrl, product);
     setChecking(false);
     if (verdict.kind !== 'ok') {
-      setSiteError(verdictMessage(verdict, strings, product.name));
+      // `remember` = an address the member just typed: a miss there is most likely the address.
+      setSiteError(siteErrorMessage(verdict, { typed: remember, offline, host: siteHost(siteUrl), product: product.name }, strings));
+      if (remember) addressInput.current?.focus();
       return;
     }
-    if (remember && sites) {
+    // Save a typed site, and refresh a saved one's name and logo from its current config.
+    if (sites && (remember || sites.getState().sites.some((s) => s.siteUrl === verdict.siteUrl))) {
       await sites.getState().addSite({ siteUrl: verdict.siteUrl, name: verdict.name, logo: verdict.logo, accent: verdict.accent });
     }
     setError(null);
@@ -221,6 +235,7 @@ export function LoginScreen({
     const url = siteUrlFromInput(address);
     if (!url) {
       setSiteError(strings.loginSiteInvalid);
+      addressInput.current?.focus();
       return;
     }
     void openSite(url, true);
@@ -233,8 +248,11 @@ export function LoginScreen({
 
   const signInWithPassword = async () => {
     if (!ready || busy || held) return;
-    if (!user.trim() || !password) {
-      setError(strings.loginMissing);
+    const missing = credentialErrors(user, password, strings);
+    setFieldErrors(missing);
+    if (missing.user || missing.password) {
+      setError(null);
+      (missing.user ? userInput : passwordInput).current?.focus();
       return;
     }
     setBusy(true);
@@ -253,10 +271,15 @@ export function LoginScreen({
       await finish(result);
       return;
     }
-    if (passwordErrorKind(result.code, result.status) !== 'wrong') {
-      setPassword('');
+    const message = passwordErrorMessage(result.code, result.status, result.message, strings);
+    if (passwordErrorKind(result.code, result.status) === 'wrong') {
+      // A wrong password belongs under the password field; keep what was typed to fix it.
+      setFieldErrors({ password: message });
+      passwordInput.current?.focus();
+      return;
     }
-    setError(passwordErrorMessage(result.code, result.status, result.message, strings));
+    setPassword('');
+    setError(message);
   };
 
   const signInOnWebsite = async (provider?: string) => {
@@ -278,6 +301,7 @@ export function LoginScreen({
   const changeSite = async () => {
     setReady(null);
     setError(null);
+    setFieldErrors({});
     setAddress('');
     await sites?.getState().setActive(null);
   };
@@ -289,6 +313,16 @@ export function LoginScreen({
 
   return (
     <KeyboardAvoidingView style={[styles.fill, { backgroundColor: colors.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {onClose ? (
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={strings.close}
+          style={[styles.close, { top: insets.top + 4 }]}
+        >
+          <X size={24} color={colors.ink} />
+        </Pressable>
+      ) : null}
       <ScrollView contentContainerStyle={[styles.content, loginContentPadding(insets)]} keyboardShouldPersistTaps="handled">
         {notice ? (
           <Text style={[styles.notice, { color: colors.ink2, backgroundColor: colors.surfaceSunken }]} accessibilityLiveRegion="polite">
@@ -310,13 +344,18 @@ export function LoginScreen({
               <FormField
                 label={strings.loginSiteLabel}
                 value={address}
-                onChangeText={setAddress}
+                onChangeText={(next) => {
+                  setAddress(next);
+                  setSiteError(null);
+                }}
                 placeholder={strings.loginSitePlaceholder}
                 keyboard="url"
                 autoCapitalize="none"
+                error={siteError ?? undefined}
+                inputRef={addressInput}
               />
             )}
-            {siteError ? <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">{siteError}</Text> : null}
+            {siteError && lockedSiteUrl ? <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">{siteError}</Text> : null}
             <Button
               label={lockedSiteUrl ? strings.retry : strings.loginSiteContinue}
               block
@@ -326,6 +365,7 @@ export function LoginScreen({
               <View style={styles.saved}>
                 <SiteSwitcher
                   sites={savedSites}
+                  currentSiteUrl={currentSiteUrl ?? activeSiteUrl}
                   onSelect={(url) => void chooseSaved(url)}
                   onRemove={(url) => void (onRemoveSite ? onRemoveSite(url) : sites.getState().removeSite(url))}
                 />
@@ -340,7 +380,7 @@ export function LoginScreen({
               {strings.loginTitle.replace('{site}', ready.name)}
             </Text>
             {lockedSiteUrl ? null : (
-              <Pressable onPress={() => void changeSite()} accessibilityRole="button" hitSlop={8} style={styles.change}>
+              <Pressable onPress={() => void changeSite()} accessibilityRole="button" style={styles.change}>
                 <Text style={[styles.link, { color: colors.accentInk }]}>
                   {ready.siteUrl.replace(/^https?:\/\//, '')} · {strings.loginChangeSite}
                 </Text>
@@ -377,8 +417,7 @@ export function LoginScreen({
                         testID={link.key === 'terms' ? 'terms-link' : `${link.key}-link`}
                         onPress={() => void openPage(link.url)}
                         accessibilityRole="link"
-                        hitSlop={8}
-                        style={styles.legalLink}
+                        style={styles.linkTarget}
                       >
                         <Text style={[styles.link, { color: colors.accentInk }]}>{link.label}</Text>
                       </Pressable>
@@ -387,31 +426,46 @@ export function LoginScreen({
                 </View>
               );
             })() : null}
-            {held ? <Text style={[styles.body, { color: colors.ink3 }]}>{strings.loginTermsRequired}</Text> : null}
 
             {doors.password ? (
               <View style={styles.form}>
                 <FormField
                   label={strings.loginUserLabel}
                   value={user}
-                  onChangeText={setUser}
+                  onChangeText={(next) => {
+                    setUser(next);
+                    setFieldErrors((e) => ({ ...e, user: undefined }));
+                  }}
                   autoCapitalize="none"
                   keyboard="email-address"
+                  error={fieldErrors.user}
+                  inputRef={userInput}
                 />
-                <FormField label={strings.loginPasswordLabel} value={password} onChangeText={setPassword} secure />
+                <FormField
+                  label={strings.loginPasswordLabel}
+                  value={password}
+                  onChangeText={(next) => {
+                    setPassword(next);
+                    setFieldErrors((e) => ({ ...e, password: undefined }));
+                  }}
+                  secure
+                  error={fieldErrors.password}
+                  inputRef={passwordInput}
+                />
                 <Button label={strings.loginSubmit} block busy={busy} disabled={held} onPress={() => void signInWithPassword()} />
+                {held ? <HeldReason text={strings.loginTermsRequired} color={colors.ink2} /> : null}
               </View>
             ) : null}
 
             {links.register || links.lostPassword ? (
               <View style={styles.links}>
                 {links.lostPassword ? (
-                  <Pressable onPress={() => void openPage(links.lostPassword!)} accessibilityRole="link" hitSlop={8}>
+                  <Pressable onPress={() => void openPage(links.lostPassword!)} accessibilityRole="link" style={styles.linkTarget}>
                     <Text style={[styles.link, { color: colors.accentInk }]}>{strings.loginForgotPassword}</Text>
                   </Pressable>
                 ) : null}
                 {links.register ? (
-                  <Pressable onPress={() => void openPage(links.register!)} accessibilityRole="link" hitSlop={8}>
+                  <Pressable onPress={() => void openPage(links.register!)} accessibilityRole="link" style={styles.linkTarget}>
                     <Text style={[styles.link, { color: colors.accentInk }]}>{strings.loginCreateAccount}</Text>
                   </Pressable>
                 ) : null}
@@ -433,6 +487,8 @@ export function LoginScreen({
             {doors.password ? <Text style={[styles.or, { color: colors.ink3 }]}>{strings.loginOr}</Text> : null}
 
             <View style={styles.form}>
+              {/* Without a password form, the reason sits with the website buttons it disables. */}
+              {held && !doors.password ? <HeldReason text={strings.loginTermsRequired} color={colors.ink2} /> : null}
               {doors.providers.map((provider) => (
                 <Button
                   key={provider.id}
@@ -459,6 +515,15 @@ export function LoginScreen({
   );
 }
 
+/** Why the sign-in buttons are disabled, next to them (never a disabled button with no reason). */
+function HeldReason({ text, color }: { text: string; color: string }) {
+  return (
+    <Text style={[styles.held, { color }]} accessibilityLiveRegion="polite">
+      {text}
+    </Text>
+  );
+}
+
 // A store with no sites, so the hooks above run in the same order with or without `sites`.
 const FALLBACK_STORE = createSiteStore({ storage: createMemoryStorage() });
 
@@ -470,7 +535,10 @@ const styles = StyleSheet.create({
   body: { fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 8 },
   notice: { fontSize: 14, lineHeight: 20, padding: 12, borderRadius: 10, marginBottom: 16, maxWidth: 420, alignSelf: 'center', textAlign: 'center', overflow: 'hidden' },
   spinner: { marginVertical: 24 },
-  change: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
+  change: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  linkTarget: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
+  held: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  close: { position: 'absolute', start: 8, zIndex: 1, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   link: { fontSize: 14, fontWeight: '600' },
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, minHeight: 44, alignItems: 'center' },
   form: { gap: 12 },
@@ -482,5 +550,4 @@ const styles = StyleSheet.create({
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   agree: { flex: 1, fontSize: 15, lineHeight: 22 },
   legalLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16 },
-  legalLink: { minHeight: 40, justifyContent: 'center' },
 });

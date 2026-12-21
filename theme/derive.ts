@@ -75,6 +75,24 @@ export interface AccentDerivation {
 }
 
 /**
+ * A fill that carries a WHITE label: the colour itself when white already reads on it at
+ * AA, else the same hue darkened just until it does. One rule for every filled token in the
+ * dark scheme (accent buttons, danger badges): never a dark label on a dark-mode fill.
+ */
+export function whiteLabelFill(fill: RGB): RGB {
+  if (contrastRatio(WHITE, fill) >= AA_TEXT) {
+    return fill;
+  }
+  for (let keep = 0.99; keep >= 0.4; keep -= 0.01) {
+    const candidate = mix(fill, BLACK, keep);
+    if (contrastRatio(WHITE, candidate) >= AA_TEXT) {
+      return candidate;
+    }
+  }
+  return fill;
+}
+
+/**
  * Derive the accent tokens for one scheme.
  *
  * `backgrounds` must list EVERY surface these tokens can land on — page, card, sunken.
@@ -140,14 +158,8 @@ export function deriveAccent(input: string, backgrounds: RGB[]): AccentDerivatio
   // from the brand above.
   const isDark = relativeLuminance(backgrounds[0]!) < 0.18;
   let fill = accent;
-  if (isDark && contrastRatio(WHITE, accent) < AA_TEXT) {
-    for (let keep = 0.99; keep >= 0.4; keep -= 0.01) {
-      const candidate = mix(accent, BLACK, keep);
-      if (contrastRatio(WHITE, candidate) >= AA_TEXT) {
-        fill = candidate;
-        break;
-      }
-    }
+  if (isDark) {
+    fill = whiteLabelFill(accent);
     if (fill !== accent) {
       corrections.push({
         token: 'accent',

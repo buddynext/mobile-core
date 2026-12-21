@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SheetHandle } from './ActionSheet';
 import { Button } from './Button';
 import { headingMaxScale } from './largeText';
 import { useColors } from '../theme/ThemeProvider';
@@ -74,6 +75,7 @@ export function PromptSheet({
             accessibilityViewIsModal
             style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.line, paddingBottom: insets.bottom + 16 }]}
           >
+            <SheetHandle />
             <Text accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(17)} style={[styles.title, { color: colors.ink }]}>
               {title}
             </Text>
@@ -104,7 +106,7 @@ export function PromptSheet({
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  sheet: { borderTopStartRadius: 20, borderTopEndRadius: 20, borderTopWidth: 1, padding: 20, gap: 12 },
+  sheet: { borderTopStartRadius: 20, borderTopEndRadius: 20, borderTopWidth: 1, padding: 20, paddingTop: 8, gap: 12 },
   title: { fontSize: 17, fontWeight: '700' },
   input: { borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontSize: 16 },
   error: { fontSize: 14 },

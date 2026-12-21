@@ -13,8 +13,8 @@ export type SiteVerdict =
   | { kind: 'ok'; siteUrl: string; name: string; logo?: string; accent?: string; auth: AuthConfig; legal: unknown }
   /** The site answered, but not with this product's app config. */
   | { kind: 'wrong-site' }
-  /** Offline, timeout or a server error: try again. */
-  | { kind: 'unreachable' }
+  /** Offline, timeout, a host that does not resolve, or a server error (`serverError`): try again. */
+  | { kind: 'unreachable'; serverError?: boolean }
   /** The app is off on this site; `message` is the plugin's reason when it gives one. */
   | { kind: 'app-off'; message: string | null };
 
@@ -29,7 +29,7 @@ export async function verifySite(
 ): Promise<SiteVerdict> {
   const fetched = await fetchProductConfig(siteUrl, profile, options);
   if (!fetched.reachable) {
-    return { kind: 'unreachable' };
+    return fetched.serverError ? { kind: 'unreachable', serverError: true } : { kind: 'unreachable' };
   }
   const config = fetched.status >= 200 && fetched.status < 300 ? readProductConfig(fetched.body, profile) : null;
   if (!config) {
