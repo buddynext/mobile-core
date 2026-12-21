@@ -120,7 +120,22 @@ export default ({ config }: ConfigContext): ExpoConfig => brandExpoConfig(brand,
 ```
 
 `defineBrand` checks the id, name, slug, scheme, bundle id, Android package, accent, locked
-site URL, module list and `product`, and throws naming the field. `APP_BRAND` picks the
+site URL, module list, `product` and the optional assets, and throws naming the field.
+
+Per-brand assets (optional; unset keeps app.json's), paths from the app root:
+
+```js
+// brand/acme.js
+module.exports = {
+  ...,
+  icon: './brand/acme/icon.png', // 1024x1024 PNG -> `icon`
+  adaptiveIcon: { foregroundImage: './brand/acme/adaptive.png', backgroundColor: '#0E7490' }, // replaces android.adaptiveIcon
+  splash: { image: './brand/acme/splash.png', backgroundColor: '#0E7490', imageWidth: 200 }, // -> expo-splash-screen plugin
+};
+```
+
+`brandExpoConfig` writes them: `splash` merges into the `expo-splash-screen` plugin entry
+(keeping options such as `resizeMode`), or adds the entry when app.json has none. `APP_BRAND` picks the
 profile (set it per build profile in `eas.json`); unset means `default`.
 
 ## Leaving the app (1.6.0)

@@ -36,6 +36,11 @@ describe('defineBrand', () => {
     ['lockedSiteUrl', { lockedSiteUrl: 'ftp://x' }, /lockedSiteUrl/],
     ['modules', { modules: ['feed', 'feed'] }, /modules lists "feed" twice/],
     ['product.unwrap', { product: { name: 'X', namespace: 'x/v1', unwrap: 'data' } }, /product\.unwrap must be a function/],
+    ['icon', { icon: '' }, /icon must be a path/],
+    ['adaptiveIcon.foregroundImage', { adaptiveIcon: {} }, /adaptiveIcon\.foregroundImage must be a path/],
+    ['splash.image', { splash: { backgroundColor: '#fff' } }, /splash\.image must be a path/],
+    ['splash.backgroundColor', { splash: { image: './s.png', backgroundColor: 'white' } }, /splash\.backgroundColor "white"/],
+    ['splash.imageWidth', { splash: { image: './s.png', imageWidth: -1 } }, /splash\.imageWidth/],
   ])('names the field: %s', (_field, override, message) => {
     expect(() => defineBrand({ ...DEFAULT, ...override } as unknown as BrandProfile)).toThrow(message);
   });
@@ -69,6 +74,37 @@ describe('brandExpoConfig', () => {
       android: { permissions: ['X'], package: 'com.acme.circle' },
       extra: { brand: 'test-whitelabel' },
     });
+  });
+
+  it('sets the brand icon, adaptive icon and splash, keeping the splash entry\'s other options', () => {
+    const base = {
+      icon: './assets/icon.png',
+      android: { adaptiveIcon: { foregroundImage: './assets/fg.png', backgroundImage: './assets/bg.png' } },
+      plugins: ['expo-router', ['expo-splash-screen', { image: './assets/splash.png', resizeMode: 'contain', imageWidth: 200 }]],
+    };
+    const out = brandExpoConfig(
+      {
+        ...WHITE_LABEL,
+        icon: './brand/acme/icon.png',
+        adaptiveIcon: { foregroundImage: './brand/acme/fg.png', backgroundColor: '#0E7490' },
+        splash: { image: './brand/acme/splash.png', backgroundColor: '#0E7490' },
+      },
+      base
+    );
+    expect(out.icon).toBe('./brand/acme/icon.png');
+    expect(out.android.adaptiveIcon).toEqual({ foregroundImage: './brand/acme/fg.png', backgroundColor: '#0E7490' });
+    expect((out as { plugins: unknown[] }).plugins).toEqual([
+      'expo-router',
+      ['expo-splash-screen', { image: './brand/acme/splash.png', resizeMode: 'contain', imageWidth: 200, backgroundColor: '#0E7490' }],
+    ]);
+    expect(base.plugins[1]).toEqual(['expo-splash-screen', { image: './assets/splash.png', resizeMode: 'contain', imageWidth: 200 }]);
+  });
+
+  it('adds a splash entry when app.json has none, and leaves icon and plugins alone when unset', () => {
+    const withSplash = brandExpoConfig({ ...DEFAULT, splash: { image: './s.png' } }, { plugins: ['expo-router'] }) as { plugins: unknown[] };
+    expect(withSplash.plugins).toEqual(['expo-router', ['expo-splash-screen', { resizeMode: 'contain', image: './s.png' }]]);
+    const base = { icon: './assets/icon.png', plugins: ['expo-router'] };
+    expect(brandExpoConfig(DEFAULT, base)).toMatchObject(base);
   });
 
   it('loads in plain Node, as app.config.ts needs', () => {
