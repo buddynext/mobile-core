@@ -170,9 +170,9 @@ export function deriveAccent(input: string, backgrounds: RGB[]): AccentDerivatio
   return {
     tokens: {
       accent: toHex(fill),
-      // Measured against the FILL, not the background — this is the label sitting on top.
-      // whiteLabelFill always reaches AA for an sRGB colour; the fallback only guards that loop.
-      accentFg: toHex(contrastRatio(WHITE, fill) >= AA_TEXT ? WHITE : readableForeground(fill)),
+      // whiteLabelFill reaches AA on every sRGB colour (white itself ends at #747474, 4.67:1);
+      // fillPairs.test.ts measures it across the accent corpus.
+      accentFg: toHex(WHITE),
       accentInk,
       accentBorder,
       accentMeetsAA: minContrast(fill, backgrounds) >= AA_UI,
