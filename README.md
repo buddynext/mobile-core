@@ -411,6 +411,11 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 - `useT()` is `t` for components; `flatCatalog(locale?)` flattens a bundled catalog (for a
   server string lookup); `deviceLanguage()` is the raw device language code.
 
+## Kit additions (unreleased)
+
+- **CachedImage `fill`.** `<CachedImage uri={cover} fill />` fills a parent that already has
+  its size (a fixed tile, a hero). `width="100%" height="100%"` works too. `onError` is kept.
+
 ## Checking native peers
 
 Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile-core-check-peers && tsc --noEmit`). Run from the app root, it exits non-zero and lists every required peer of the kit that is missing from your `dependencies` or installed outside the kit's range; optional peers are only listed. Required peers are every native module the kit loads at start (`expo-crypto`, `expo-secure-store`, `expo-web-browser`, `react-native-safe-area-context`, `lucide-react-native`); optional ones are loaded lazily or only by an opt-in entry (`/push`, `/i18n`, `/offline`).
