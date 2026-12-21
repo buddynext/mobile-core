@@ -2,8 +2,8 @@
  * RichText's pure half: the site's sanitized HTML subset -> a small block tree, plain-text
  * linkifying, and the link decision. No react-native, so node jest covers all of it.
  *
- * Handled: p, br, strong/b, em/i, a, ul/ol/li, blockquote, h1-h6 (drawn as h2-h4), img.
- * Container tags (div, figure, section, span, code, ...) keep their content; script, style,
+ * Handled: p, br, strong/b, em/i, code, pre, a, ul/ol/li, blockquote, h1-h6, img.
+ * Container tags (div, figure, section, span, ...) keep their content; script, style,
  * iframe and similar drop theirs. This is a renderer for HTML the plugin already sanitized,
  * not a sanitizer: links and images still pass the kit's URL checks before they are used.
  */
@@ -14,15 +14,17 @@ import { systemLinkUrl } from './openSystemLinkModel';
 export type RichInline =
   | { kind: 'text'; text: string }
   | { kind: 'br' }
-  | { kind: 'strong' | 'em'; children: RichInline[] }
+  | { kind: 'strong' | 'em' | 'code'; children: RichInline[] }
   | { kind: 'link'; href: string; children: RichInline[] };
 
 export type RichBlock =
   | { kind: 'paragraph'; children: RichInline[] }
-  | { kind: 'heading'; level: 2 | 3 | 4; children: RichInline[] }
+  | { kind: 'heading'; level: 1 | 2 | 3 | 4 | 5 | 6; children: RichInline[] }
+  /** <pre>: the text exactly as written, whitespace and newlines kept. */
+  | { kind: 'code'; text: string }
   | { kind: 'list'; ordered: boolean; items: RichBlock[][] }
   | { kind: 'quote'; children: RichBlock[] }
-  | { kind: 'image'; src: string; alt: string; aspectRatio?: number };
+  | { kind: 'image'; src: string; alt: string; width?: number; height?: number; aspectRatio?: number };
 
 type El = { tag: string; attrs: Record<string, string>; children: Node[] };
 type Node = string | El;
@@ -119,6 +121,8 @@ function inlines(nodes: Node[]): RichInline[] {
       out.push({ kind: 'strong', children: inlines(node.children) });
     } else if (node.tag === 'em' || node.tag === 'i') {
       out.push({ kind: 'em', children: inlines(node.children) });
+    } else if (node.tag === 'code' || node.tag === 'kbd' || node.tag === 'samp') {
+      out.push({ kind: 'code', children: inlines(node.children) });
     } else if (node.tag === 'a' && node.attrs.href) {
       out.push({ kind: 'link', href: node.attrs.href, children: inlines(node.children) });
     } else if (node.tag !== 'img' && node.tag !== 'hr') {
@@ -159,6 +163,11 @@ function numberAttr(value: string | undefined): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+/** A <pre>'s text as written: <br> is a newline, other tags keep only their text. */
+function rawText(nodes: Node[]): string {
+  return nodes.map((n) => (typeof n === 'string' ? n : n.tag === 'br' ? '\n' : rawText(n.children))).join('');
+}
+
 function blocks(nodes: Node[]): RichBlock[] {
   const out: RichBlock[] = [];
   let pending: Node[] = [];
@@ -176,7 +185,11 @@ function blocks(nodes: Node[]): RichBlock[] {
     const { tag } = node;
     if (/^h[1-6]$/.test(tag)) {
       const children = tidy(inlines(node.children));
-      if (children) out.push({ kind: 'heading', level: Math.min(4, Math.max(2, Number(tag[1]))) as 2 | 3 | 4, children });
+      if (children) out.push({ kind: 'heading', level: Number(tag[1]) as 1 | 2 | 3 | 4 | 5 | 6, children });
+    } else if (tag === 'pre') {
+      // HTML drops one newline right after <pre>; the trailing one is just the closing tag's line.
+      const text = rawText(node.children).replace(/^\r?\n/, '').replace(/\s+$/, '');
+      if (text.trim()) out.push({ kind: 'code', text });
     } else if (tag === 'ul' || tag === 'ol') {
       const items = node.children
         .filter((c) => typeof c !== 'string' || c.trim() !== '')
@@ -191,7 +204,7 @@ function blocks(nodes: Node[]): RichBlock[] {
       if (src) {
         const w = numberAttr(node.attrs.width);
         const h = numberAttr(node.attrs.height);
-        out.push({ kind: 'image', src, alt: node.attrs.alt ?? '', ...(w && h ? { aspectRatio: w / h } : {}) });
+        out.push({ kind: 'image', src, alt: node.attrs.alt ?? '', ...(w ? { width: w } : {}), ...(h ? { height: h } : {}), ...(w && h ? { aspectRatio: w / h } : {}) });
       }
     } else {
       // Containers (div, figure, p holding an image, a link around an image): their content, as blocks.
@@ -228,6 +241,7 @@ function blocksText(list: RichBlock[]): string {
     .map((b) => {
       if (b.kind === 'paragraph' || b.kind === 'heading') return inlineText(b.children);
       if (b.kind === 'quote') return blocksText(b.children);
+      if (b.kind === 'code') return b.text;
       if (b.kind === 'list') return b.items.map((item, i) => `${b.ordered ? `${i + 1}.` : '•'} ${blocksText(item)}`).join('\n');
       return b.alt;
     })
@@ -238,6 +252,21 @@ function blocksText(list: RichBlock[]): string {
 /** Server HTML as plain text (previews, notifications, share text): tags gone, entities decoded, paragraphs kept. */
 export function htmlToText(html: string): string {
   return blocksText(parseRichHtml(html)).replace(/\u00a0/g, ' ').trim();
+}
+
+/**
+ * The URL a paragraph is made of, or null: one bare URL alone, or one link whose text is its own
+ * href. Apps show a link card for it. Not checked here: pass it through `linkTarget` first.
+ */
+export function soleUrl(children: RichInline[]): string | null {
+  if (children.length !== 1) return null;
+  const node = children[0];
+  if (node.kind === 'text') {
+    const text = node.text.trim();
+    return text.match(TEXT_URL)?.[0] === text ? text : null;
+  }
+  if (node.kind === 'link') return inlineText(node.children).trim() === node.href.trim() ? node.href.trim() : null;
+  return null;
 }
 
 /** An http(s) URL in plain text; trailing sentence punctuation stays outside ("see https://x.com." links the URL). */
