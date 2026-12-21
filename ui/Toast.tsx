@@ -16,6 +16,7 @@ import { routeToast, toastBottom, toastDuration } from './toastModel';
 type ToastFn = (message: string) => void;
 
 const ToastContext = createContext<ToastFn | null>(null);
+const ClearanceContext = createContext<(height: number) => void>(() => undefined);
 
 // The mounted host's toast, so non-React code (shareLink) can acknowledge. Null until a provider mounts.
 let hostToast: ToastFn | null = null;
@@ -31,6 +32,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const [message, setMessage] = useState<string | null>(null);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [clearance, setClearance] = useState(0);
   const opacity = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -76,14 +78,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={toast}>
-      {children}
+      <ClearanceContext.Provider value={setClearance}>{children}</ClearanceContext.Provider>
       {message !== null ? (
         <Animated.View
           pointerEvents="none"
           accessibilityLiveRegion="polite"
           style={[
             styles.toast,
-            { backgroundColor: colors.ink, bottom: toastBottom(insets.bottom, keyboardHeight), opacity },
+            { backgroundColor: colors.ink, bottom: toastBottom(insets.bottom, keyboardHeight, clearance), opacity },
           ]}
         >
           <Text style={[styles.text, { color: colors.bg }]} numberOfLines={4}>
@@ -101,6 +103,19 @@ export function useToast(): ToastFn {
     throw new Error('useToast must be used within a <ToastProvider>.');
   }
   return toast;
+}
+
+/**
+ * Keep toasts above a bar pinned to the screen's bottom (a tab bar) while the caller is mounted
+ * and `height` is its full height, safe area included. Pass 0 when the bar is not on screen
+ * (a pushed screen covers it). The last caller wins; unmounting clears it.
+ */
+export function useToastClearance(height: number): void {
+  const set = useContext(ClearanceContext);
+  useEffect(() => {
+    set(height);
+    return () => set(0);
+  }, [height, set]);
 }
 
 const styles = StyleSheet.create({

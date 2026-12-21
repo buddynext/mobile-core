@@ -35,7 +35,7 @@ export { useRefreshControl } from './useRefreshControl';
 export type { BackRouter } from './navigation';
 export { ConfirmSheetProvider, useConfirm } from './ConfirmSheet';
 export type { ConfirmOptions } from './ConfirmSheet';
-export { ToastProvider, showToast, useToast } from './Toast';
+export { ToastProvider, showToast, useToast, useToastClearance } from './Toast';
 export { ActionSheet } from './ActionSheet';
 export type { ActionSheetProps, SheetAction } from './ActionSheet';
 export { CachedImage } from './CachedImage';
