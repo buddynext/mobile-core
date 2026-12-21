@@ -49,7 +49,8 @@ function isRouteMissing(error: unknown): boolean {
 export function errorStatus(error: unknown): number | undefined {
   const e = (error ?? {}) as ErrorLike;
   const s = e.response?.status ?? e.status;
-  return typeof s === 'number' ? s : undefined;
+  // 0 is XHR/fetch wrappers' "no answer" (network drop): same as no status at all.
+  return typeof s === 'number' && s > 0 ? s : undefined;
 }
 
 /** The server's own explanation, or undefined when there is none worth showing. */
@@ -57,7 +58,7 @@ export function serverMessage(error: unknown): string | undefined {
   const e = (error ?? {}) as ErrorLike;
   if ((e.response?.data?.code ?? e.code) === 'rest_no_route') return undefined;
   // Raw axios error: only the body's message is the server's; e.message is axios's own.
-  const m = e.response ? e.response.data?.message : typeof e.status === 'number' ? e.message : undefined;
+  const m = e.response ? e.response.data?.message : errorStatus(error) !== undefined ? e.message : undefined;
   return typeof m === 'string' && m.trim() ? m.trim() : undefined;
 }
 
