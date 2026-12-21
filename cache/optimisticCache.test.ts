@@ -12,8 +12,8 @@
 
 import { QueryClient } from '@tanstack/react-query';
 
-import { patchEntityEverywhere, patchInData } from './optimisticCache';
-import { registerEntityScope, resetEntityScopes, tag, type EntityRef } from './entities';
+import { patchEntityEverywhere, patchInData, removeFromCollectionsEverywhere, removeInData } from './optimisticCache';
+import { isRef, registerEntityScope, resetEntityScopes, tag, type EntityRef } from './entities';
 
 interface Post {
   id: number;
@@ -372,3 +372,56 @@ describe('patchInData: data envelopes', () => {
   });
 });
 
+
+describe('removeFromCollectionsEverywhere', () => {
+  const isFive = (p: Post) => isRef(p, FEED);
+
+  it('removes the entity from plain arrays, envelopes and infinite pages, and leaves detail caches', () => {
+    const qc = new QueryClient();
+    qc.setQueryData(['list'], [post(5), post(6)]);
+    qc.setQueryData(['items'], { items: [post(5)], total: 1 });
+    qc.setQueryData(['data'], { data: [post(6), post(5)], meta: { page: 1 } });
+    qc.setQueryData(['feed'], { pages: [{ items: [post(4)] }, { items: [post(5), post(7)] }], pageParams: [1, 2] });
+    qc.setQueryData(['detail'], post(5));
+
+    removeFromCollectionsEverywhere<Post>(qc, isFive);
+
+    expect(qc.getQueryData<Post[]>(['list'])!.map((p) => p.id)).toEqual([6]);
+    expect(qc.getQueryData(['items'])).toEqual({ items: [], total: 1 });
+    expect(qc.getQueryData<{ data: Post[]; meta: unknown }>(['data'])).toMatchObject({ data: [post(6)], meta: { page: 1 } });
+    const feed = qc.getQueryData<{ pages: { items: Post[] }[]; pageParams: number[] }>(['feed'])!;
+    expect(feed.pages.map((pg) => pg.items.map((p) => p.id))).toEqual([[4], [7]]);
+    expect(feed.pageParams).toEqual([1, 2]);
+    expect(qc.getQueryData(['detail'])).toEqual(post(5));
+  });
+
+  it('keeps references of untouched queries and pages', () => {
+    const qc = new QueryClient();
+    const other = [post(6)];
+    const first = { items: [post(4)] };
+    qc.setQueryData(['other'], other);
+    qc.setQueryData(['feed'], { pages: [first, { items: [post(5)] }] });
+    removeFromCollectionsEverywhere<Post>(qc, isFive);
+    expect(qc.getQueryData(['other'])).toBe(other);
+    expect(qc.getQueryData<{ pages: unknown[] }>(['feed'])!.pages[0]).toBe(first);
+  });
+
+  it('rolls back only what it removed, and honours filters', () => {
+    const qc = new QueryClient();
+    qc.setQueryData(['feed'], [post(5)]);
+    qc.setQueryData(['profile'], [post(5)]);
+    const rollback = removeFromCollectionsEverywhere<Post>(qc, isFive, { queryKey: ['feed'] });
+    expect(qc.getQueryData(['feed'])).toEqual([]);
+    expect(qc.getQueryData(['profile'])).toEqual([post(5)]);
+    qc.setQueryData(['profile'], [post(8)]);
+    rollback();
+    expect(qc.getQueryData(['feed'])).toEqual([post(5)]);
+    expect(qc.getQueryData(['profile'])).toEqual([post(8)]);
+  });
+
+  it('removeInData returns the same reference when nothing matched', () => {
+    const data = { pages: [{ data: [post(1)] }] };
+    expect(removeInData(data, isFive)).toBe(data);
+    expect(removeInData(null, isFive)).toBeNull();
+  });
+});

@@ -63,11 +63,14 @@ export type {
 // Modules DO use these: a module owns its own mutations, and `registerEntityScope` is
 // how it tells core where its entities live without core having to know its key layout.
 //
-// `patchInData` is exported for tests and for a module with a cache shape core has not
-// met; `resetEntityScopes` is a test seam. Neither is a normal call site.
+// `removeFromCollectionsEverywhere` drops a deleted/blocked/hidden entity from every cached list.
+// `patchInData` / `removeInData` are exported for tests and for a module with a cache shape core has not
+// met; `resetEntityScopes` is a test seam. None of those three is a normal call site.
 export {
   patchEntityEverywhere,
   patchInData,
+  removeFromCollectionsEverywhere,
+  removeInData,
 } from './cache/optimisticCache';
 export type { Rollback } from './cache/optimisticCache';
 export {

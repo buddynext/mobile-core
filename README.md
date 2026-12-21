@@ -415,6 +415,10 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 
 - **CachedImage `fill`.** `<CachedImage uri={cover} fill />` fills a parent that already has
   its size (a fixed tile, a hero). `width="100%" height="100%"` works too. `onError` is kept.
+- **Remove from every list.** `removeFromCollectionsEverywhere(qc, (p) => isRef(p, { type: 'post', id }))`
+  (root barrel) drops a deleted, blocked or hidden entity from every cached list shape (arrays,
+  `{ items }` / `{ data }`, infinite `{ pages }`) and returns a rollback for the queries it
+  touched. Detail caches are left alone; pass a third `filters` argument to narrow the walk.
 
 ## Checking native peers
 
