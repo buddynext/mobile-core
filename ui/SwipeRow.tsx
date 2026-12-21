@@ -48,13 +48,15 @@ export interface SwipeRowProps {
   trailingActions?: SwipeAction[];
   /** What the row does on a tap. */
   onPress?: () => void;
+  /** What a long press does on a closed row (e.g. start multi-select); ignored while open. */
+  onLongPress?: () => void;
   /** The row's screen-reader label (the row is one focus target carrying the actions). */
   accessibilityLabel: string;
 }
 
 const useNativeDriver = Platform.OS !== 'web';
 
-export function SwipeRow({ children, leadingActions = [], trailingActions = [], onPress, accessibilityLabel }: SwipeRowProps) {
+export function SwipeRow({ children, leadingActions = [], trailingActions = [], onPress, onLongPress, accessibilityLabel }: SwipeRowProps) {
   const colors = useColors();
   const { isRTL, motionEnabled } = useTheme();
   const x = useRef(new Animated.Value(0)).current;
@@ -147,6 +149,7 @@ export function SwipeRow({ children, leadingActions = [], trailingActions = [], 
       >
         <Pressable
           onPress={() => (offset.current !== 0 ? moveTo(0) : onPress?.())}
+          onLongPress={onLongPress ? () => offset.current === 0 && onLongPress() : undefined}
           accessibilityRole={onPress ? 'button' : undefined}
           accessibilityLabel={accessibilityLabel}
           accessibilityActions={swipeA11yActions(all)}
