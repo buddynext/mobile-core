@@ -18,14 +18,16 @@ export type { ButtonProps } from './Button';
 export { AsyncBoundary } from './AsyncBoundary';
 export type { AsyncBoundaryProps } from './AsyncBoundary';
 export {
+  AccessOnHoldState,
   EmptyState,
   ErrorState,
   InlineSpinner,
+  ModuleMissingState,
   OfflineBar,
   OfflineState,
   Skeleton,
 } from './states';
-export type { EmptyStateProps, ErrorStateProps } from './states';
+export type { AccessOnHoldStateProps, EmptyStateProps, ErrorStateProps, ModuleMissingStateProps } from './states';
 export { backOrHome } from './navigation';
 export { describeApiError, errorStatus, isNotFound, serverMessage } from './describeApiError';
 export type { ErrorCopy } from './describeApiError';

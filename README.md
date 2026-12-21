@@ -439,6 +439,11 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   `Linking.canOpenURL`. When nothing can open it, it shows a toast (`linkCannotOpen`) and
   resolves false. `geo:` becomes Apple Maps on iOS. Declare extra schemes (e.g. `otpauth`) in
   `ios.infoPlist.LSApplicationQueriesSchemes`.
+- **Gate states.** `<ModuleMissingState moduleName="MediaVerse" onOpenWebsite={open} />` when the
+  site lacks a module a screen needs, and `<AccessOnHoldState message={serverMessage(error)} />`
+  for a 403 that means the member's access is paused. Both are `EmptyState`s (no Retry; the
+  website button only when `onOpenWebsite` is given); words are the `moduleMissing*` /
+  `accessOnHold*` UiStrings (`{module}` is filled from the prop).
 
 ## Checking native peers
 

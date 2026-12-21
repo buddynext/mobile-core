@@ -127,6 +127,12 @@ export interface UiStrings {
   unknownError: string;
   /** openSystemLink: toast when no app on the device can open a mailto:/tel:/sms:/map/otpauth link. */
   linkCannotOpen: string;
+  /** ModuleMissingState: the site lacks a plugin/module this screen needs. {module}: its name, passed by the app. */
+  moduleMissingTitle: string;
+  moduleMissingMessage: string;
+  /** AccessOnHoldState: a 403 meaning the member's access is paused (suspended, unpaid, pending review). */
+  accessOnHoldTitle: string;
+  accessOnHoldMessage: string;
 }
 
 /** English defaults — the fallback when the host app never calls setUiStrings. */
@@ -210,6 +216,10 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   featureUnavailable: "This part of the site isn't available right now.",
   unknownError: 'Unknown error',
   linkCannotOpen: 'No app on this device can open this link.',
+  moduleMissingTitle: 'This needs {module}',
+  moduleMissingMessage: 'This site has not turned on {module} yet. Ask the site owner, or use the website.',
+  accessOnHoldTitle: 'Your access is on hold',
+  accessOnHoldMessage: 'The site has paused your access to this. Check your account on the website, or contact the site owner.',
 };
 
 let current: UiStrings = DEFAULT_UI_STRINGS;

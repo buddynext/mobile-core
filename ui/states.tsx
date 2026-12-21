@@ -114,6 +114,48 @@ export function OfflineBar() {
   );
 }
 
+export interface ModuleMissingStateProps {
+  /** The missing module's name as the site shows it, e.g. "MediaVerse". */
+  moduleName: string;
+  /** Offer the website (the feature may still work there). */
+  onOpenWebsite?: () => void;
+  icon?: EmptyStateProps['icon'];
+}
+
+/** The site lacks a plugin or module this screen needs. Calm, no Retry: retrying cannot install it. */
+export function ModuleMissingState({ moduleName, onOpenWebsite, icon }: ModuleMissingStateProps) {
+  const strings = useUiStrings();
+  const fill = (text: string) => text.split('{module}').join(moduleName);
+  return (
+    <EmptyState
+      title={fill(strings.moduleMissingTitle)}
+      message={fill(strings.moduleMissingMessage)}
+      icon={icon}
+      action={onOpenWebsite ? { label: strings.openOnWebsite, onPress: onOpenWebsite } : undefined}
+    />
+  );
+}
+
+export interface AccessOnHoldStateProps {
+  /** The server's own reason (the 403 body's message), shown instead of the generic copy. */
+  message?: string;
+  onOpenWebsite?: () => void;
+  icon?: EmptyStateProps['icon'];
+}
+
+/** A 403 that means the member's access is paused, not that the thing is private. No Retry. */
+export function AccessOnHoldState({ message, onOpenWebsite, icon }: AccessOnHoldStateProps) {
+  const strings = useUiStrings();
+  return (
+    <EmptyState
+      title={strings.accessOnHoldTitle}
+      message={message || strings.accessOnHoldMessage}
+      icon={icon}
+      action={onOpenWebsite ? { label: strings.openOnWebsite, onPress: onOpenWebsite } : undefined}
+    />
+  );
+}
+
 export function InlineSpinner() {
   const colors = useColors();
   return (
