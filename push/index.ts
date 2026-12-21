@@ -118,6 +118,10 @@ export function usePushTaps(handlers: PushTapHandlers): void {
   latest.current = handlers;
 
   useEffect(() => {
+    // No push taps on web: expo-notifications throws UnavailabilityError there, which broke every app's web build.
+    if (Platform.OS === 'web') {
+      return;
+    }
     let cancelled = false;
     // The tap that launched the app arrives before this listener exists: read it once, then clear it.
     void Notifications.getLastNotificationResponseAsync().then((response) => {
