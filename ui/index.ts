@@ -98,3 +98,5 @@ export { setStaleBarDefault } from './asyncState';
 // Kit additions (unreleased): system links (mail, phone, sms, maps, authenticator).
 export { openSystemLink } from './openSystemLink';
 export { systemLinkUrl } from './openSystemLinkModel';
+export { SwipeRow } from './SwipeRow';
+export type { SwipeAction, SwipeRowProps } from './SwipeRow';

@@ -428,6 +428,12 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 
 ## Kit additions (unreleased)
 
+- **SwipeRow.** `<SwipeRow accessibilityLabel={title} onPress={open} trailingActions={[{ key: 'delete', label: t('delete'), tone: 'destructive', icon: (p) => <Trash2 {...p} />, onPress: confirmDelete }]}><ListRow title={title} /></SwipeRow>`
+  (`/ui`). Leading and trailing actions, mirrored under RTL, 80pt full-height buttons in token
+  colours, honours Reduce Motion, and every action is also a screen-reader custom action on the
+  row. PanResponder + Animated, no native gesture peer. Put the tap on SwipeRow, not on the
+  content; a destructive action confirms or offers Undo in its own `onPress`.
+
 - **CachedImage `fill`.** `<CachedImage uri={cover} fill />` fills a parent that already has
   its size (a fixed tile, a hero). `width="100%" height="100%"` works too. `onError` is kept.
 - **Remove from every list.** `removeFromCollectionsEverywhere(qc, (p) => isRef(p, { type: 'post', id }))`
