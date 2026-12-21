@@ -22,6 +22,7 @@ const ALLOWED: Record<string, string> = {
   'login/LoginScreen.tsx#box': 'checkbox glyph',
   'login/LoginScreen.tsx#close': 'icon-only close button',
   'ui/MediaViewer.tsx#close': 'icon-only close button',
+  'ui/ReplyBanner.tsx#cancel': 'icon-only cancel button',
   'ui/ActionSheet.tsx#handle': 'grab handle shape',
 };
 

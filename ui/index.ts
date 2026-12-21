@@ -12,6 +12,8 @@
 export { Button } from './Button';
 export { headingMaxScale, isLargeText, RAIL_LABEL_MAX_SCALE } from './largeText';
 export { DirectionalIcon } from './DirectionalIcon';
+export { QuotedMessage, type QuotedMessageProps } from './QuotedMessage';
+export { ReplyBanner, type ReplyBannerProps } from './ReplyBanner';
 export { rtlFlip } from './rtlFlip';
 export { useIsRTL } from './useIsRTL';
 export type { ButtonProps } from './Button';
