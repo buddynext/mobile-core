@@ -26,6 +26,11 @@ export interface AppCredential {
   userLogin: string;
   /** The application password, in core's canonical spaced form. */
   password: string;
+  /**
+   * True for a credential the app did not mint (1.13.0): an existing application password
+   * adopted as-is. Sign-out clears it locally and never revokes it on the site.
+   */
+  adopted?: boolean;
 }
 
 export interface AuthorizeParams {

@@ -1,6 +1,6 @@
 import axios, { type AxiosAdapter } from 'axios';
 
-import { passwordLogin, readMintedCredential } from './passwordLogin';
+import { adoptAppPassword, passwordLogin, readMintedCredential } from './passwordLogin';
 
 function stubbed(status: number, data: unknown) {
   const seen: { url?: string; body?: unknown }[] = [];
@@ -82,7 +82,7 @@ describe('an app password typed as the password', () => {
       { status: 200, data: { username: 'sam_m' } }
     );
     const result = await passwordLogin({ ...base, password: appPw, client });
-    expect(result).toEqual({ ok: true, siteUrl: 'https://site.com', credential: { userLogin: 'sam_m', password: appPw } });
+    expect(result).toEqual({ ok: true, siteUrl: 'https://site.com', credential: { userLogin: 'sam_m', password: appPw, adopted: true } });
     expect(seen[1].url).toBe('https://site.com/wp-json/wp/v2/users/me');
     expect(String(seen[1].auth)).toMatch(/^Basic /);
   });
@@ -118,5 +118,40 @@ describe('cleartext guard (1.7.0)', () => {
     expect(client.post).not.toHaveBeenCalled();
     await passwordLogin({ ...base, siteUrl: 'http://buddynext.local', client: client as never, allowInsecure: true });
     expect(client.post).toHaveBeenCalledWith('http://buddynext.local/wp-json/buddynext/v1/auth/login', expect.anything(), expect.anything());
+  });
+});
+
+describe('adoptAppPassword', () => {
+  const appPw = 'abcd EFGH 1234 ijkl MNOP 5678';
+  function site(status: number, data: unknown = { username: 'sam_m' }) {
+    const seen: { method?: string; url?: string; params?: unknown }[] = [];
+    const adapter: AxiosAdapter = async (config) => {
+      seen.push({ method: config.method, url: config.url, params: config.params });
+      return { status, data, statusText: '', headers: {}, config };
+    };
+    return { client: axios.create({ adapter, validateStatus: () => true }), seen };
+  }
+  const base = { siteUrl: 'https://site.com', username: 'sam', appPassword: appPw };
+
+  it('verifies with one core GET, no plugin login route, and marks the credential adopted', async () => {
+    const { client, seen } = site(200);
+    expect(await adoptAppPassword({ ...base, client })).toEqual({
+      ok: true,
+      siteUrl: 'https://site.com',
+      credential: { userLogin: 'sam_m', password: appPw, adopted: true },
+    });
+    expect(seen).toEqual([{ method: 'get', url: 'https://site.com/wp-json/wp/v2/users/me', params: { context: 'edit' } }]);
+  });
+
+  it('refuses a credential core rejects, and a value that is not an app password, without any call', async () => {
+    const rejected = site(401, {});
+    expect(await adoptAppPassword({ ...base, client: rejected.client })).toMatchObject({ ok: false, code: 'credential_rejected' });
+    const shape = site(200);
+    expect(await adoptAppPassword({ ...base, appPassword: 'hunter2', client: shape.client })).toMatchObject({ ok: false, code: 'not_an_app_password' });
+    expect(shape.seen).toHaveLength(0);
+  });
+
+  it('refuses plain http', async () => {
+    expect(await adoptAppPassword({ ...base, siteUrl: 'http://site.com' })).toMatchObject({ ok: false, code: 'insecure_site' });
   });
 });

@@ -260,7 +260,7 @@ export type { Countdown } from './format/siteTime';
 //
 // The decisions behind the kit login screen (the screen and the site switcher are on
 // `@buddynext/mobile-core/login`; `createAppSession` is on `.../auth/appSession`).
-export { looksLikeAppPassword, passwordLogin, readMintedCredential } from './auth/passwordLogin';
+export { adoptAppPassword, looksLikeAppPassword, passwordLogin, readMintedCredential } from './auth/passwordLogin';
 export type { PasswordLoginParams, PasswordLoginResult } from './auth/passwordLogin';
 export {
   passwordErrorKind,

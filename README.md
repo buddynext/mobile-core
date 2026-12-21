@@ -34,7 +34,7 @@ the repository owner. Add to the consuming app's `.npmrc`:
 or install the release tarball attached to each GitHub release (no token needed):
 
 ```json
-"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.12.3/buddynext-mobile-core-1.12.3.tgz"
+"@buddynext/mobile-core": "https://github.com/buddynext/mobile-core/releases/download/v1.13.0/buddynext-mobile-core-1.13.0.tgz"
 ```
 
 With the registry, depend on a real version:
@@ -168,6 +168,7 @@ import { LoginScreen } from '@buddynext/mobile-core/login';
 />
 ```
 
+- `session.adoptAppPassword({ siteUrl, username, appPassword })` (1.13.0, for dev and test seeds and an owner pasting an app password): verifies an existing application password with core's `/wp/v2/users/me?context=edit`, stores it like any sign-in result, mints nothing and uses no plugin login route. The stored credential carries `adopted: true`; signing out of it clears it locally and never revokes it on the site.
 - Doors come from the site's `/app/config` `auth` block (`selectDoors`): the password form
   (the plugin mints an app password from the WordPress password; only that is stored), a
   button per social provider, and "Continue on the website" (the connect-app bridge, or

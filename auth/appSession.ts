@@ -22,7 +22,7 @@ import {
   type RedirectFailure,
 } from './appPassword';
 import { buildConnectUrl, parseBridgeRedirect } from './connect';
-import { passwordLogin, type PasswordLoginResult } from './passwordLogin';
+import { adoptAppPassword, passwordLogin, type PasswordLoginResult } from './passwordLogin';
 
 export type SignInResult =
   | { ok: true; siteUrl: string; credential: AppCredential }
@@ -49,6 +49,14 @@ export interface PasswordSignInParams {
   allowInsecure?: boolean;
 }
 
+export interface AdoptAppPasswordParams {
+  siteUrl: string;
+  username: string;
+  appPassword: string;
+  /** Development builds only: allow plain http. */
+  allowInsecure?: boolean;
+}
+
 export interface AppSession {
   getAppId(): Promise<string>;
   /** WP core's authorize-application flow (older plugins with no bridge). */
@@ -57,6 +65,12 @@ export interface AppSession {
   connectViaBridge(siteUrl: string, connectUrl: string, options?: { provider?: string }): Promise<SignInResult>;
   /** The password door: the site mints an app password; only that is stored. */
   passwordSignIn(params: PasswordSignInParams): Promise<PasswordLoginResult>;
+  /**
+   * For dev and test seeds, and an owner pasting an app password: verify an EXISTING
+   * application password against core (`/wp/v2/users/me`) and store it as the session
+   * credential, minting nothing. Signing out of it clears it locally and never revokes it.
+   */
+  adoptAppPassword(params: AdoptAppPasswordParams): Promise<PasswordLoginResult>;
   loadCredential(siteUrl: string): Promise<AppCredential | null>;
   /** Delete the stored credential. Prefer `signOutSite`, which also clears the caches. */
   signOut(siteUrl: string): Promise<void>;
@@ -151,7 +165,15 @@ export function createAppSession({ scheme, appName, storagePrefix = 'bn' }: AppS
     return result;
   };
 
-  return { getAppId, signIn, connectViaBridge, passwordSignIn, loadCredential, signOut };
+  const adopt = async (params: AdoptAppPasswordParams): Promise<PasswordLoginResult> => {
+    const result = await adoptAppPassword(params);
+    if (result.ok) {
+      await storeCredential(result.siteUrl, result.credential);
+    }
+    return result;
+  };
+
+  return { getAppId, signIn, connectViaBridge, passwordSignIn, adoptAppPassword: adopt, loadCredential, signOut };
 }
 
 /** The stored credential for a site, or null if the member is signed out there. */

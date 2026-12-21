@@ -12,11 +12,22 @@
 
 import axios, { type AxiosInstance } from 'axios';
 
-import { normalizeSiteUrl } from '../api/siteKey';
+import { credentialKey, normalizeSiteUrl } from '../api/siteKey';
 import type { CleanupContext, SignOutCleanup } from '../session/cleanup';
 import { getCredentialSiteUrl } from '../session/sessionStore';
 
 const ROUTE = '/wp/v2/users/me/application-passwords';
+
+async function isAdopted(siteUrl: string): Promise<boolean> {
+  try {
+    // Loaded on use: the native keychain module must not load with every importer of the kit's index.
+    const { credentialStore } = await import('./credentialStore');
+    const raw = await credentialStore.getItemAsync(credentialKey(siteUrl));
+    return !!raw && (JSON.parse(raw) as { adopted?: unknown }).adopted === true;
+  } catch {
+    return false;
+  }
+}
 
 export function createAppPasswordRevoke({
   timeoutMs = 8_000,
@@ -27,6 +38,10 @@ export function createAppPasswordRevoke({
     // signOutSite says whether the header is this site's own (a saved site's, passed in); older callers fall back to the live session.
     const owns =
       ownsCredential ?? (!!credentialSite && normalizeSiteUrl(credentialSite) === normalizeSiteUrl(siteUrl));
+    if (await isAdopted(siteUrl)) {
+      // Not minted by this app (adoptAppPassword): it belongs to the owner, so it is only forgotten locally.
+      return;
+    }
     if (!authHeader || !owns) {
       // Reported as failed, never as ran: the app password is still live on the site.
       throw new Error('revoke skipped: no credential for this site');
