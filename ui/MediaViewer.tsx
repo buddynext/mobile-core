@@ -12,7 +12,7 @@
  */
 
 import { X } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -32,20 +32,29 @@ export interface MediaViewerProps {
   onClose: () => void;
   /** The image now on screen (e.g. to keep a carousel behind the viewer in step). */
   onIndexChange?: (index: number) => void;
+  /** Icon buttons at the top end (e.g. Save, Share); each acts on the image on screen. */
+  actions?: MediaViewerAction[];
+}
+
+export interface MediaViewerAction {
+  /** Screen-reader label; the button shows only the icon. */
+  label: string;
+  icon: (props: { size: number; color: string }) => ReactNode;
+  onPress: (index: number) => void;
 }
 
 const MAX_ZOOM = 3;
 
-export function MediaViewer({ visible, images, startIndex = 0, onClose, onIndexChange }: MediaViewerProps) {
+export function MediaViewer({ visible, images, startIndex = 0, onClose, onIndexChange, actions }: MediaViewerProps) {
   return (
     <Modal visible={visible} transparent={false} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       {/* Mounted only while open, so every opening starts on the tapped image. */}
-      {visible ? <Stage images={images} startIndex={startIndex} onClose={onClose} onIndexChange={onIndexChange} /> : null}
+      {visible ? <Stage images={images} startIndex={startIndex} onClose={onClose} onIndexChange={onIndexChange} actions={actions} /> : null}
     </Modal>
   );
 }
 
-function Stage({ images, startIndex = 0, onClose, onIndexChange }: Omit<MediaViewerProps, 'visible'>) {
+function Stage({ images, startIndex = 0, onClose, onIndexChange, actions = [] }: Omit<MediaViewerProps, 'visible'>) {
   const colors = useColors();
   const strings = useUiStrings();
   const insets = useSafeAreaInsets();
@@ -114,7 +123,15 @@ function Stage({ images, startIndex = 0, onClose, onIndexChange }: Omit<MediaVie
             {counterText(index, count)}
           </Text>
         ) : null}
-        <View style={styles.close} />
+        {/* An empty 44pt slot balances the ✕ when there are no actions. */}
+        <View style={styles.actions}>
+          {actions.length === 0 ? <View style={styles.close} /> : null}
+          {actions.map((a) => (
+            <Pressable key={a.label} onPress={() => a.onPress(index)} accessibilityRole="button" accessibilityLabel={a.label} hitSlop={8} style={styles.close}>
+              {a.icon({ size: 24, color: colors.stageInk })}
+            </Pressable>
+          ))}
+        </View>
       </View>
     </View>
   );
@@ -128,5 +145,6 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   bar: { position: 'absolute', top: 0, start: 0, end: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.sm },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row' },
   counter: { fontSize: type.subhead.fontSize, fontWeight: '600', fontVariant: ['tabular-nums'], textShadowRadius: 4 },
 });
