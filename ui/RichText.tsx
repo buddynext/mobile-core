@@ -2,8 +2,10 @@
  * RichText — the site's sanitized HTML (or plain text) as native text. Pure JS, no WebView.
  *
  * Renders p, br, strong/b, em/i, a, ul/ol/li, blockquote, h2-h4 and img (CachedImage). Links
- * go through the kit openers: mail, phone, sms, maps and authenticator links to
- * `openSystemLink`, http(s) to `openExternal` (a relative href resolves on `siteUrl`).
+ * go through the kit openers: http(s) to `openExternal` (a relative href resolves on
+ * `siteUrl`), mailto: to `openSystemLink`. tel:, sms: and maps open only when listed in
+ * `systemSchemes`; otpauth: and every other scheme render as plain text, because the HTML is
+ * member-written.
  * `onLinkPress` sees every link first: return true to handle it in the app (a profile, a
  * hashtag page). Bare URLs and emails in text become links; #hashtags and @mentions do when
  * `onHashtag` / `onMention` is given.
@@ -28,8 +30,10 @@ import {
   imageUrl,
   linkifyText,
   linkTarget,
+  DEFAULT_CONTENT_SCHEMES,
   parsePlainText,
   parseRichHtml,
+  type ContentScheme,
   type RichBlock,
   type RichInline,
 } from './richTextModel';
@@ -47,18 +51,33 @@ export interface RichTextProps {
   onHashtag?: (slug: string) => void;
   /** Makes @mentions in text tappable; gets the username without '@'. */
   onMention?: (username: string) => void;
+  /**
+   * System links this content may open (default `['mailto']`). Add 'tel', 'sms' or 'maps' only
+   * for trusted content such as a listing's own contact block; others render as plain text.
+   * otpauth: never opens from content.
+   */
+  systemSchemes?: readonly ContentScheme[];
   /** Base style for body text (colour, size). */
   style?: StyleProp<TextStyle>;
 }
 
 const HEADING = { 2: type.title3, 3: type.headline, 4: type.callout } as const;
 
-export function RichText({ html, text, siteUrl, onLinkPress, onHashtag, onMention, style }: RichTextProps) {
+export function RichText({
+  html,
+  text,
+  siteUrl,
+  onLinkPress,
+  onHashtag,
+  onMention,
+  systemSchemes = DEFAULT_CONTENT_SCHEMES,
+  style,
+}: RichTextProps) {
   const colors = useColors();
   const tree = useMemo(() => (html !== undefined ? parseRichHtml(html) : parsePlainText(text ?? '')), [html, text]);
 
   const press = (href: string) => {
-    const target = linkTarget(href, Platform.OS, siteUrl);
+    const target = linkTarget(href, Platform.OS, siteUrl, systemSchemes);
     if (!target) return;
     if (onLinkPress?.(target.url) === true) return;
     void (target.kind === 'system' ? openSystemLink(target.url) : openExternal(target.url));
@@ -76,7 +95,10 @@ export function RichText({ html, text, siteUrl, onLinkPress, onHashtag, onMentio
       const k = `${key}.${i}`;
       if (seg.kind === 'text') return <Fragment key={k}>{seg.text}</Fragment>;
       if (seg.kind === 'url') return link(k, seg.text, () => press(seg.text));
-      if (seg.kind === 'email') return link(k, seg.text, () => press(`mailto:${seg.text}`));
+      if (seg.kind === 'email') {
+        const mail = `mailto:${seg.text}`;
+        return linkTarget(mail, Platform.OS, siteUrl, systemSchemes) ? link(k, seg.text, () => press(mail)) : <Fragment key={k}>{seg.text}</Fragment>;
+      }
       const { value } = seg;
       return link(k, seg.text, () => (seg.kind === 'hashtag' ? onHashtag?.(value) : onMention?.(value)));
     });
@@ -95,7 +117,7 @@ export function RichText({ html, text, siteUrl, onLinkPress, onHashtag, onMentio
         case 'em':
           return <Text key={k} style={styles.em}>{renderInlines(node.children, k, inLink)}</Text>;
         case 'link':
-          return linkTarget(node.href, Platform.OS, siteUrl)
+          return linkTarget(node.href, Platform.OS, siteUrl, systemSchemes)
             ? link(k, renderInlines(node.children, k, true), () => press(node.href))
             : <Fragment key={k}>{renderInlines(node.children, k, inLink)}</Fragment>;
       }

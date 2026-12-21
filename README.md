@@ -438,7 +438,9 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   or `<RichText text={body} style={styles.body} onHashtag={openTag} />` (`/ui`). Native text for
   the site's sanitized HTML (p, br, strong/b, em/i, a, ul/ol/li, blockquote, h2-h4, img), no
   WebView. `onLinkPress(url)` sees each link first (return true to route in the app); otherwise
-  mail/phone/maps links go to `openSystemLink` and http(s) to `openExternal`. Bare URLs and
+  http(s) goes to `openExternal` and mailto: to `openSystemLink`. Content is member-written, so
+  tel:, sms: and maps open only when listed in `systemSchemes` (default `['mailto']`) and
+  otpauth: never opens from content; refused links render as plain text. Bare URLs and
   emails link; #hashtags and @mentions do when `onHashtag` / `onMention` is set. One paragraph
   renders as a single `Text`. `htmlToText(html)` and `firstUrl(text)` (root) replace the apps'
   `lib/html` helpers.
@@ -451,7 +453,8 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 - **System links.** `openSystemLink(url)` (`/ui`) hands `mailto:`, `tel:`, `sms:`, `geo:` /
   `maps:` / Apple and Google Maps links and `otpauth:` to the app that owns them, after
   `Linking.canOpenURL`. When nothing can open it, it shows a toast (`linkCannotOpen`) and
-  resolves false. `geo:` becomes Apple Maps on iOS. Declare extra schemes (e.g. `otpauth`) in
+  resolves false. `geo:` becomes Apple Maps on iOS. It is for links the app itself builds
+  (a 2FA setup screen's otpauth:, a listing's phone button); RichText never sends otpauth: to it. Declare extra schemes (e.g. `otpauth`) in
   `ios.infoPlist.LSApplicationQueriesSchemes`.
 - **Gate states.** `<ModuleMissingState moduleName="MediaVerse" onOpenWebsite={open} />` when the
   site lacks a module a screen needs, and `<AccessOnHoldState message={serverMessage(error)} />`

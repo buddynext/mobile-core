@@ -1,5 +1,5 @@
 /**
- * openSystemLink(url) — hand a mailto:, tel:, sms:, geo: / maps link or an otpauth: link to
+ * openSystemLink(url) — for links the APP builds (never raw member content): hand a mailto:, tel:, sms:, geo: / maps link or an otpauth: link to
  * the app that owns it, through Linking. When no app can take it (no mail account, an iPad
  * with no phone, no authenticator) or the link is not one of those, it shows a kit toast and
  * resolves false. Web pages go through openExternal / openOnWebsite instead.

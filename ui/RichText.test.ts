@@ -65,3 +65,16 @@ it('links bare urls, and hashtags only when onHashtag is given', () => {
   expect(openExternal).toHaveBeenCalledWith('https://x.test/');
   expect(onHashtag).toHaveBeenCalledWith('news');
 });
+
+it('renders otpauth: and (by default) tel: links from content as plain text', () => {
+  const html = '<p><a href="otpauth://totp/x?secret=ABC">Add 2FA</a> <a href="tel:+19005550100">Call</a> <a href="sms:+1900">Text</a></p>';
+  expect(links(RichText({ html }))).toHaveLength(0);
+  expect(links(RichText({ html, systemSchemes: ['mailto', 'tel', 'sms', 'maps'] }))).toHaveLength(2);
+});
+
+it('opens tel: through openSystemLink when the app opts in', () => {
+  const found = links(RichText({ html: '<p><a href="tel:+15551234">Call us</a></p>', systemSchemes: ['tel'] }));
+  expect(found).toHaveLength(1);
+  found[0].props.onPress?.();
+  expect(openSystemLink).toHaveBeenCalledWith('tel:+15551234');
+});

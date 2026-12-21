@@ -105,9 +105,21 @@ describe('linkifyText', () => {
 describe('linkTarget and imageUrl', () => {
   it('sends system links to the OS, http(s) to the browser, and resolves relative links on the site', () => {
     expect(linkTarget('mailto:a@b.co', 'ios')).toEqual({ kind: 'system', url: 'mailto:a@b.co' });
-    expect(linkTarget('https://maps.apple.com/?q=x', 'ios')).toEqual({ kind: 'system', url: 'https://maps.apple.com/?q=x' });
+    expect(linkTarget('https://maps.apple.com/?q=x', 'ios')).toEqual({ kind: 'web', url: 'https://maps.apple.com/?q=x' });
+    expect(linkTarget('https://maps.apple.com/?q=x', 'ios', undefined, ['maps'])).toEqual({ kind: 'system', url: 'https://maps.apple.com/?q=x' });
     expect(linkTarget('https://x.test/a', 'ios')).toEqual({ kind: 'web', url: 'https://x.test/a' });
     expect(linkTarget('/members/sam', 'ios', 'https://site.test')).toEqual({ kind: 'web', url: 'https://site.test/members/sam' });
+  });
+
+  it('content never opens otpauth:, and opens tel:/sms:/geo: only when opted in', () => {
+    const all = ['mailto', 'tel', 'sms', 'maps'] as const;
+    expect(linkTarget('otpauth://totp/x?secret=ABC', 'ios')).toBeNull();
+    expect(linkTarget('otpauth://totp/x?secret=ABC', 'ios', 'https://site.test', all)).toBeNull();
+    expect(linkTarget('tel:+19005550100', 'ios')).toBeNull();
+    expect(linkTarget('sms:+19005550100', 'ios')).toBeNull();
+    expect(linkTarget('geo:1,2', 'android')).toBeNull();
+    expect(linkTarget('tel:+15551234', 'ios', undefined, ['tel'])).toEqual({ kind: 'system', url: 'tel:+15551234' });
+    expect(linkTarget('mailto:a@b.co', 'ios', undefined, [])).toBeNull();
   });
 
   it('refuses anchors, scripts and relative links without a site', () => {

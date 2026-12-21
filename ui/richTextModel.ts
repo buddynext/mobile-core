@@ -281,15 +281,39 @@ export function linkifyText(text: string, opts: { hashtags?: boolean; mentions?:
 
 export type LinkTarget = { kind: 'system'; url: string } | { kind: 'web'; url: string } | null;
 
+/** System schemes a content link may open when the app opts in. otpauth: is never one of them. */
+export type ContentScheme = 'mailto' | 'tel' | 'sms' | 'maps';
+
+/** Content links open mail only, unless the app opts in to more. */
+export const DEFAULT_CONTENT_SCHEMES: readonly ContentScheme[] = ['mailto'];
+
+function contentScheme(raw: string): ContentScheme | null {
+  const scheme = raw.match(/^([a-z][a-z0-9+.-]*):/i)?.[1].toLowerCase();
+  if (scheme === 'mailto' || scheme === 'tel' || scheme === 'sms') return scheme;
+  return scheme === 'geo' || scheme === 'maps' ? 'maps' : null;
+}
+
 /**
- * What a link does: hand it to the OS (mail, phone, maps, authenticator), open it in the
- * in-app browser (http(s); a relative href resolves on `siteUrl`), or nothing (an anchor,
- * javascript:, a relative link with no site).
+ * What a link in member-written content does: http(s) opens in the in-app browser (a relative
+ * href resolves on `siteUrl`); mailto:, and tel:/sms:/maps only when listed in `allowed`, go to
+ * the OS. Everything else is no link at all. otpauth: is never opened from content: a post must
+ * not be able to plant a 2FA secret in the member's authenticator. https map links stay web
+ * links unless 'maps' is allowed.
  */
-export function linkTarget(href: string, os: string, siteUrl?: string): LinkTarget {
+export function linkTarget(
+  href: string,
+  os: string,
+  siteUrl?: string,
+  allowed: readonly ContentScheme[] = DEFAULT_CONTENT_SCHEMES
+): LinkTarget {
   const raw = href.trim();
-  const system = systemLinkUrl(raw, os);
-  if (system) return { kind: 'system', url: raw };
+  const scheme = contentScheme(raw);
+  if (scheme) {
+    return allowed.includes(scheme) && systemLinkUrl(raw, os) ? { kind: 'system', url: raw } : null;
+  }
+  if (allowed.includes('maps') && /^https:/i.test(raw) && systemLinkUrl(raw, os)) {
+    return { kind: 'system', url: raw };
+  }
   const web = raw.startsWith('#') ? null : absoluteUrl(raw, siteUrl);
   return web ? { kind: 'web', url: web } : null;
 }
