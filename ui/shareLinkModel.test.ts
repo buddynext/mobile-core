@@ -50,7 +50,7 @@ describe('runShareLink', () => {
   ])('%s: any other error toasts, opens the page and is failed', async (_p, err) => {
     const m = make(jest.fn().mockRejectedValue(err));
     await expect(runShareLink(url, 'Look', m.deps)).resolves.toBe('failed');
-    expect(m.notify).toHaveBeenCalledWith(shareFailureText(err, strings));
+    expect(m.notify).toHaveBeenCalledWith('Could not open the share sheet. Opening the page instead.');
     expect(m.openPage).toHaveBeenCalledWith(url);
   });
 
@@ -70,6 +70,6 @@ describe('runShareLink', () => {
   });
 
   it('an error without a message uses the unknown-error copy', () => {
-    expect(shareFailureText(undefined, strings)).toBe('Could not open the share sheet: Unknown error. Opening the page instead.');
+    expect(shareFailureText(strings)).toBe('Could not open the share sheet. Opening the page instead.');
   });
 });
