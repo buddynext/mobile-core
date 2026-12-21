@@ -9,7 +9,7 @@
  */
 
 import { useColors } from '../theme/ThemeProvider';
-import { useState } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useUiStrings } from './uiStrings';
@@ -33,6 +33,8 @@ export interface FormFieldProps {
   editable?: boolean;
   /** Password-style masked entry (implies no autocapitalize/autocorrect), with a Show/Hide toggle. */
   secure?: boolean;
+  /** The input itself, e.g. to focus the first field with an error. */
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
 }
 
 export function FormField({
@@ -49,6 +51,7 @@ export function FormField({
   maxLength,
   editable = true,
   secure = false,
+  inputRef,
 }: FormFieldProps) {
   const colors = useColors();
   const strings = useUiStrings();
@@ -73,6 +76,7 @@ export function FormField({
       {hint ? <Text style={[styles.hint, { color: colors.ink3 }]}>{hint}</Text> : null}
       <View style={styles.inputRow}>
       <TextInput
+        ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
@@ -104,14 +108,13 @@ export function FormField({
           onPress={() => setRevealed((r) => !r)}
           accessibilityRole="button"
           accessibilityLabel={`${revealed ? strings.hidePassword : strings.showPassword} ${label}`}
-          hitSlop={8}
           style={styles.toggle}
         >
           <Text style={[styles.toggleText, { color: colors.accentInk }]}>{revealed ? strings.hidePassword : strings.showPassword}</Text>
         </Pressable>
       ) : null}
       </View>
-      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">{error}</Text> : null}
     </View>
   );
 }
@@ -132,7 +135,7 @@ const styles = StyleSheet.create({
   },
   inputRow: { justifyContent: 'center' },
   inputWithToggle: { paddingEnd: 72 },
-  toggle: { position: 'absolute', end: 12, minHeight: 44, justifyContent: 'center' },
+  toggle: { position: 'absolute', end: 4, minHeight: 44, minWidth: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   toggleText: { fontSize: 14, fontWeight: '600' },
   inputMultiline: { minHeight: 104, paddingTop: 12, textAlignVertical: 'top' },
   error: { fontSize: 12, marginTop: -2 },

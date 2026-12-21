@@ -20,6 +20,9 @@ const ALLOWED: Record<string, string> = {
   'ui/ScreenHeader.tsx#back': 'icon-only back button',
   'ui/ListSection.tsx#hairline': 'divider',
   'login/LoginScreen.tsx#box': 'checkbox glyph',
+  'login/LoginScreen.tsx#close': 'icon-only close button',
+  'ui/MediaViewer.tsx#close': 'icon-only close button',
+  'ui/ActionSheet.tsx#handle': 'grab handle shape',
 };
 
 function walk(dir: string, out: string[] = []): string[] {

@@ -96,6 +96,10 @@ export function contrastPairs(colors: Colors): ContrastPair[] {
     ['info', colors.info, colors.infoBg],
   ] as const;
 
+  // White labels on the filled status tokens (Badge, recording dot), and the media stage.
+  pairs.push({ name: 'white on dangerFill', fg: '#FFFFFF', bg: colors.dangerFill, kind: 'text' });
+  pairs.push({ name: 'stageInk on stage', fg: colors.stageInk, bg: colors.stage, kind: 'text' });
+
   for (const [name, fg, tint] of statuses) {
     on(name, fg, 'text');
     pairs.push({ name: `${name} on ${name}Bg`, fg, bg: tint, kind: 'text' });

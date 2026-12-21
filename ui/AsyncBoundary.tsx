@@ -23,6 +23,8 @@ export interface AsyncBoundaryProps<T> {
     data: T | undefined;
     refetch: () => void;
     error?: unknown;
+    /** React Query's fetchStatus; 'paused' with nothing cached draws the offline state, not a skeleton. */
+    fetchStatus?: 'fetching' | 'paused' | 'idle';
   };
   /** Is the item set empty? Defaults to false; pass for list surfaces. */
   isEmpty?: (data: T) => boolean;
@@ -70,6 +72,7 @@ export function AsyncBoundary<T>({
     hasData,
     isEmpty: hasData && !!isEmpty?.(query.data as T),
     isOffline,
+    isPaused: query.fetchStatus === 'paused',
   });
 
   switch (state) {
@@ -83,7 +86,7 @@ export function AsyncBoundary<T>({
       return <ErrorState title={d?.title} message={d?.message} onRetry={d?.retry === false ? undefined : query.refetch} />;
     }
     case 'offline':
-      return <OfflineState />;
+      return <OfflineState onRetry={query.refetch} />;
     case 'empty':
       return <EmptyState title={empty.title} message={empty.message} icon={empty.icon} action={empty.action} />;
     case 'stale':

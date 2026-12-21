@@ -32,6 +32,8 @@ export interface UiStrings {
   offlineTitle: string;
   /** OfflineState body. */
   offlineMessage: string;
+  /** OfflineState title when nothing is saved for the screen (AsyncBoundary, offline with no cache). */
+  offlineEmptyTitle: string;
   /** OfflineBar text (shown above cached content). */
   offlineBar: string;
   showPassword: string;
@@ -71,7 +73,11 @@ export interface UiStrings {
   loginSitePlaceholder: string;
   loginSiteContinue: string;
   loginSiteInvalid: string;
+  /** An address that does not resolve or is not a community this app can open. {host}: what the member typed. */
+  loginSiteNotFound: string;
   loginSavedSites: string;
+  /** Screen-reader suffix on the saved site the member is on now. */
+  loginCurrentSite: string;
   loginRemoveSite: string;
   loginTitle: string;
   loginChangeSite: string;
@@ -90,6 +96,10 @@ export interface UiStrings {
   continueWithProvider: string;
   loginExpired: string;
   loginMissing: string;
+  /** Under the empty email/username field. */
+  loginUserMissing: string;
+  /** Under the empty password field. */
+  loginPasswordMissing: string;
   loginWrong: string;
   loginTokenCannotMint: string;
   loginInsecureSite: string;
@@ -129,10 +139,16 @@ export interface UiStrings {
   linkCannotOpen: string;
   /** ModuleMissingState: the site lacks a plugin/module this screen needs. {module}: its name, passed by the app. */
   moduleMissingTitle: string;
+  /** With an "Open on the website" button. */
   moduleMissingMessage: string;
+  /** No website button: never tells the member to use a website they cannot reach from here. */
+  moduleMissingMessageNoWebsite: string;
   /** AccessOnHoldState: a 403 meaning the member's access is paused (suspended, unpaid, pending review). */
   accessOnHoldTitle: string;
   accessOnHoldMessage: string;
+  accessOnHoldMessageNoWebsite: string;
+  /** MediaViewer: an image's position for screen readers. {index}, {count}. */
+  mediaViewerImage: string;
 }
 
 /** English defaults — the fallback when the host app never calls setUiStrings. */
@@ -146,6 +162,7 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   loading: 'Loading',
   offlineTitle: 'You are offline',
   offlineMessage: 'This will load as soon as you are back online.',
+  offlineEmptyTitle: 'Nothing saved here yet',
   offlineBar: 'Offline — showing saved content',
   showPassword: 'Show',
   hidePassword: 'Hide',
@@ -174,7 +191,9 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   loginSitePlaceholder: 'example.com',
   loginSiteContinue: 'Continue',
   loginSiteInvalid: 'Enter a site address such as example.com.',
+  loginSiteNotFound: "We couldn't find a community at {host}. Check the address.",
   loginSavedSites: 'Your sites',
+  loginCurrentSite: 'current site',
   loginRemoveSite: 'Remove {site}',
   loginTitle: 'Sign in to {site}',
   loginChangeSite: 'Change site',
@@ -189,6 +208,8 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   continueWithProvider: 'Continue with {provider}',
   loginExpired: 'Your sign-in has ended. Please sign in again.',
   loginMissing: 'Enter your email or username and your password.',
+  loginUserMissing: 'Enter your email or username.',
+  loginPasswordMissing: 'Enter your password.',
   loginWrong: 'That email, username or password is not right.',
   loginTermsRequired: 'Accept the terms to sign in',
   loginTermsConduct: 'This community has no tolerance for objectionable content or abusive behaviour.',
@@ -217,9 +238,12 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   unknownError: 'Unknown error',
   linkCannotOpen: 'No app on this device can open this link.',
   moduleMissingTitle: 'This needs {module}',
-  moduleMissingMessage: 'This site has not turned on {module} yet. Ask the site owner, or use the website.',
+  moduleMissingMessage: 'This site has not turned on {module} yet. Ask the site owner, or open it on the website.',
+  moduleMissingMessageNoWebsite: 'This site has not turned on {module} yet. Ask the site owner to turn it on.',
   accessOnHoldTitle: 'Your access is on hold',
   accessOnHoldMessage: 'The site has paused your access to this. Check your account on the website, or contact the site owner.',
+  accessOnHoldMessageNoWebsite: 'The site has paused your access to this. Contact the site owner.',
+  mediaViewerImage: 'Image {index} of {count}',
 };
 
 let current: UiStrings = DEFAULT_UI_STRINGS;

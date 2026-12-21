@@ -11,8 +11,9 @@ import { useColors } from '../theme/ThemeProvider';
 import { ChevronLeft, X } from 'lucide-react-native';
 import { DirectionalIcon } from './DirectionalIcon';
 import { headingMaxScale, isLargeText } from './largeText';
+import { resolveButtonTreatment } from './buttonStyle';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export interface ScreenHeaderProps {
@@ -104,7 +105,51 @@ export function ScreenHeader({ title, onBack, onClose, large = false, right, lea
   );
 }
 
+export interface HeaderActionProps {
+  /** A verb: "Save", "Post", "Done". */
+  label: string;
+  onPress: () => void;
+  /** Nothing to save yet. The label fades (still readable) and the tap does nothing. */
+  disabled?: boolean;
+  /** The save is in flight: a spinner in the label's place, taps ignored. */
+  busy?: boolean;
+}
+
+/**
+ * The header's text action (Edit profile's Save): accent text inset from the edge, a 44pt
+ * target, the kit's disabled fade. Pass it as ScreenHeader's `right`; never a filled block button
+ * in the corner.
+ */
+export function HeaderAction({ label, onPress, disabled = false, busy = false }: HeaderActionProps) {
+  const colors = useColors();
+  const { color } = resolveButtonTreatment('ghost', colors, disabled);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
+      onPress={onPress}
+      hitSlop={4}
+      style={styles.action}
+    >
+      {({ pressed }) =>
+        busy ? (
+          <ActivityIndicator color={color} />
+        ) : (
+          <Text style={[styles.actionText, { color }, pressed && styles.actionPressed]} numberOfLines={1} maxFontSizeMultiplier={headingMaxScale(17)}>
+            {label}
+          </Text>
+        )
+      }
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  action: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  actionText: { fontSize: 17, fontWeight: '600' },
+  actionPressed: { opacity: 0.6 },
   wrap: { borderBottomWidth: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 8 },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

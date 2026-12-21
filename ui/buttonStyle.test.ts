@@ -8,6 +8,7 @@
 
 import { buildTheme } from '../theme';
 import { resolveButtonTreatment } from './buttonStyle';
+import { contrastRatio, parseHex, relativeLuminance } from '../theme/primitives';
 
 // #7C3AED carries a fill fine; #FDE047 (pale yellow) does not.
 const okAccent = buildTheme('#7C3AED', 'light').colors;
@@ -70,5 +71,39 @@ describe('danger', () => {
       expect(t.borderColor).toBe(colors.danger);
       expect(t.borderWidth).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('disabled — solid fades, never dark text on a dark-mode fill', () => {
+  const ACCENTS = ['#7C3AED', '#FDE047', '#0B1120', '#FF0000', '#808080', '#39FF14', '#000000', '#FFFFFF'];
+  const VARIANTS = ['primary', 'secondary', 'ghost', 'danger'] as const;
+  const hex = (s: string) => parseHex(s)!;
+
+  it.each(['light', 'dark'] as const)('every disabled label still clears 3:1 in %s', (scheme) => {
+    for (const accent of ACCENTS) {
+      const colors = buildTheme(accent, scheme).colors;
+      for (const v of VARIANTS) {
+        const t = resolveButtonTreatment(v, colors, true);
+        const under = t.backgroundColor === 'transparent' ? colors.bg : t.backgroundColor;
+        expect(contrastRatio(hex(t.color), hex(under))).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('a filled dark-mode label stays a dimmed white, lighter than its fill', () => {
+    for (const accent of ACCENTS) {
+      const colors = buildTheme(accent, 'dark').colors;
+      const t = resolveButtonTreatment('primary', colors, true);
+      if (t.backgroundColor === 'transparent') continue;
+      expect(colors.accentFg).toBe('#FFFFFF');
+      expect(relativeLuminance(hex(t.color))).toBeGreaterThan(relativeLuminance(hex(t.backgroundColor)));
+      expect(t.color).not.toBe('#FFFFFF');
+    }
+  });
+
+  it('is visibly quieter than the enabled button', () => {
+    const colors = buildTheme('#7C3AED', 'dark').colors;
+    expect(resolveButtonTreatment('primary', colors, true).backgroundColor).not.toBe(colors.accent);
+    expect(resolveButtonTreatment('primary', colors, false)).toEqual(resolveButtonTreatment('primary', colors));
   });
 });
