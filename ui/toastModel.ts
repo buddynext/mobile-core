@@ -2,9 +2,12 @@
 
 export const TOAST_MARGIN = 32;
 
-/** Bottom offset: clear the home indicator or the open keyboard, whichever is taller, plus the margin. */
-export function toastBottom(safeAreaBottom: number, keyboardHeight: number): number {
-  return Math.max(safeAreaBottom, keyboardHeight) + TOAST_MARGIN;
+/**
+ * Bottom offset: clear the home indicator, a bar the app pinned to the bottom (its tab bar,
+ * `useToastClearance`) or the open keyboard, whichever is tallest, plus the margin.
+ */
+export function toastBottom(safeAreaBottom: number, keyboardHeight: number, clearance = 0): number {
+  return Math.max(safeAreaBottom, keyboardHeight, clearance) + TOAST_MARGIN;
 }
 
 /** How long a toast stays: ~60 ms a character, clamped to 3-8 s so a long refusal can be read. */

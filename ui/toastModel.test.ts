@@ -10,6 +10,11 @@ describe('toastBottom', () => {
   it('never drops below the safe area', () => {
     expect(toastBottom(34, 10)).toBe(66);
   });
+  it('a tab bar lifts it above the bar; the keyboard still wins when taller', () => {
+    expect(toastBottom(34, 0, 83)).toBe(115);
+    expect(toastBottom(34, 336, 83)).toBe(368);
+    expect(toastBottom(34, 0, 0)).toBe(66);
+  });
 });
 
 describe('toastDuration', () => {
