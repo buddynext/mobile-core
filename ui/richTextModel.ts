@@ -56,7 +56,7 @@ function parseAttrs(raw: string): Record<string, string> {
   const re = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(raw))) {
-    attrs[m[1].toLowerCase()] = decodeEntities(m[2] ?? m[3] ?? m[4] ?? '');
+    attrs[(m[1] ?? '').toLowerCase()] = decodeEntities(m[2] ?? m[3] ?? m[4] ?? '');
   }
   return attrs;
 }
@@ -81,7 +81,7 @@ function parseTree(html: string): Node[] {
     }
     if (token.startsWith('<!--')) continue;
     if (!tag) {
-      stack[stack.length - 1].children.push(decodeEntities(token));
+      stack[stack.length - 1]!.children.push(decodeEntities(token));
       continue;
     }
     if (closing) {
@@ -96,11 +96,11 @@ function parseTree(html: string): Node[] {
       }
       continue;
     }
-    const top = stack[stack.length - 1];
+    const top = stack[stack.length - 1]!;
     // A new <li> or <p> closes an open one at the same level (HTML's implied end tags).
     if ((tag === 'li' || tag === 'p') && top.tag === tag) stack.pop();
     const el: El = { tag, attrs: parseAttrs(m[2] ?? ''), children: [] };
-    stack[stack.length - 1].children.push(el);
+    stack[stack.length - 1]!.children.push(el);
     if (!VOID.has(tag) && !/\/\s*$/.test(m[2] ?? '')) stack.push(el);
   }
   return root.children;
@@ -261,6 +261,7 @@ export function htmlToText(html: string): string {
 export function soleUrl(children: RichInline[]): string | null {
   if (children.length !== 1) return null;
   const node = children[0];
+  if (!node) return null;
   if (node.kind === 'text') {
     const text = node.text.trim();
     return text.match(TEXT_URL)?.[0] === text ? text : null;
@@ -317,7 +318,7 @@ export type ContentScheme = 'mailto' | 'tel' | 'sms' | 'maps';
 export const DEFAULT_CONTENT_SCHEMES: readonly ContentScheme[] = ['mailto'];
 
 function contentScheme(raw: string): ContentScheme | null {
-  const scheme = raw.match(/^([a-z][a-z0-9+.-]*):/i)?.[1].toLowerCase();
+  const scheme = raw.match(/^([a-z][a-z0-9+.-]*):/i)?.[1]?.toLowerCase();
   if (scheme === 'mailto' || scheme === 'tel' || scheme === 'sms') return scheme;
   return scheme === 'geo' || scheme === 'maps' ? 'maps' : null;
 }
