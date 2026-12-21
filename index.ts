@@ -322,7 +322,7 @@ export { idlePrefetch, mayPrefetch, prefetchNextPage } from './cache/prefetch';
 export type { IdlePrefetchOptions, InfiniteLike, PrefetchClient, PrefetchPolicy } from './cache/prefetch';
 export { isGoodConnection, isMetered, isOnline, UNKNOWN_CONNECTION } from './net/quality';
 export type { ConnectionState } from './net/quality';
-export { createConnectivity, isNetworkError, trackConnectivity } from './net/connectivity';
+export { createConnectivity, isNetworkError, isTimeoutError, trackConnectivity } from './net/connectivity';
 export type { Connectivity, ConnectivityOptions } from './net/connectivity';
 export { isTerminalStatus, nextRetryDelay } from './outbox/backoff';
 export {
