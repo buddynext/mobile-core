@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-import { createConnectivity, isNetworkError, trackConnectivity } from './connectivity';
+import { createConnectivity, isNetworkError, isTimeoutError, trackConnectivity } from './connectivity';
 
 describe('createConnectivity', () => {
   beforeEach(() => jest.useFakeTimers());
@@ -75,5 +75,28 @@ describe('trackConnectivity', () => {
 
   it('does not count a cancel as offline', () => {
     expect(isNetworkError(new axios.CanceledError())).toBe(false);
+  });
+});
+
+describe('timeouts', () => {
+  it('a timed-out request leaves the app online', async () => {
+    const c = createConnectivity();
+    const client = axios.create();
+    trackConnectivity(client, c);
+    for (const code of ['ECONNABORTED', 'ETIMEDOUT']) {
+      client.defaults.adapter = async (config) => {
+        throw new axios.AxiosError('timeout of 15000ms exceeded', code, config);
+      };
+      await expect(client.get('/x')).rejects.toBeTruthy();
+      expect(c.isOnline()).toBe(true);
+    }
+  });
+
+  it('is still a network error (callers queue it), but a timeout', () => {
+    const timeout = new axios.AxiosError('timeout', 'ECONNABORTED');
+    const offline = new axios.AxiosError('Network Error', 'ERR_NETWORK');
+    expect(isNetworkError(timeout)).toBe(true);
+    expect(isTimeoutError(timeout)).toBe(true);
+    expect(isTimeoutError(offline)).toBe(false);
   });
 });

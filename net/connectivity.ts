@@ -3,7 +3,8 @@
  * Offline bar read, fed by either:
  *   - a native source (NetInfo, wired by `@buddynext/mobile-core/offline` when the app has
  *     a development build with `@react-native-community/netinfo`), or
- *   - request outcomes: a request that got no response marks the app offline, and a
+ *   - request outcomes: a request that got no response marks the app offline (a timeout
+ *     does not: the request reached a slow site, so it says nothing either way), and a
  *     `probe` is retried on a timer until the site answers again. This is the path in Expo
  *     Go and in any app without NetInfo, so the outbox still learns when it is back online.
  * `setOnline` is where TanStack's `onlineManager.setOnline` goes, so queries pause offline
@@ -118,7 +119,17 @@ export function isNetworkError(error: unknown): boolean {
   return !!e && typeof e === 'object' && e.isAxiosError === true && !e.response && e.code !== 'ERR_CANCELED';
 }
 
-/** Feed one axios instance's outcomes into the signal. Returns an eject function. */
+/** True for a request that timed out (axios ECONNABORTED / ETIMEDOUT): a slow site, not a dead network. */
+export function isTimeoutError(error: unknown): boolean {
+  const code = (error as Partial<AxiosError> | null)?.code;
+  return isNetworkError(error) && (code === 'ECONNABORTED' || code === 'ETIMEDOUT');
+}
+
+/**
+ * Feed one axios instance's outcomes into the signal. Returns an eject function. A timeout
+ * changes nothing: the site is slow, the device is online, and calling that "offline" would
+ * pause every query and show the Offline bar until a probe answers.
+ */
 export function trackConnectivity(client: AxiosInstance, connectivity: Connectivity): () => void {
   const id = client.interceptors.response.use(
     (response) => {
@@ -126,7 +137,9 @@ export function trackConnectivity(client: AxiosInstance, connectivity: Connectiv
       return response;
     },
     (error: unknown) => {
-      if (isNetworkError(error)) {
+      if (isTimeoutError(error)) {
+        // A slow site: neither proof of offline nor of a working network.
+      } else if (isNetworkError(error)) {
         connectivity.reportFailure();
       } else if ((error as AxiosError)?.response) {
         connectivity.reportSuccess();
