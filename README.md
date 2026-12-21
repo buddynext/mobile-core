@@ -434,6 +434,14 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   row. PanResponder + Animated, no native gesture peer. Put the tap on SwipeRow, not on the
   content; a destructive action confirms or offers Undo in its own `onPress`.
 
+- **RichText.** `<RichText html={post.content_html} siteUrl={siteUrl} onLinkPress={routeInApp} />`
+  or `<RichText text={body} style={styles.body} onHashtag={openTag} />` (`/ui`). Native text for
+  the site's sanitized HTML (p, br, strong/b, em/i, a, ul/ol/li, blockquote, h2-h4, img), no
+  WebView. `onLinkPress(url)` sees each link first (return true to route in the app); otherwise
+  mail/phone/maps links go to `openSystemLink` and http(s) to `openExternal`. Bare URLs and
+  emails link; #hashtags and @mentions do when `onHashtag` / `onMention` is set. One paragraph
+  renders as a single `Text`. `htmlToText(html)` and `firstUrl(text)` (root) replace the apps'
+  `lib/html` helpers.
 - **CachedImage `fill`.** `<CachedImage uri={cover} fill />` fills a parent that already has
   its size (a fixed tile, a hero). `width="100%" height="100%"` works too. `onError` is kept.
 - **Remove from every list.** `removeFromCollectionsEverywhere(qc, (p) => isRef(p, { type: 'post', id }))`

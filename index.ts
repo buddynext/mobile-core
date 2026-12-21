@@ -256,6 +256,10 @@ export type { BrandProfile } from './brand';
 // (`openOnWebsite`, `openExternal`) and the rows are on `@buddynext/mobile-core/ui`.
 export { externalUrl, resolveWebsiteUrl } from './web/resolveWebsiteUrl';
 
+// The pure half of RichText (`/ui`): the site's HTML subset as a block tree, HTML as plain text.
+export { firstUrl, htmlToText, linkifyText, parseRichHtml } from './ui/richTextModel';
+export type { RichBlock, RichInline, TextSegment } from './ui/richTextModel';
+
 // Site time: the site's zone, the server's clock, the locale's week start.
 export { countdown, formatInSiteZone, serverNow, weekStart } from './format/siteTime';
 export type { Countdown } from './format/siteTime';

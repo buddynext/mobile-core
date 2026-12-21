@@ -100,3 +100,5 @@ export { openSystemLink } from './openSystemLink';
 export { systemLinkUrl } from './openSystemLinkModel';
 export { SwipeRow } from './SwipeRow';
 export type { SwipeAction, SwipeRowProps } from './SwipeRow';
+export { RichText } from './RichText';
+export type { RichTextProps } from './RichText';
