@@ -28,11 +28,14 @@ export type ChoiceFieldProps<V extends string = string> = {
   error?: string;
   /** A required single choice cannot be cleared again. */
   required?: boolean;
+  /** The question always has an answer (Sort by): no Clear, and no star, because nothing can be missing. */
+  alwaysSet?: boolean;
   placeholder?: string;
 } & ({ multiple?: false; value: V | null; onChange: (value: V | null) => void } | { multiple: true; value: V[]; onChange: (value: V[]) => void });
 
 export function ChoiceField<V extends string>(props: ChoiceFieldProps<V>) {
-  const { label, options, hint, error, required, placeholder } = props;
+  const { label, options, hint, error, required, alwaysSet, placeholder } = props;
+  const clearable = !required && !alwaysSet;
   const colors = useColors();
   const strings = useUiStrings();
   const [open, setOpen] = useState(false);
@@ -62,7 +65,7 @@ export function ChoiceField<V extends string>(props: ChoiceFieldProps<V>) {
         props.multiple ? (
           <ChipRow multiple options={options} value={props.value} onChange={props.onChange} accessibilityLabel={label} inset={0} />
         ) : (
-          <ChipRow options={options} value={props.value} onChange={props.onChange} allowClear={!required} accessibilityLabel={label} inset={0} />
+          <ChipRow options={options} value={props.value} onChange={props.onChange} allowClear={clearable} accessibilityLabel={label} inset={0} />
         )
       ) : (
         <PickerRow
@@ -81,10 +84,10 @@ export function ChoiceField<V extends string>(props: ChoiceFieldProps<V>) {
           onClose={() => setOpen(false)}
           title={label}
           footer={
-            props.multiple || (!required && picked.length > 0) ? (
+            props.multiple || (clearable && picked.length > 0) ? (
               <>
                 {props.multiple ? <Button label={strings.done} onPress={() => setOpen(false)} block /> : null}
-                {!required && picked.length > 0 ? <Button label={strings.clear} variant="ghost" onPress={clear} block /> : null}
+                {clearable && picked.length > 0 ? <Button label={strings.clear} variant="ghost" onPress={clear} block /> : null}
               </>
             ) : undefined
           }
