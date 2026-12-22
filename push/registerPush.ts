@@ -198,7 +198,8 @@ export async function registerPush(input: PushRegistrationInput, { siteUrl, push
   // No usable id (plugins that delete by token): the token just registered is the id, for `?token={id}`-style unregister paths.
   const id = typeof raw === 'number' || (typeof raw === 'string' && raw) ? String(raw) : input.token;
   const key = siteKey(siteUrl);
-  const member = sessionStore.getState().credential?.userLogin ?? '';
+  // From the header that was sent: the session may be signed out, or someone else's, by the time the site answers.
+  const member = headerMember(authHeader) ?? '';
   const previous = devices.get(key);
   const next: Device | null = id ? { id, token: input.token, siteUrl: normalizeSiteUrl(siteUrl), member, unregisterPath: push.unregisterPath } : null;
   if (previous && previous.id !== id) {

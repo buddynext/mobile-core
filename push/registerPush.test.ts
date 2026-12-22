@@ -129,6 +129,22 @@ describe('registerPush and its sign-out cleanup', () => {
     expect(await storage.getItem('kit.push.devices')).toBe(EMPTY);
   });
 
+  it.each([['signs out', null], ['is replaced by sam', 'sam']])('a member who %s before the site answers still owns the row', async (_what, nextLogin) => {
+    const { http, calls } = fakeSite();
+    const answer = http.defaults.adapter as (config: AxiosRequestConfig) => Promise<never>;
+    http.defaults.adapter = async (config) => {
+      if (config.method === 'post') {
+        sessionStore.getState().reset();
+        if (nextLogin) sessionStore.getState().setSession(SITE, { userLogin: nextLogin, password: 'pw' });
+      }
+      return answer(config);
+    };
+    sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
+    await registerPush(input, { siteUrl: SITE, push: BN, http });
+    await createPushUnregister({ http })({ siteUrl: SITE, authHeader: ANN });
+    expect(calls.filter((c) => c.method === 'delete').map((c) => c.url)).toEqual(['/buddynext-pro/v1/me/push-tokens/40']);
+  });
+
   it('removing a saved site that is not the live session unregisters with that site header and leaves the session', async () => {
     const { http, calls } = fakeSite();
     sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
