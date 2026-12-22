@@ -27,6 +27,7 @@ describe('prefetch', () => {
     expect(prefetchNextPage({ hasNextPage: true, fetchNextPage }, { connection: wifi })).toBe(true);
     expect(prefetchNextPage({ hasNextPage: false, fetchNextPage }, { connection: wifi })).toBe(false);
     expect(prefetchNextPage({ hasNextPage: true, isFetchingNextPage: true, fetchNextPage }, { connection: wifi })).toBe(false);
+    expect(prefetchNextPage({ hasNextPage: true, isFetching: true, fetchNextPage }, { connection: wifi })).toBe(false);
     expect(prefetchNextPage({ hasNextPage: true, fetchNextPage }, { connection: offline })).toBe(false);
     expect(fetchNextPage).toHaveBeenCalledTimes(1);
   });

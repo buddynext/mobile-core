@@ -319,6 +319,7 @@ export { createSiteStorage, siteStorageId } from './storage/siteStorage';
 export type { AsyncStorageLike, MmkvLike, SiteStorage, SiteStorageBackend } from './storage/siteStorage';
 export { capPersistedBytes, DEFAULT_PERSIST_CAP_BYTES } from './cache/persist';
 export { idlePrefetch, mayPrefetch, prefetchNextPage } from './cache/prefetch';
+export { createNextPageAsker, uniqueRows } from './cache/paging';
 export type { IdlePrefetchOptions, InfiniteLike, PrefetchClient, PrefetchPolicy } from './cache/prefetch';
 export { isGoodConnection, isMetered, isOnline, UNKNOWN_CONNECTION } from './net/quality';
 export type { ConnectionState } from './net/quality';
