@@ -17,7 +17,7 @@ import { useColors, useTheme } from '../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CachedImage } from './CachedImage';
-import { avatarTint, hueFor } from './avatarTint';
+import { avatarTint, hueFor, initials } from './avatarTint';
 import { isRenderable } from './avatarUri';
 
 export interface AvatarProps {
@@ -28,17 +28,6 @@ export interface AvatarProps {
   online?: boolean;
 }
 
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) {
-    return '?';
-  }
-  if (parts.length === 1) {
-    return parts[0]!.slice(0, 2).toUpperCase();
-  }
-  return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
-}
 
 export function Avatar({ uri, name, size = 44, online = false }: AvatarProps) {
   const colors = useColors();
