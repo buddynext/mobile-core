@@ -506,6 +506,8 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 - **ListRow trailing is a sibling.** `trailing` (Follow, Join, a Switch) now sits beside the
   row's button instead of inside it, so it is its own tap target and its own screen-reader
   element. Subtitles wrap to two lines (`subtitleSingleLine` keeps one).
+- **ListRow accessory.** Something that only shows (an icon, a status, the words "Turn on") goes in
+  `accessory`: it is inside the row's target, so a tap on it is a tap on the row. In `trailing` it would ignore taps.
 - **HeaderAction.** `<ScreenHeader title={t('editProfile')} onBack={back} right={<HeaderAction label={t('save')} onPress={save} disabled={!dirty} busy={saving} />} />`
   (`/ui`): an accent text action, 44pt, inset from the edge, with the disabled fade and a busy spinner.
 - **Switch.** `<Switch value={on} onValueChange={set} accessibilityLabel={title} />` (`/ui`): the
