@@ -228,6 +228,7 @@ import { LoginScreen } from '@buddynext/mobile-core/login';
   credential and disk cache.
 - `ErrorBoundary` and `RouteErrorBoundary` (`/ui`) show the kit error state with Retry.
   In expo-router: `export { RouteErrorBoundary as ErrorBoundary } from '@buddynext/mobile-core/ui'`.
+  Pass `client={queryClient}` so Retry asks the site again instead of drawing the same crash.
 
 ## Local-first data (1.8.0)
 
@@ -258,6 +259,8 @@ modules, the TanStack persister):
   on sign-out, as before.
 - **Prefetch.** `prefetchNextPage(infiniteQuery, { connection, wifiOnly })` and
   `idlePrefetch(queryClient, queries, { connection, wifiOnly })` run only on a good connection.
+- **Paged lists.** `onEndReached={useNextPage(query)}` (`/ui`) asks for the next page and waits for a
+  running refresh; `uniqueRows(data?.pages.map((p) => p.items))` shows a row that came twice once.
 - **Connectivity.** `startConnectivity({ probe, setOnline })` (`/offline`) uses NetInfo when
   installed, and in any case marks the app offline when a request gets no response
   (`trackConnectivity(client, connectivity)`) and probes until the site answers. Pass

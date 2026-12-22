@@ -90,6 +90,7 @@ export { openExternal, openOnWebsite } from '../web/openOnWebsite';
 // 1.7.0: error boundaries with Retry.
 export { ErrorBoundary, RouteErrorBoundary } from './ErrorBoundary';
 export type { ErrorBoundaryProps } from './ErrorBoundary';
+export { useNextPage } from './useNextPage';
 
 // 1.10.0: haptics, the reaction picker and skeleton variants.
 export { haptic } from './haptics';

@@ -2,7 +2,8 @@
  * Error boundaries with Retry (K7-3). A render error shows the kit's ErrorState instead of
  * a red screen or a blank one; Retry renders the subtree again.
  *
- *   <ErrorBoundary>{children}</ErrorBoundary>
+ *   <ErrorBoundary client={queryClient}>{children}</ErrorBoundary>
+ *   // every screen on its own: a navigator's `screenLayout`, inside the theme
  *   // expo-router: in a layout file
  *   export { RouteErrorBoundary as ErrorBoundary } from '@buddynext/mobile-core/ui';
  */
@@ -10,6 +11,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { getNetworkState } from '../net/networkState';
 import { useColors } from '../theme/ThemeProvider';
 import { describeApiError } from './describeApiError';
 import { ErrorState } from './states';
@@ -18,6 +20,11 @@ export interface ErrorBoundaryProps {
   children: ReactNode;
   /** Report the error (crash reporting). */
   onError?: (error: Error, info: ErrorInfo) => void;
+  /**
+   * The app's QueryClient. The answer that crashed the screen is dropped with the others no open
+   * screen uses, so Retry asks the site instead of drawing the same crash. Offline they are kept.
+   */
+  client?: { removeQueries(filters: { type: 'inactive' }): void };
 }
 
 function BoundaryFallback({ error, onRetry }: { error: unknown; onRetry: () => void }) {
@@ -39,6 +46,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, { error: Error 
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     this.props.onError?.(error, info);
+    // The crashed screen lets go of its answers just after this call.
+    setTimeout(() => {
+      if (getNetworkState().online) {
+        this.props.client?.removeQueries({ type: 'inactive' });
+      }
+    }, 0);
   }
 
   render() {

@@ -39,13 +39,14 @@ export function mayPrefetch({ connection, wifiOnly = false }: PrefetchPolicy): b
 /** The slice of a `useInfiniteQuery` result this needs. */
 export interface InfiniteLike {
   hasNextPage?: boolean;
+  isFetching?: boolean;
   isFetchingNextPage?: boolean;
   fetchNextPage(): Promise<unknown>;
 }
 
-/** Load the next page ahead of the scroll. True when it started a fetch. */
+/** Load the next page ahead of the scroll, never during a refresh (it would cancel it). True when it started a fetch. */
 export function prefetchNextPage(query: InfiniteLike, policy: PrefetchPolicy): boolean {
-  if (!query.hasNextPage || query.isFetchingNextPage || !mayPrefetch(policy)) {
+  if (!query.hasNextPage || query.isFetching || query.isFetchingNextPage || !mayPrefetch(policy)) {
     return false;
   }
   void query.fetchNextPage().catch(() => undefined);
