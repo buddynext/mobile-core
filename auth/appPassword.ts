@@ -150,13 +150,16 @@ export function parseAuthRedirect(
     return { ok: false, reason: 'missing-fields' };
   }
 
-  if (normalizeSiteUrl(siteUrl) !== normalizeSiteUrl(expected.siteUrl)) {
+  // The same site may answer from https when it was opened over http. Never the other way round.
+  const answered = normalizeSiteUrl(siteUrl);
+  const asked = normalizeSiteUrl(expected.siteUrl);
+  if (answered !== asked && answered !== asked.replace(/^http:/, 'https:')) {
     return { ok: false, reason: 'site-mismatch' };
   }
 
   return {
     ok: true,
-    siteUrl: normalizeSiteUrl(siteUrl),
+    siteUrl: answered,
     credential: { userLogin, password },
   };
 }

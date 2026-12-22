@@ -22,10 +22,33 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
+/** Long enough for a slow phone network, short enough not to stall a site that has no https. */
+const HTTPS_TRY_MS = 5_000;
+
+/**
+ * An address typed as `http://` is tried on https first, and kept on https when this product
+ * answers there: the site's sign-in reply names its https address, and a credential should not
+ * travel over plain http. A site with a port of its own (a dev server) is taken as typed.
+ */
 export async function verifySite(
   siteUrl: string,
   profile: ProductProfile,
   options: FetchProductConfigOptions = {}
+): Promise<SiteVerdict> {
+  const typed = normalizeSiteUrl(siteUrl);
+  if (/^http:\/\/[^/:]+(\/|$)/.test(typed)) {
+    const secure = await verifyAt(typed.replace('http:', 'https:'), profile, { timeoutMs: HTTPS_TRY_MS, ...options });
+    if (secure.kind === 'ok' || secure.kind === 'app-off') {
+      return secure;
+    }
+  }
+  return verifyAt(typed, profile, options);
+}
+
+async function verifyAt(
+  siteUrl: string,
+  profile: ProductProfile,
+  options: FetchProductConfigOptions
 ): Promise<SiteVerdict> {
   const fetched = await fetchProductConfig(siteUrl, profile, options);
   if (!fetched.reachable) {
