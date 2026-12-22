@@ -141,7 +141,8 @@ export async function passwordLogin({
       return { ok: true, siteUrl: site, credential: { ...direct, adopted: true } };
     }
   }
-  const message = typeof body.message === 'string' && body.message.trim() ? body.message.trim() : null;
+  // A crashed site sends internal_server_error with a piece of HTML as the message.
+  const message = body.code !== 'internal_server_error' && typeof body.message === 'string' && body.message.trim() ? body.message.trim() : null;
   if (response.status >= 200 && response.status < 300) {
     if (body.twofa_required === true) {
       return { ok: false, code: 'twofa_required', status: response.status, message: null, twofa: true };

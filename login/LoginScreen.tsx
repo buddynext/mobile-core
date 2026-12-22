@@ -394,7 +394,7 @@ export function LoginScreen({
 
         {ready && doors ? (
           <View style={styles.block}>
-            <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(24)}>
+            <Text style={[styles.title, lockedSiteUrl && styles.titleAlone, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(24)}>
               {strings.loginTitle.replace('{site}', ready.name)}
             </Text>
             {lockedSiteUrl ? null : (
@@ -415,6 +415,7 @@ export function LoginScreen({
                     onPress={toggleAccepted}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: accepted }}
+                    aria-checked={accepted}
                     accessibilityLabel={step.agree}
                     style={styles.check}
                   >
@@ -470,7 +471,7 @@ export function LoginScreen({
                   error={fieldErrors.password}
                   inputRef={passwordInput}
                 />
-                <Button label={strings.loginSubmit} block busy={busy} disabled={held} onPress={() => void signInWithPassword()} />
+                <Button label={strings.loginSubmit} block style={styles.submit} busy={busy} disabled={held} onPress={() => void signInWithPassword()} />
                 {held ? <HeldReason text={strings.loginTermsRequired} color={colors.ink2} /> : null}
               </View>
             ) : null}
@@ -540,6 +541,8 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: 'center', padding: 24, paddingVertical: 48 },
   block: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 12 },
   title: { fontSize: 24, fontWeight: '700', textAlign: 'center' },
+  // Without the "Change site" line under it, the title would sit on the first button.
+  titleAlone: { marginBottom: 12 },
   body: { fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 8 },
   notice: { fontSize: 14, lineHeight: 20, padding: 12, borderRadius: 10, marginBottom: 16, maxWidth: 420, alignSelf: 'center', textAlign: 'center', overflow: 'hidden' },
   spinner: { marginVertical: 24 },
@@ -551,6 +554,7 @@ const styles = StyleSheet.create({
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, minHeight: 44, alignItems: 'center' },
   oneLink: { justifyContent: 'center' },
   form: { gap: 12 },
+  submit: { marginTop: 8 },
   or: { textAlign: 'center', fontSize: 13, marginVertical: 4 },
   error: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   saved: { marginTop: 16 },

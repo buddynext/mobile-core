@@ -91,6 +91,12 @@ describe('friendly copy instead of raw server text (1.12.1)', () => {
     expect(describeApiError({ status: 404, code: 'rest_no_route', message: raw })).toEqual(friendly);
   });
 
+  test('a crashed site sends HTML as its message: friendly, raw or normalized', () => {
+    const crash = { code: 'internal_server_error', message: '<p>There has been a critical error on this website.</p>' };
+    expect(describeApiError({ response: { status: 500, data: crash } })).toEqual(friendly);
+    expect(describeApiError({ status: 500, ...crash })).toEqual(friendly);
+  });
+
   test('5xx with no message is friendly with Retry', () => {
     expect(describeApiError({ response: { status: 502, data: {} } })).toEqual(friendly);
     expect(describeApiError({ status: 500 })).toEqual(friendly);

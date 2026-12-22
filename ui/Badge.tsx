@@ -29,6 +29,8 @@ export interface ChipProps {
   selected?: boolean;
   /** Leave out for a plain tag: it then has no button role and lets the tap through. */
   onPress?: () => void;
+  /** Icon before the label; called with the label colour. */
+  icon?: (props: { color: string; size: number }) => ReactNode;
   /** Longest the pill may grow; longer labels end in an ellipsis. Default 220. */
   maxWidth?: number;
 }
@@ -55,8 +57,8 @@ export function ChipPill({ label, selected = false, count, icon }: { label: stri
   );
 }
 
-export function Chip({ label, selected = false, onPress, maxWidth = 220 }: ChipProps) {
-  const pill = <ChipPill label={label} selected={selected} />;
+export function Chip({ label, selected = false, onPress, icon, maxWidth = 220 }: ChipProps) {
+  const pill = <ChipPill label={label} selected={selected} icon={icon} />;
   // A static tag is not a button: as one it swallowed the tap meant for the card around it.
   if (!onPress) {
     return <View style={{ maxWidth }}>{pill}</View>;

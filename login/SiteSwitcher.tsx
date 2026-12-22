@@ -71,5 +71,6 @@ export function SiteSwitcher({ sites, onSelect, onRemove, title, currentSiteUrl 
 
 const styles = StyleSheet.create({
   trailing: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  remove: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  // The 18pt icon sits 13pt inside its 44pt tap box: give those back, so the ✕ lines up with the row's end and the name gets the room.
+  remove: { marginEnd: -13, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

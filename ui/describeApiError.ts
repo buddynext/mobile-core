@@ -7,7 +7,7 @@
  * - 401: fixed copy, no Retry.
  * - 403, 404 (not rest_no_route): fixed title; the server's reason when it gave one ("This space is
  *   private."), else fixed copy; no Retry (retrying cannot fix them). A rest_no_route 404 is an error with Retry.
- * - rest_no_route 404, or a 5xx with no message: friendly `featureUnavailable` copy with Retry, never server text.
+ * - rest_no_route 404, a crashed site (internal_server_error), or a 5xx with no message: friendly `featureUnavailable` copy with Retry, never server text.
  * - anything else: the server's message when it gave one, with Retry.
  *
  * The server's message is `response.data.message` (raw axios error) or `message` (an
@@ -56,7 +56,9 @@ export function errorStatus(error: unknown): number | undefined {
 /** The server's own explanation, or undefined when there is none worth showing. */
 export function serverMessage(error: unknown): string | undefined {
   const e = (error ?? {}) as ErrorLike;
-  if ((e.response?.data?.code ?? e.code) === 'rest_no_route') return undefined;
+  const code = e.response?.data?.code ?? e.code;
+  // When PHP crashes, WordPress sends internal_server_error with a piece of HTML as the message.
+  if (code === 'rest_no_route' || code === 'internal_server_error') return undefined;
   // Raw axios error: only the body's message is the server's; e.message is axios's own.
   const m = e.response ? e.response.data?.message : errorStatus(error) !== undefined ? e.message : undefined;
   return typeof m === 'string' && m.trim() ? m.trim() : undefined;
