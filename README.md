@@ -518,6 +518,16 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   and 5xx stay connection errors. Opened from inside the app as Switch community, pass
   `onClose` (a ✕) and `currentSiteUrl`: the saved sites show each site's name and logo from
   its config (refreshed on every visit), the host only when it differs, and a check on the current one.
+- **SearchField.** `<SearchField value={text} onChangeText={setText} placeholder={t('searchJobs')} />` (`/ui`):
+  the search box of every Find screen, with a 44pt Clear once there is text. Search while typing with
+  `useDebouncedValue(text)`, or on the return key with `onSubmit`.
+- **FormSheet.** `<FormSheet visible={open} onClose={close} title={t('apply')} error={error} busy={sending} footer={<Button block label={t('send')} busy={sending} onPress={send} />}>…</FormSheet>`
+  (`/ui`): the bottom sheet for a form. The body scrolls, the footer and `error` stay in view above the
+  keyboard, and it cannot be closed while `busy`. The screen owns the values, so a failed send keeps them.
+  Show errors in `error`: a toast draws under the sheet.
+- **StarRating.** `<StarRating value={4.3} />` shows an average with part-filled stars;
+  `<StarRating value={stars} onChange={setStars} label={t('yourRating')} />` is the input, 44pt a star (`/ui`).
+  New strings to translate: `clearSearch` and `ratingOutOf` (`{value}`, `{max}`).
 
 ## Checking native peers
 
