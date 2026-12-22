@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '../theme/ThemeProvider';
 import { space, type } from '../theme/tokens';
+import { drawIcon } from './drawIcon';
 import { CachedImage } from './CachedImage';
 import { clampIndex, counterText, imageLabel, stepIndex, type MediaViewerImage } from './mediaViewerModel';
 import { ToastProvider } from './Toast';
@@ -137,7 +138,7 @@ function Stage({ images, startIndex = 0, onClose, onIndexChange, actions = [] }:
           {actions.length === 0 ? <View style={styles.close} /> : null}
           {actions.map((a) => (
             <Pressable key={a.label} onPress={() => a.onPress(index)} accessibilityRole="button" accessibilityLabel={a.label} hitSlop={8} style={styles.close}>
-              {a.icon({ size: 24, color: colors.stageInk })}
+              {drawIcon(a.icon, { size: 24, color: colors.stageInk })}
             </Pressable>
           ))}
         </View>

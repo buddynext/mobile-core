@@ -7,6 +7,7 @@
  * the network status can lag the real connection, never as the only way out.
  */
 
+import { drawIcon } from './drawIcon';
 import { Button } from './Button';
 import { headingMaxScale } from './largeText';
 import { Shimmer, SkeletonBlock } from './skeletons';
@@ -96,7 +97,7 @@ export function EmptyState({ title, message, icon, action }: EmptyStateProps) {
   const colors = useColors();
   return (
     <View style={styles.center}>
-      {icon ? <View style={styles.icon}>{icon({ color: colors.ink3, size: 40 })}</View> : null}
+      {icon ? <View style={styles.icon}>{drawIcon(icon, { color: colors.ink3, size: 40 })}</View> : null}
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{title}</Text>
       {message ? <Text style={[styles.body, { color: colors.ink3 }]}>{message}</Text> : null}
       {action ? (

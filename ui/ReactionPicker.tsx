@@ -9,6 +9,7 @@
  * and on pick (silent under Reduce Motion). Feed, media and messages all use this one.
  */
 
+import { drawIcon } from './drawIcon';
 import { haptic } from './haptics';
 import { normalizeReactions, placePicker, reactionRows, REACTIONS_PER_ROW, type ReactionOption } from './reactionPickerModel';
 import { useUiStrings } from './uiStrings';
@@ -151,7 +152,7 @@ export function ReactionPicker({
                         ]}
                       >
                         {option.icon ? (
-                          option.icon({ size: 28 })
+                          drawIcon(option.icon, { size: 28 })
                         ) : (
                           <Text style={styles.emoji} allowFontScaling={false}>
                             {option.emoji ?? option.label.slice(0, 1)}

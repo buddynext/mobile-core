@@ -25,6 +25,7 @@ import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View } f
 
 import { useColors, useTheme } from '../theme/ThemeProvider';
 import { space, type } from '../theme/tokens';
+import { drawIcon } from './drawIcon';
 import { PILL_LABEL_MAX_SCALE } from './largeText';
 import {
   clampOffset,
@@ -120,7 +121,7 @@ export function SwipeRow({ children, leadingActions = [], trailingActions = [], 
         accessibilityLabel={action.label}
         style={({ pressed }) => [styles.action, { backgroundColor: bg, opacity: pressed ? 0.85 : 1 }]}
       >
-        {action.icon ? action.icon({ color: fg, size: 22 }) : null}
+        {action.icon ? drawIcon(action.icon, { color: fg, size: 22 }) : null}
         <Text style={[styles.actionLabel, { color: fg }]} numberOfLines={2} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE}>
           {action.label}
         </Text>

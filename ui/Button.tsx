@@ -6,6 +6,7 @@
  * module never styles its own button; it picks a variant.
  */
 
+import { drawIcon } from './drawIcon';
 import { resolveButtonTreatment, type ButtonVariant } from './buttonStyle';
 import { useColors } from '../theme/ThemeProvider';
 import { radius, space, type } from '../theme/tokens';
@@ -37,6 +38,7 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
   /**
    * A leading icon (1.8.1). Called with the label colour and a size that matches the label,
    * so an icon is never drawn in a colour that fails on the button.
+   * An icon component works as it is: `icon={UserPlus}`.
    */
   icon?: (props: { color: string; size: number }) => ReactNode;
   /** Outer layout (margins, flex, alignment). Colours and shape stay with the variant. */
@@ -89,7 +91,7 @@ export function Button({
           <ActivityIndicator color={treatment.color} size={small ? 'small' : undefined} />
         ) : (
           <>
-            {icon ? icon({ color: treatment.color, size: small ? 16 : 18 }) : null}
+            {icon ? drawIcon(icon, { color: treatment.color, size: small ? 16 : 18 }) : null}
             <Text style={[small ? styles.labelSmall : styles.label, { color: treatment.color }]} numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE}>
               {label}
             </Text>
