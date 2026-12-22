@@ -339,9 +339,9 @@ export function LoginScreen({
         {!ready && !checking && (!lockedSiteUrl || siteError) ? (
           <View style={styles.block}>
             <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(24)}>
-              {strings.loginSiteTitle}
+              {lockedSiteUrl ? (savedSites.find((s) => s.siteUrl === lockedSiteUrl)?.name || siteHost(lockedSiteUrl)) : strings.loginSiteTitle}
             </Text>
-            <Text style={[styles.body, { color: colors.ink3 }]}>{strings.loginSiteMessage.replace('{product}', product.name)}</Text>
+            {lockedSiteUrl ? null : <Text style={[styles.body, { color: colors.ink3 }]}>{strings.loginSiteMessage.replace('{product}', product.name)}</Text>}
             {lockedSiteUrl ? null : (
               <FormField
                 label={strings.loginSiteLabel}
