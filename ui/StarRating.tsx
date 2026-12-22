@@ -28,13 +28,13 @@ export function StarRating({ value, onChange, size = 16, label }: StarRatingProp
 
   if (onChange) {
     return (
-      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.row}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.row, styles.input]}>
         {STARS.map((i) => (
           <Pressable
             key={i}
             accessibilityRole="radio"
             accessibilityLabel={name(i + 1)}
-            accessibilityState={{ checked: value === i + 1 }}
+            aria-checked={value === i + 1}
             onPress={() => onChange(i + 1)}
             style={styles.target}
           >
@@ -61,6 +61,8 @@ export function StarRating({ value, onChange, size = 16, label }: StarRatingProp
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
+  // The 32pt star sits in a 44pt target: pull the row back so the first star lines up with the text above it.
+  input: { marginStart: -6 },
   shown: { gap: 2 },
   target: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   filled: { position: 'absolute', top: 0, start: 0, overflow: 'hidden' },
