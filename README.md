@@ -457,7 +457,8 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   (`/ui`). Leading and trailing actions, mirrored under RTL, 80pt full-height buttons in token
   colours, honours Reduce Motion, and every action is also a screen-reader custom action on the
   row. PanResponder + Animated, no native gesture peer. Put the tap on SwipeRow, not on the
-  content; a destructive action confirms or offers Undo in its own `onPress`.
+  content; a destructive action confirms or offers Undo in its own `onPress`. `background` takes a solid colour
+  for a row that is not on `surface` (unread tint, flat list on the page).
 
 - **RichText.** `<RichText html={post.content_html} siteUrl={siteUrl} onLinkPress={routeInApp} />`
   or `<RichText text={body} style={styles.body} onHashtag={openTag} />` (`/ui`). Native text for
