@@ -120,6 +120,10 @@ export interface UiStrings {
   chooseReaction: string;
   /** Close button label (screen header, media viewer). */
   close: string;
+  /** SearchField clear button. */
+  clearSearch: string;
+  /** StarRating for screen readers. Placeholders: {value}, {max}. */
+  ratingOutOf: string;
   /** relativeTime (1.11.2): the short feed scale. Units take {count}; plural forms via i18next `_one`/`_other` keys. */
   timeNow: string;
   timeMinutes: string;
@@ -227,6 +231,8 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   loginWebsiteFailed: 'The website did not finish signing you in. Please try again.',
   chooseReaction: 'Choose a reaction',
   close: 'Close',
+  clearSearch: 'Clear search',
+  ratingOutOf: '{value} out of {max} stars',
   timeNow: 'now',
   timeMinutes: '{count}m',
   timeHours: '{count}h',

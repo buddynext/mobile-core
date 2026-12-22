@@ -15,6 +15,7 @@ it.each([
   ['ui/ActionSheet.tsx', 1],
   ['ui/ConfirmSheet.tsx', 1],
   ['ui/PromptSheet.tsx', 1],
+  ['ui/FormSheet.tsx', 1],
   ['ui/GateScreen.tsx', 1],
   ['login/LoginScreen.tsx', 2],
 ])('%s caps its headings with headingMaxScale', (file, count) => {
