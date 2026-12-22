@@ -63,6 +63,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label} // While busy the label is not drawn.
       accessibilityState={{ disabled: !!inert, busy }}
       disabled={inert}
       hitSlop={small ? 6 : undefined}

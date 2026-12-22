@@ -45,3 +45,10 @@ it('no kit TextInput lacks an accessibilityLabel', () => {
   );
   expect(offenders).toEqual([]);
 });
+
+it('a busy Button keeps its spoken name: the spinner replaces the drawn label', () => {
+  const code = fs.readFileSync(path.join(ROOT, 'ui/Button.tsx'), 'utf8');
+  const name = code.indexOf('accessibilityLabel={label}');
+  expect(name).toBeGreaterThan(-1);
+  expect(name).toBeLessThan(code.indexOf('{...pressable}')); // A caller's own name still wins.
+});
