@@ -53,11 +53,13 @@ export interface SwipeRowProps {
   onLongPress?: () => void;
   /** The row's screen-reader label (the row is one focus target carrying the actions). */
   accessibilityLabel: string;
+  /** The row's own colour (an unread tint, or the page behind a flat list). Default `surface`. Solid only: the actions sit under the row. */
+  background?: string;
 }
 
 const useNativeDriver = Platform.OS !== 'web';
 
-export function SwipeRow({ children, leadingActions = [], trailingActions = [], onPress, onLongPress, accessibilityLabel }: SwipeRowProps) {
+export function SwipeRow({ children, leadingActions = [], trailingActions = [], onPress, onLongPress, accessibilityLabel, background }: SwipeRowProps) {
   const colors = useColors();
   const { isRTL, motionEnabled } = useTheme();
   const x = useRef(new Animated.Value(0)).current;
@@ -158,7 +160,7 @@ export function SwipeRow({ children, leadingActions = [], trailingActions = [], 
             const action = findSwipeAction(all, e.nativeEvent.actionName);
             if (action) run(action);
           }}
-          style={({ pressed }) => ({ backgroundColor: pressed && onPress && !open ? colors.surfaceSunken : colors.surface })}
+          style={({ pressed }) => ({ backgroundColor: pressed && onPress && !open ? colors.surfaceSunken : (background ?? colors.surface) })}
         >
           {children}
         </Pressable>
