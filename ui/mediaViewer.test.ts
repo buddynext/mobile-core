@@ -23,6 +23,7 @@ jest.mock('react-native', () => ({
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('lucide-react-native', () => ({ X: 'X' }));
 jest.mock('./CachedImage', () => ({ CachedImage: 'CachedImage' }));
+jest.mock('./Toast', () => ({ ToastProvider: 'ToastProvider' }));
 jest.mock('../theme/ThemeProvider', () => ({ useColors: () => ({ stage: '#000000', stageInk: '#FFFFFF' }) }));
 jest.mock('./uiStrings', () => {
   const actual = jest.requireActual('./uiStrings');
@@ -103,6 +104,14 @@ describe('MediaViewer', () => {
     expect(save).toBeDefined();
     (save!.props.onPress as () => void)();
     expect(onPress).toHaveBeenCalledWith(1);
+  });
+
+  it('holds its sheets and its own toasts inside the modal, only while open', () => {
+    const sheet = { type: 'Sheet', props: {} } as unknown as El;
+    const modal = MediaViewer({ visible: true, images, onClose: () => {}, children: sheet }) as El;
+    const host = flat(modal.props.children as ReactNode).find((e) => e.type === 'ToastProvider');
+    expect(flat(host!.props.children as ReactNode).some((e) => (e.type as unknown) === 'Sheet')).toBe(true);
+    expect(flat(MediaViewer({ visible: false, images, onClose: () => {}, children: sheet })).some((e) => (e.type as unknown) === 'Sheet')).toBe(false);
   });
 
   it('renders nothing inside the modal while closed', () => {
