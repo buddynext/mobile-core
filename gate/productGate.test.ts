@@ -45,6 +45,7 @@ describe('a network failure is never "app turned off"', () => {
     ['offline (throws)', new Error('ENOTFOUND')],
     ['timeout', Object.assign(new Error('timeout'), { code: 'ECONNABORTED' })],
     ['502', { status: 502, data: '<html>Bad Gateway</html>' }],
+    ['429 rate limited', { status: 429, data: { code: 'rate_limited' } }],
     ['503', { status: 503, data: { app_enabled: false } }],
   ])('%s -> unreachable', async (_label, reply) => {
     expect(await run([reply as Reply | Error])).toEqual({ ok: false, reason: 'unreachable' });

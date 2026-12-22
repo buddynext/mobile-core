@@ -77,7 +77,8 @@ export async function fetchProductConfig(
       validateStatus: () => true,
     });
   const result = await conditionalGet(http, `${normalizeSiteUrl(siteUrl)}${productConfigPath(profile)}`, cache);
-  if (!result.ok || result.status >= SERVER_ERROR_FLOOR) {
+  // 429: a busy or rate-limited site has said nothing about the app, so it must not lock a member out.
+  if (!result.ok || result.status === 429 || result.status >= SERVER_ERROR_FLOOR) {
     return result.ok ? { reachable: false, serverError: true } : { reachable: false };
   }
   return {
