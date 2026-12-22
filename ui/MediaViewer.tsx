@@ -20,6 +20,7 @@ import { useColors } from '../theme/ThemeProvider';
 import { space, type } from '../theme/tokens';
 import { CachedImage } from './CachedImage';
 import { clampIndex, counterText, imageLabel, stepIndex, type MediaViewerImage } from './mediaViewerModel';
+import { ToastProvider } from './Toast';
 import { useUiStrings } from './uiStrings';
 
 export type { MediaViewerImage } from './mediaViewerModel';
@@ -34,6 +35,8 @@ export interface MediaViewerProps {
   onIndexChange?: (index: number) => void;
   /** Icon buttons at the top end (e.g. Save, Share); each acts on the image on screen. */
   actions?: MediaViewerAction[];
+  /** Sheets an action opens. Here and not beside the viewer: iOS shows no second modal from behind an open one. */
+  children?: ReactNode;
 }
 
 export interface MediaViewerAction {
@@ -45,16 +48,22 @@ export interface MediaViewerAction {
 
 const MAX_ZOOM = 3;
 
-export function MediaViewer({ visible, images, startIndex = 0, onClose, onIndexChange, actions }: MediaViewerProps) {
+export function MediaViewer({ visible, images, startIndex = 0, onClose, onIndexChange, actions, children }: MediaViewerProps) {
   return (
     <Modal visible={visible} transparent={false} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       {/* Mounted only while open, so every opening starts on the tapped image. */}
-      {visible ? <Stage images={images} startIndex={startIndex} onClose={onClose} onIndexChange={onIndexChange} actions={actions} /> : null}
+      {visible ? (
+        // Its own toast host: the app's toasts draw behind this modal.
+        <ToastProvider>
+          <Stage images={images} startIndex={startIndex} onClose={onClose} onIndexChange={onIndexChange} actions={actions} />
+          {children}
+        </ToastProvider>
+      ) : null}
     </Modal>
   );
 }
 
-function Stage({ images, startIndex = 0, onClose, onIndexChange, actions = [] }: Omit<MediaViewerProps, 'visible'>) {
+function Stage({ images, startIndex = 0, onClose, onIndexChange, actions = [] }: Omit<MediaViewerProps, 'visible' | 'children'>) {
   const colors = useColors();
   const strings = useUiStrings();
   const insets = useSafeAreaInsets();

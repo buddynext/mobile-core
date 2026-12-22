@@ -1,4 +1,4 @@
-import { routeToast, toastBottom, toastDuration } from './toastModel';
+import { createToastHosts, routeToast, toastBottom, toastDuration } from './toastModel';
 
 describe('toastBottom', () => {
   it('keyboard closed: safe area plus margin', () => {
@@ -49,5 +49,21 @@ describe('routeToast', () => {
     const warn = jest.fn();
     routeToast(null, 'Hi', false, warn);
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('createToastHosts', () => {
+  it('the photo viewer takes the toasts while it is open, then the app has them back', () => {
+    const hosts = createToastHosts();
+    const app = jest.fn();
+    const viewer = jest.fn();
+    expect(hosts.top()).toBeNull();
+    const closeApp = hosts.add(app);
+    const closeViewer = hosts.add(viewer);
+    expect(hosts.top()).toBe(viewer);
+    closeViewer();
+    expect(hosts.top()).toBe(app);
+    closeApp();
+    expect(hosts.top()).toBeNull();
   });
 });

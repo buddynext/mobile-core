@@ -11,19 +11,19 @@ import { useColors } from '../theme/ThemeProvider';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Keyboard, Platform, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { routeToast, toastBottom, toastDuration } from './toastModel';
+import { createToastHosts, routeToast, toastBottom, toastDuration } from './toastModel';
 
 type ToastFn = (message: string) => void;
 
 const ToastContext = createContext<ToastFn | null>(null);
 const ClearanceContext = createContext<(height: number) => void>(() => undefined);
 
-// The mounted host's toast, so non-React code (shareLink) can acknowledge. Null until a provider mounts.
-let hostToast: ToastFn | null = null;
+// The mounted hosts, so non-React code (shareLink) can acknowledge. The last one is on top: MediaViewer mounts its own.
+const hosts = createToastHosts();
 
 /** Show a toast from outside React. With no ToastProvider mounted it is dropped (a console.warn in __DEV__ only). */
 export function showToast(message: string): void {
-  routeToast(hostToast, message, typeof __DEV__ !== 'undefined' && __DEV__, console.warn);
+  routeToast(hosts.top(), message, typeof __DEV__ !== 'undefined' && __DEV__, console.warn);
 }
 
 /** Mount once near the root. Provides `useToast()` to everything below. */
@@ -40,12 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setMessage(next);
   }, []);
 
-  useEffect(() => {
-    hostToast = toast;
-    return () => {
-      if (hostToast === toast) hostToast = null;
-    };
-  }, [toast]);
+  useEffect(() => hosts.add(toast), [toast]);
 
   // Lift the toast above the keyboard (iOS fires the Will* events before the animation starts).
   useEffect(() => {
