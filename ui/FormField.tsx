@@ -13,7 +13,7 @@ import { useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useUiStrings } from './uiStrings';
-import type { KeyboardTypeOptions } from 'react-native';
+import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 
 export interface FormFieldProps {
   label: string;
@@ -28,6 +28,8 @@ export interface FormFieldProps {
   multiline?: boolean;
   keyboard?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  /** What the phone may fill in, e.g. 'current-password', 'new-password', 'email'. */
+  autoComplete?: TextInputProps['autoComplete'];
   /** Character budget shown as a counter, and enforced on input. */
   maxLength?: number;
   editable?: boolean;
@@ -48,6 +50,7 @@ export function FormField({
   multiline = false,
   keyboard,
   autoCapitalize = 'sentences',
+  autoComplete,
   maxLength,
   editable = true,
   secure = false,
@@ -89,6 +92,7 @@ export function FormField({
         secureTextEntry={secure && !revealed}
         keyboardType={keyboard}
         autoCapitalize={autoCapitalize}
+        autoComplete={autoComplete}
         autoCorrect={!secure && autoCapitalize !== 'none'}
         maxLength={maxLength}
         editable={editable}
