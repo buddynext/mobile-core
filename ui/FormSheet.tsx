@@ -7,11 +7,12 @@
  */
 
 import { X } from 'lucide-react-native';
-import type { ComponentRef, ReactNode, Ref } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors, useTheme } from '../theme/ThemeProvider';
 import { SheetHandle } from './ActionSheet';
+import { scrollToShow } from './formSheetModel';
 import { headingMaxScale } from './largeText';
 import { useUiStrings } from './uiStrings';
 
@@ -39,6 +40,31 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
   const insets = useSafeAreaInsets();
   const close = () => {
     if (!busy) onClose();
+  };
+
+  // The keyboard makes the body shorter, and a field low in it is then out of sight while it is typed in.
+  // Not automaticallyAdjustKeyboardInsets: the keyboard view already made room, so that would add it twice.
+  const body = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  const field = useRef<ReturnType<typeof TextInput.State.currentlyFocusedInput>>(null);
+  const offset = useRef(0);
+  // Stable, so it runs when the sheet opens or closes and not on every keystroke.
+  const setBody = useCallback(
+    (view: ComponentRef<typeof ScrollView> | null) => {
+      body.current = view;
+      offset.current = 0;
+      if (typeof scrollRef === 'function') scrollRef(view);
+      else if (scrollRef) scrollRef.current = view;
+    },
+    [scrollRef]
+  );
+  const showField = () => {
+    const input = field.current;
+    body.current?.getNativeScrollRef()?.measureInWindow((_x, top, _w, height) =>
+      input?.measureInWindow((_fx, fieldTop, _fw, fieldHeight) => {
+        const y = scrollToShow({ offset: offset.current, top, height, fieldTop, fieldHeight });
+        if (y !== null) body.current?.scrollTo({ y, animated: motionEnabled });
+      })
+    );
   };
 
   return (
@@ -70,7 +96,19 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
             </View>
             {/* flexShrink: React Native does not shrink children by default, so the body would push the footer off screen. */}
             <ScrollView
-              ref={scrollRef}
+              ref={setBody}
+              onLayout={showField}
+              onFocus={() => {
+                field.current = TextInput.State.currentlyFocusedInput();
+                showField();
+              }}
+              onBlur={() => {
+                field.current = null;
+              }}
+              onScroll={(e) => {
+                offset.current = e.nativeEvent.contentOffset.y;
+              }}
+              scrollEventThrottle={16}
               style={styles.body}
               contentContainerStyle={styles.bodyContent}
               keyboardShouldPersistTaps="handled"
