@@ -1,3 +1,5 @@
+const platform = { OS: 'ios' };
+jest.mock('react-native', () => ({ Platform: platform }), { virtual: true });
 const store = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
   getItem: (k: string) => store.get(k) ?? null,
@@ -24,7 +26,7 @@ class FakeMmkv {
   recrypt(key: string | undefined) { this.f.key = key; }
 }
 
-beforeEach(() => { store.clear(); files.clear(); randomBytes.mockClear(); });
+beforeEach(() => { platform.OS = 'ios'; store.clear(); files.clear(); randomBytes.mockClear(); });
 
 it('makes one 16-char key, stores it, and reuses it', () => {
   openEncryptedMmkv(FakeMmkv, 'a');
@@ -72,6 +74,20 @@ it('fails closed to memory when the keychain throws, leaving the file untouched'
     m.set('x', 'y');
     expect(files.get('enc')!.data.has('x')).toBe(false);
     expect(files.get('enc')!.key).toBe('old');
+  } finally {
+    ss.getItem = orig;
+  }
+});
+
+it('on the web, where the keychain functions exist but throw, keeps saved content across a reload', () => {
+  platform.OS = 'web';
+  const ss = require('expo-secure-store');
+  const orig = ss.getItem;
+  ss.getItem = () => { throw new TypeError('getValueWithKeySync is not a function'); };
+  try {
+    openEncryptedMmkv(FakeMmkv, 'a').set('feed', 'cached');
+    expect(openEncryptedMmkv(FakeMmkv, 'a').getString('feed')).toBe('cached');
+    expect(files.get('a')!.key).toBeUndefined();
   } finally {
     ss.getItem = orig;
   }

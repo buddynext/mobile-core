@@ -10,7 +10,7 @@
  * clears only that cache instance and never signs anyone out.
  *
  * Web: react-native-mmkv's web build is localStorage and ignores `encryptionKey`, and
- * expo-secure-store has no web build, so there the instance opens plain, unchanged.
+ * expo-secure-store's web build has the functions but they throw, so there the instance opens plain.
  */
 
 import type { MmkvLike } from './siteStorage';
@@ -26,7 +26,18 @@ const FLAG_PREFIX = 'bn-mmkv-enc.';
 // 64 symbols: a random byte masked to 6 bits picks one, so 16 chars = 96 bits (MMKV's AES-128 key is at most 16 bytes).
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
+function onWeb(): boolean {
+  try {
+    return (require('react-native') as { Platform: { OS: string } }).Platform.OS === 'web';
+  } catch {
+    return false; // unknown: treat as a phone, which never opens an encrypted file plain
+  }
+}
+
 function secureStore(): SecureSync | null {
+  if (onWeb()) {
+    return null;
+  }
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const store = require('expo-secure-store') as Partial<SecureSync>;
