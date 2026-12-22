@@ -10,7 +10,7 @@
  * matching view and passes cached data through in the stale case.
  */
 
-import { errorView, resolveStaleBar, selectAsyncState } from './asyncState';
+import { errorView, isGone, resolveStaleBar, selectAsyncState } from './asyncState';
 import { describeApiError } from './describeApiError';
 import { EmptyState, type EmptyStateProps, ErrorState, OfflineBar, OfflineState } from './states';
 import { type ReactNode } from 'react';
@@ -47,9 +47,9 @@ export interface AsyncBoundaryProps<T> {
    */
   describeError?: (error: unknown) => { title?: string; message?: string; retry?: boolean } | undefined;
   /**
-   * What a not-found (404, not rest_no_route) read with no data draws. 'empty' (the default
-   * when `isEmpty` is given, i.e. a list screen) shows the empty state; 'error' (the default
-   * for detail screens) shows the not-found state with no Retry. rest_no_route is always an error with Retry.
+   * What a not-found (404, not rest_no_route) read draws. 'empty' (the default when `isEmpty`
+   * is given, i.e. a list screen) shows the empty state, only with no data; 'error' (the default
+   * for detail screens) shows the not-found state with no Retry, also over a saved copy. rest_no_route is always an error with Retry.
    */
   onNotFound?: 'empty' | 'error';
   children: (data: T) => ReactNode;
@@ -66,7 +66,7 @@ export function AsyncBoundary<T>({
   onNotFound = isEmpty ? 'empty' : 'error',
   children,
 }: AsyncBoundaryProps<T>) {
-  const hasData = query.data !== undefined;
+  const hasData = query.data !== undefined && !isGone(query, onNotFound);
   const state = selectAsyncState({
     status: query.status,
     hasData,

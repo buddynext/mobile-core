@@ -498,6 +498,9 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   result as before): a paused fetch with no cached data draws `<OfflineState onRetry={refetch} />`,
   "Nothing saved here yet" with Try again, instead of a skeleton forever. `OfflineState()` with
   no props is unchanged.
+- **Removed items.** On a detail screen (an AsyncBoundary without `isEmpty`) a 404 from the site hides
+  the saved copy too and shows the not-found state, so a removed post keeps no buttons. A list keeps
+  its rows, and `rest_no_route` (plugin switched off) never counts as removed.
 - **One sheet style.** ActionSheet has a grab handle and `loading` / `loadingRows` placeholder
   rows that hold its height. Pickers pass `selected` (a check on the current choice, read out
   as selected) and `description` (its own line): `{ label: t('allPosts'), description: t('allPostsHint'), selected: level === 'all', onPress }`.

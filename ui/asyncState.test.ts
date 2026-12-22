@@ -6,7 +6,7 @@
  * (a doomed "try again" while the radio is off).
  */
 
-import { resolveStaleBar, selectAsyncState, setStaleBarDefault, type AsyncInputs } from './asyncState';
+import { isGone, resolveStaleBar, selectAsyncState, setStaleBarDefault, type AsyncInputs } from './asyncState';
 
 const inputs = (over: Partial<AsyncInputs>): AsyncInputs => ({
   status: 'pending',
@@ -82,5 +82,25 @@ describe('resolveStaleBar', () => {
     expect(resolveStaleBar(true)).toBe(true);
     setStaleBarDefault(true);
     expect(resolveStaleBar(false)).toBe(false);
+  });
+});
+
+describe('an item the site removed', () => {
+  const failed = (status: number, code: string) => ({ status: 'error', error: { status, code, message: '' } });
+
+  it('is gone on a detail screen, whatever was saved', () => {
+    expect(isGone(failed(404, 'bn_post_not_found'), 'error')).toBe(true);
+  });
+
+  it('is not gone when the plugin is off, the server fails, access is refused or the read worked', () => {
+    expect(isGone(failed(404, 'rest_no_route'), 'error')).toBe(false);
+    expect(isGone(failed(500, 'server'), 'error')).toBe(false);
+    expect(isGone(failed(403, 'forbidden'), 'error')).toBe(false);
+    expect(isGone({ status: 'error', error: new Error('Network Error') }, 'error')).toBe(false);
+    expect(isGone({ status: 'success', error: null }, 'error')).toBe(false);
+  });
+
+  it('keeps the rows of a list', () => {
+    expect(isGone(failed(404, 'bn_post_not_found'), 'empty')).toBe(false);
   });
 });
