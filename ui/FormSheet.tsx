@@ -7,12 +7,13 @@
  */
 
 import { X } from 'lucide-react-native';
-import type { ComponentRef, ReactNode, Ref } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors, useTheme } from '../theme/ThemeProvider';
 import { SheetHandle } from './ActionSheet';
-import { headingMaxScale } from './largeText';
+import { scrollToShow } from './formSheetModel';
+import { headingMaxScale, isLargeText } from './largeText';
 import { useUiStrings } from './uiStrings';
 
 export interface FormSheetProps {
@@ -41,6 +42,42 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
     if (!busy) onClose();
   };
 
+  // The keyboard makes the body shorter, and a field low in it is then out of sight while it is typed in.
+  // Not automaticallyAdjustKeyboardInsets: the keyboard view already made room, so that would add it twice.
+  const body = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  const field = useRef<ReturnType<typeof TextInput.State.currentlyFocusedInput>>(null);
+  const offset = useRef(0);
+  // Stable, so it runs when the sheet opens or closes and not on every keystroke.
+  const setBody = useCallback(
+    (view: ComponentRef<typeof ScrollView> | null) => {
+      body.current = view;
+      offset.current = 0;
+      if (typeof scrollRef === 'function') scrollRef(view);
+      else if (scrollRef) scrollRef.current = view;
+    },
+    [scrollRef]
+  );
+  const showField = useCallback(() => {
+    const input = field.current;
+    body.current?.getNativeScrollRef()?.measureInWindow((_x, top, _w, height) =>
+      input?.measureInWindow((_fx, fieldTop, _fw, fieldHeight) => {
+        const y = scrollToShow({ offset: offset.current, top, height, fieldTop, fieldHeight });
+        if (y !== null) body.current?.scrollTo({ y, animated: motionEnabled });
+      })
+    );
+  }, [motionEnabled]);
+  // iOS keeps a scroll within the height the body had before the keyboard, so the scroll on focus or layout
+  // stops short. Once the keyboard is up the full range is there.
+  useEffect(() => {
+    if (!visible) return undefined;
+    const shown = Keyboard.addListener('keyboardDidShow', showField);
+    return () => shown.remove();
+  }, [visible, showField]);
+
+  const subtitleText = subtitle ? <Text style={[styles.subtitle, { color: colors.ink3 }]}>{subtitle}</Text> : null;
+  // At the largest text sizes the header and the keyboard together leave the body no room.
+  const subtitleScrolls = isLargeText();
+
   return (
     <Modal visible={visible} transparent animationType={motionEnabled ? 'slide' : 'fade'} onRequestClose={close}>
       <View style={styles.backdrop}>
@@ -55,7 +92,7 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
                 <Text accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(17)} style={[styles.title, { color: colors.ink }]}>
                   {title}
                 </Text>
-                {subtitle ? <Text style={[styles.subtitle, { color: colors.ink3 }]}>{subtitle}</Text> : null}
+                {subtitleScrolls ? null : subtitleText}
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -70,12 +107,25 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
             </View>
             {/* flexShrink: React Native does not shrink children by default, so the body would push the footer off screen. */}
             <ScrollView
-              ref={scrollRef}
+              ref={setBody}
+              onLayout={showField}
+              onFocus={() => {
+                field.current = TextInput.State.currentlyFocusedInput();
+                showField();
+              }}
+              onBlur={() => {
+                field.current = null;
+              }}
+              onScroll={(e) => {
+                offset.current = e.nativeEvent.contentOffset.y;
+              }}
+              scrollEventThrottle={16}
               style={styles.body}
               contentContainerStyle={styles.bodyContent}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
             >
+              {subtitleScrolls && subtitleText ? <View style={styles.scrollingSubtitle}>{subtitleText}</View> : null}
               {children}
             </ScrollView>
             {error || footer ? (
@@ -103,6 +153,7 @@ const styles = StyleSheet.create({
   titles: { flex: 1, minWidth: 0, gap: 4, paddingVertical: 11 },
   title: { fontSize: 17, fontWeight: '700' },
   subtitle: { fontSize: 14, lineHeight: 20 },
+  scrollingSubtitle: { marginBottom: 12 },
   close: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   body: { flexShrink: 1 },
   bodyContent: { paddingHorizontal: 20, paddingBottom: 16 },
