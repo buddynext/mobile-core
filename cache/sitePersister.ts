@@ -3,7 +3,8 @@
  * one site, through the site storage, and stop cleanly. This is the wiring every app had
  * its own copy of; it applies all of the persistence policy in `persist.ts`:
  *   - key per site and member (`persistKey`), buster on app and contract version;
- *   - viewer-state never written, only successful queries;
+ *   - viewer-state never written, only content that loaded; it stays when a later refresh got
+ *     no answer (offline, site down), and goes when the site refused it (403, 404);
  *   - infinite lists trimmed to page 1 and the whole blob kept under `capBytes`, on disk
  *     only (the live cache keeps every page);
  *   - writes go through a gated storage that `stop()` closes, so a throttled write cannot
@@ -16,7 +17,7 @@
  */
 
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { DehydratedState, Query, QueryClient, QueryKey } from '@tanstack/react-query';
 import {
   persistQueryClientRestore,
   persistQueryClientSubscribe,
@@ -24,6 +25,7 @@ import {
   type Persister,
 } from '@tanstack/react-query-persist-client';
 
+import { shouldRetryQuery } from '../api/shouldRetryQuery';
 import { createGatedStorage, type KeyValueStorage } from '../storage/keyValueStorage';
 import { capPersistedBytes, capToFirstPage, DEFAULT_PERSIST_CAP_BYTES, persistKey, shouldPersistQuery as kitShouldPersist } from './persist';
 
@@ -49,7 +51,7 @@ export interface SitePersistenceOptions {
   maxAge?: number;
   /**
    * Extra, app-side persistence filter (default: always true). A query is written to disk
-   * only if the kit's own rule (`shouldPersistQuery`: success + not viewer-state) allows it
+   * only if the kit's own rule (`shouldPersistQuery`: loaded + not viewer-state) allows it
    * AND this returns true, so it can only make persistence stricter. Use it for personal
    * rows: the disk copy (MMKV) is encrypted at rest, but keep personal rows out anyway. See `excludeQueryRoots`.
    */
@@ -73,6 +75,21 @@ export const DEFAULT_PERSIST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Per QueryClient: the newest start's generation and its live `stop`. */
 const starts = new WeakMap<QueryClient, { gen: number; stop?: () => void }>();
+
+/** Loaded, and the last refresh did not get a refusal: React Query keeps the data but calls a failed refresh "error". */
+function hasSavableData({ state }: Query): boolean {
+  return state.status === 'success' || (state.status === 'error' && state.data !== undefined && shouldRetryQuery(0, state.error));
+}
+
+/** On disk a kept query is plain content: restored as "error" it would open on an error screen. */
+function withoutErrors(state: DehydratedState): DehydratedState {
+  return {
+    ...state,
+    queries: state.queries.map((q) =>
+      q.state.status === 'error' ? { ...q, state: { ...q.state, status: 'success', error: null, fetchFailureCount: 0, fetchFailureReason: null } } : q
+    ),
+  };
+}
 
 /** Restore, then keep persisting. Resolves to `stop`. */
 export async function startSitePersistence({
@@ -103,7 +120,7 @@ export async function startSitePersistence({
     key: persistKey(siteUrl, memberId),
     throttleTime,
     serialize: (client) =>
-      JSON.stringify({ ...client, clientState: capPersistedBytes(capToFirstPage(client.clientState), capBytes) }),
+      JSON.stringify({ ...client, clientState: capPersistedBytes(capToFirstPage(withoutErrors(client.clientState)), capBytes) }),
   });
   // TanStack hydrates right after `restoreClient` resolves: a stale start hands it nothing.
   let handed: PersistedClient | undefined;
@@ -132,7 +149,7 @@ export async function startSitePersistence({
     persister,
     buster,
     dehydrateOptions: {
-      shouldDehydrateQuery: (query) => query.state.status === 'success' && kitShouldPersist(query.queryKey) && shouldPersistQuery(query.queryKey),
+      shouldDehydrateQuery: (query) => hasSavableData(query) && kitShouldPersist(query.queryKey) && shouldPersistQuery(query.queryKey),
     },
   });
   const stop = () => {
