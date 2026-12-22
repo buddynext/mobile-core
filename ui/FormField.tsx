@@ -141,6 +141,8 @@ const styles = StyleSheet.create({
   inputWithToggle: { paddingEnd: 72 },
   toggle: { position: 'absolute', end: 4, minHeight: 44, minWidth: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   toggleText: { fontSize: 14, fontWeight: '600' },
-  inputMultiline: { minHeight: 104, paddingTop: 12, textAlignVertical: 'top' },
+  // Not minHeight, because a field that grows puts the line being typed below the sheet, and iOS follows the
+  // cursor only inside the field.
+  inputMultiline: { height: 104, paddingTop: 12, textAlignVertical: 'top' },
   error: { fontSize: 12, marginTop: -2 },
 });
