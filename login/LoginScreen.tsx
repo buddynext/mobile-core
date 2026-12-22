@@ -552,7 +552,8 @@ const FALLBACK_STORE = createSiteStore({ storage: createMemoryStorage() });
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'center', padding: 24, paddingVertical: 48 },
+  // From the top, not centred: an error or notice must not move the fields.
+  content: { flexGrow: 1, padding: 24, paddingVertical: 48 },
   block: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 12 },
   logo: { alignSelf: 'center', marginBottom: 12 },
   title: { fontSize: 24, fontWeight: '700', textAlign: 'center' },

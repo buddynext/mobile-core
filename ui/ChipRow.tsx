@@ -11,7 +11,7 @@
  * parent has none; `edge` then pads the first pill.
  */
 
-import { centredOffset } from './chipRowModel';
+import { centredOffset, shownOffset } from './chipRowModel';
 import { ChipPill } from './Badge';
 import { useColors } from '../theme/ThemeProvider';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
@@ -68,7 +68,7 @@ export function ChipRow<V extends string>(props: ChipRowProps<V>) {
   const measure = () => setMore(content.current > viewport.current + 1 && (isRTL || offset.current + viewport.current < content.current - 1));
 
   const chosen = props.multiple ? props.value : props.value == null ? [] : [props.value];
-  // Several choices: following each tap would move the row under the finger.
+  // Several choices: centring each tap would move the row under the finger, so `press` only uncovers a cut-off pill.
   const target = props.multiple ? undefined : chosen[0];
 
   const reveal = useCallback(
@@ -86,6 +86,11 @@ export function ChipRow<V extends string>(props: ChipRowProps<V>) {
 
   const press = (value: V) => {
     if (props.multiple) {
+      const box = boxes.current.get(value);
+      if (box && !(isRTL && Platform.OS === 'web')) {
+        const x = shownOffset(box, offset.current, viewport.current, content.current, FADE);
+        if (x !== null) scroller.current?.scrollTo({ x, animated: true });
+      }
       props.onChange(props.value.includes(value) ? props.value.filter((v) => v !== value) : [...props.value, value]);
     } else if (props.value !== value) {
       props.onChange(value);

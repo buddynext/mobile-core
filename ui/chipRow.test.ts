@@ -1,7 +1,7 @@
 /** Owner, 2026-12-22: pills on several lines waste the screen. Rows are one line, always. */
 import fs from 'fs';
 import path from 'path';
-import { centredOffset } from './chipRowModel';
+import { centredOffset, shownOffset } from './chipRowModel';
 import { fitsAsPills } from './choiceFieldModel';
 import { dateText, formatDate, parseDate } from './dateFieldModel';
 
@@ -48,4 +48,19 @@ it('dates are text: no shift by timezone, and no 31 February', () => {
   expect(dateText('2026-03-05', 'not a locale!')).toMatch(/Mar/);
   expect(dateText('soon', 'en')).toBe('soon');
   expect(dateText('', 'en')).toBe('');
+});
+describe('shownOffset', () => {
+  it('leaves a pill that is fully seen where it is', () => {
+    expect(shownOffset({ x: 100, width: 80 }, 0, 390, 900, 32)).toBeNull();
+  });
+  it('scrolls just enough for a pill cut off at the end', () => {
+    expect(shownOffset({ x: 340, width: 100 }, 0, 390, 900, 32)).toBe(82);
+  });
+  it('scrolls back for a pill cut off at the start', () => {
+    expect(shownOffset({ x: 100, width: 80 }, 150, 390, 900, 32)).toBe(68);
+  });
+  it('stays inside the row', () => {
+    expect(shownOffset({ x: 800, width: 90 }, 400, 390, 900, 32)).toBe(510);
+    expect(shownOffset({ x: 16, width: 80 }, 40, 390, 900, 32)).toBe(0);
+  });
 });
