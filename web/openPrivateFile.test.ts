@@ -28,6 +28,8 @@ jest.mock(
   { virtual: true }
 );
 
+import { Platform } from 'react-native';
+
 import { signOutCleanups } from '../session/cleanup';
 import { openPrivateFile } from './openPrivateFile';
 
@@ -47,6 +49,15 @@ it('offers the share sheet for a file the phone cannot show', async () => {
   canPreview = false;
   await openPrivateFile('https://site.com/community/wp-json/wcb/v1/files/7', '');
   expect(share).toHaveBeenCalledWith({ url: 'file:///cv.pdf' });
+});
+
+it('says so on Android, whose share sheet drops a file address', async () => {
+  canPreview = false;
+  Platform.OS = 'android';
+  const answer = await openPrivateFile('https://site.com/community/wp-json/wcb/v1/files/7', '');
+  Platform.OS = 'ios';
+  expect(answer).toBe('unavailable');
+  expect(share).not.toHaveBeenCalled();
 });
 
 it.each([

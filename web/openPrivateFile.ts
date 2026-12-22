@@ -5,7 +5,8 @@
  *
  * `url` is the site's own REST address of the file. The login goes to the signed-in site's
  * `/wp-json/` and nowhere else; any other address is refused with 'refused'. `webUrl` is what the web
- * build opens. `expo-file-system` is an optional peer: without it this answers 'unavailable'.
+ * build opens. `expo-file-system` is an optional peer: without it, or on Android with no app for this
+ * kind of file, this answers 'unavailable'.
  * Rejects when the download fails, so the caller can say so.
  */
 import { Platform, Share } from 'react-native';
@@ -78,6 +79,8 @@ export async function openPrivateFile(url: string, webUrl: string): Promise<'ope
   // A folder, not a file: the site's answer names the file, with the ending the viewer needs.
   const file = await fs.File.downloadFileAsync(request.href, folder, { headers: { Authorization: request.Authorization } });
   if (await fs.File.canPreview(file)) await fs.File.preview(file);
+  // Android's share sheet drops a file address and would open empty.
+  else if (Platform.OS === 'android') return 'unavailable';
   else await Share.share({ url: file.uri });
   return 'opened';
 }
