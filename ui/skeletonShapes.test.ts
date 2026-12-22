@@ -1,6 +1,7 @@
 /** Skeleton shapes: block (unchanged), row (avatar + two lines), post (author, two lines, media). */
 import type { ReactElement, ReactNode } from 'react';
 
+jest.mock('lucide-react-native', () => ({ CircleAlert: 'CircleAlert', WifiOff: 'WifiOff' }));
 jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   Text: 'Text',

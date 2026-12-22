@@ -19,6 +19,7 @@ import { openOnWebsite } from '../web/openOnWebsite';
 import { resolveWebsiteUrl } from '../web/resolveWebsiteUrl';
 import { useColors } from '../theme/ThemeProvider';
 import { radius, space, type } from '../theme/tokens';
+import { CircleAlert, WifiOff } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -123,6 +124,7 @@ export function ErrorState({ onRetry, title, message }: ErrorStateProps) {
   const strings = useUiStrings();
   return (
     <View style={styles.center}>
+      <View style={styles.icon}><CircleAlert color={colors.ink3} size={40} /></View>
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{title || strings.somethingWrong}</Text>
       <Text style={[styles.body, { color: colors.ink3 }]}>{message || strings.couldNotLoad}</Text>
       {onRetry ? (
@@ -149,6 +151,7 @@ export function OfflineState({ onRetry }: OfflineStateProps = {}) {
   const strings = useUiStrings();
   return (
     <View style={styles.center}>
+      <View style={styles.icon}><WifiOff color={colors.ink3} size={40} /></View>
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>
         {onRetry ? strings.offlineEmptyTitle : strings.offlineTitle}
       </Text>

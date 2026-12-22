@@ -341,6 +341,24 @@ export function LoginScreen({
     ) : null;
   // The site's own account pages open in the in-app browser; the app never asks for a URL.
   const openPage = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => undefined);
+  const step = termsStep(legal, strings);
+  // Inside the terms step, or alone under the doors when the site has pages but no terms to accept.
+  const legalRow =
+    step.links.length > 0 ? (
+      <View style={styles.legalLinks}>
+        {step.links.map((link) => (
+          <Pressable
+            key={link.key}
+            testID={link.key === 'terms' ? 'terms-link' : `${link.key}-link`}
+            onPress={() => void openPage(link.url)}
+            accessibilityRole="link"
+            style={styles.linkTarget}
+          >
+            <Text style={[styles.link, { color: colors.accentInk }]}>{link.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    ) : null;
 
   return (
     <KeyboardAvoidingView style={[styles.fill, { backgroundColor: colors.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -419,46 +437,31 @@ export function LoginScreen({
               </Pressable>
             )}
             {termsSlot}
-            {gate.builtIn ? (() => {
-              const step = termsStep(legal, strings);
-              return (
-                <View style={styles.terms}>
-                  <Text style={[styles.body, { color: colors.ink2 }]}>{step.conduct}</Text>
-                  <Pressable
-                    testID="terms-accept"
-                    onPress={toggleAccepted}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: accepted }}
-                    aria-checked={accepted}
-                    accessibilityLabel={step.agree}
-                    style={styles.check}
+            {gate.builtIn ? (
+              <View style={styles.terms}>
+                <Text style={[styles.body, { color: colors.ink2 }]}>{step.conduct}</Text>
+                <Pressable
+                  testID="terms-accept"
+                  onPress={toggleAccepted}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: accepted }}
+                  aria-checked={accepted}
+                  accessibilityLabel={step.agree}
+                  style={styles.check}
+                >
+                  <View
+                    style={[
+                      styles.box,
+                      { borderColor: accepted ? colors.accent : colors.ink3, backgroundColor: accepted ? colors.accent : 'transparent' },
+                    ]}
                   >
-                    <View
-                      style={[
-                        styles.box,
-                        { borderColor: accepted ? colors.accent : colors.ink3, backgroundColor: accepted ? colors.accent : 'transparent' },
-                      ]}
-                    >
-                      {accepted ? <Check size={16} color={colors.accentFg} strokeWidth={3} /> : null}
-                    </View>
-                    <Text style={[styles.agree, { color: colors.ink }]}>{step.agree}</Text>
-                  </Pressable>
-                  <View style={styles.legalLinks}>
-                    {step.links.map((link) => (
-                      <Pressable
-                        key={link.key}
-                        testID={link.key === 'terms' ? 'terms-link' : `${link.key}-link`}
-                        onPress={() => void openPage(link.url)}
-                        accessibilityRole="link"
-                        style={styles.linkTarget}
-                      >
-                        <Text style={[styles.link, { color: colors.accentInk }]}>{link.label}</Text>
-                      </Pressable>
-                    ))}
+                    {accepted ? <Check size={16} color={colors.accentFg} strokeWidth={3} /> : null}
                   </View>
-                </View>
-              );
-            })() : null}
+                  <Text style={[styles.agree, { color: colors.ink }]}>{step.agree}</Text>
+                </Pressable>
+                {legalRow}
+              </View>
+            ) : null}
 
             {doors.password ? (
               <View style={styles.form}>
@@ -530,6 +533,7 @@ export function LoginScreen({
               ) : null}
             </View>
             {doors.password ? null : accountLinksRow}
+            {gate.linksOnly ? legalRow : null}
             {footerSlot ? footerSlot(ready.siteUrl, ready.auth) : null}
           </View>
         ) : null}

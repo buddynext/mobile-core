@@ -229,6 +229,8 @@ export function legalLinks(legal: unknown): LegalLinks {
 /** What the screen does about terms: show the kit's own step, and the value fed to `signInHeld`. */
 export interface TermsGate {
   builtIn: boolean;
+  /** No terms to accept, and the app shows none of its own: the privacy and guidelines links stand alone. */
+  linksOnly: boolean;
   termsAccepted: boolean | undefined;
 }
 
@@ -242,12 +244,12 @@ export function termsGate(
   accepted: boolean
 ): TermsGate {
   if (app.termsAccepted !== undefined || app.hasTermsSlot) {
-    return { builtIn: false, termsAccepted: app.termsAccepted };
+    return { builtIn: false, linksOnly: false, termsAccepted: app.termsAccepted };
   }
   if (!links.terms) {
-    return { builtIn: false, termsAccepted: undefined };
+    return { builtIn: false, linksOnly: true, termsAccepted: undefined };
   }
-  return { builtIn: true, termsAccepted: accepted };
+  return { builtIn: true, linksOnly: false, termsAccepted: accepted };
 }
 
 /** The built-in step's copy and links, in render order. */
