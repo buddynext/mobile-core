@@ -8,6 +8,7 @@ import { sanitizeAuthBlock, type AuthConfig } from '../auth/authConfig';
 import { readProductConfig, type ProductProfile } from '../config/productConfig';
 import { fetchProductConfig, type FetchProductConfigOptions } from '../gate/productGate';
 import { normalizeSiteUrl } from '../api/siteKey';
+import { decodeEntities } from '../ui/richTextModel';
 
 export type SiteVerdict =
   | { kind: 'ok'; siteUrl: string; name: string; logo?: string; accent?: string; auth: AuthConfig; legal: unknown }
@@ -66,7 +67,8 @@ async function verifyAt(
   return {
     kind: 'ok',
     siteUrl: site,
-    name: text(branding.app_name) ?? text(branding.site_name) ?? text(config.raw.site_name) ?? text(config.raw.name) ?? site.replace(/^https?:\/\//, ''),
+    // WordPress stores a site title escaped ("Tom &amp; Jerry").
+    name: decodeEntities(text(branding.app_name) ?? text(branding.site_name) ?? text(config.raw.site_name) ?? text(config.raw.name) ?? site.replace(/^https?:\/\//, '')),
     logo: text(branding.logo_url) ?? text(branding.logo),
     accent: text(branding.accent_color) ?? text(branding.accent),
     auth: sanitizeAuthBlock(config.raw),
