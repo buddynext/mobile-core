@@ -39,7 +39,18 @@ Sites, Appearance, Language, Notifications, Privacy and safety (blocked members)
 - **Times** come in UTC and show in the site's timezone.
 - **Same action, same place.** Save, share, report, block and withdraw look and behave the same in every app.
 
-## 5. In the BuddyNext app
+## 5. Browsing without signing in
+
+Career Board, Listora and Eventonomy open for everyone (owner, 2026-12-22): finding a job, a listing or an event is what these plugins are for.
+
+- After the site is connected, the app opens on the Find tab. Sign-in is offered, never forced.
+- Guests can use Find, search, filters, map, Detail, reviews, share and the external links the site sends.
+- Sign-in is asked at the moment it is needed: save, apply, register, review, contact when the site requires it, report, and the Mine and Alerts screens. A sheet says why in one line. After sign-in the member returns to the same item and the action continues.
+- Mine and Alerts show one calm sentence and a sign-in button to guests, never an error.
+- The site decides what a guest sees. A members-only item or a private site shows the site's own words and a sign-in button.
+- Signed-in requests are not sent for guests. Guest data and member data never share a saved cache, and signing out returns to browsing.
+
+## 6. In the BuddyNext app
 
 BuddyNext builds its own screens for each product (Amendment A2) and imports no product app. The bones stay the same:
 
@@ -50,6 +61,6 @@ BuddyNext builds its own screens for each product (Amendment A2) and imports no 
 - The product also appears where it belongs: feed card, Space tab, profile panel, search result, notification row.
 - A product that is switched off is invisible everywhere.
 
-## 6. Checking an app against this
+## 7. Checking an app against this
 
 Walk the five core screens in both the product app and BuddyNext, side by side at 390 px, light and dark. A difference in order, placement or wording is a bug, unless the app's `UX-PLAN.md` names the reason.
