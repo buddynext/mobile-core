@@ -39,7 +39,7 @@ import { createMemoryStorage } from '../storage/keyValueStorage';
 import { verifySite, type SiteVerdict } from '../sites/verifySite';
 import { isNetworkOffline } from '../net/networkState';
 import { useNetworkState } from '../net/useNetworkState';
-import { useColors } from '../theme/ThemeProvider';
+import { AccentTheme, useColors } from '../theme/ThemeProvider';
 import { isRenderable } from '../ui/avatarUri';
 import { Button } from '../ui/Button';
 import { CachedImage } from '../ui/CachedImage';
@@ -138,7 +138,19 @@ function SiteLogo({ uri }: { uri?: string }) {
   );
 }
 
-export function LoginScreen({
+/** Once the site is known the page wears its colour, as the app does after sign-in. */
+export function LoginScreen(props: LoginScreenProps) {
+  const [ready, setReady] = useState<Ready | null>(null);
+  return (
+    <AccentTheme accent={ready?.accent}>
+      <LoginPage {...props} ready={ready} setReady={setReady} />
+    </AccentTheme>
+  );
+}
+
+function LoginPage({
+  ready,
+  setReady,
   product,
   sites,
   lockedSiteUrl,
@@ -152,7 +164,7 @@ export function LoginScreen({
   onRemoveSite,
   onClose,
   currentSiteUrl,
-}: LoginScreenProps) {
+}: LoginScreenProps & { ready: Ready | null; setReady: (site: Ready | null) => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const strings = useUiStrings();
@@ -164,7 +176,6 @@ export function LoginScreen({
   const savedSites = useStore(sites ?? FALLBACK_STORE, (s) => s.sites);
   const activeSiteUrl = useStore(sites ?? FALLBACK_STORE, (s) => s.activeSiteUrl);
 
-  const [ready, setReady] = useState<Ready | null>(null);
   const [checking, setChecking] = useState(false);
   const [siteError, setSiteError] = useState<string | null>(null);
   const [address, setAddress] = useState('');

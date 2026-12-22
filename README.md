@@ -450,6 +450,8 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   `EmptyState`. Nothing to pass; a screen test that mocks lucide needs `CircleAlert` and `WifiOff`.
 - **Sign-in shows the privacy and guidelines links** on a site without a terms page, under the sign-in buttons.
   An app that passes `termsSlot` or `termsAccepted` still shows its own.
+- **Sign-in wears the site's colour** (`branding.accent_color`) from the moment the site is known. A site with
+  no colour keeps the app's own. `<AccentTheme accent>` (`/theme/ThemeProvider`) does the same for any screen.
 
 - **SwipeRow.** `<SwipeRow accessibilityLabel={title} onPress={open} trailingActions={[{ key: 'delete', label: t('delete'), tone: 'destructive', icon: (p) => <Trash2 {...p} />, onPress: confirmDelete }]}><ListRow title={title} /></SwipeRow>`
   (`/ui`). Leading and trailing actions, mirrored under RTL, 80pt full-height buttons in token
