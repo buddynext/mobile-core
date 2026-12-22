@@ -110,7 +110,8 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
               ref={setBody}
               onLayout={showField}
               onFocus={() => {
-                field.current = TextInput.State.currentlyFocusedInput();
+                // The web build has no such call, and the browser scrolls to a field by itself.
+                field.current = TextInput.State.currentlyFocusedInput?.() ?? null;
                 showField();
               }}
               onBlur={() => {
