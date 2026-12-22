@@ -157,6 +157,7 @@ profile (set it per build profile in `eas.json`); unset means `default`.
 - `resolveWebsiteUrl(siteUrl, path)` keeps a link on the connected site (same host, https
   unless the site is http) and refuses `javascript:`, `data:`, userinfo and other hosts.
 - `externalUrl(url)` allows plain http(s) links anywhere (apply URLs, listing websites).
+- From `/ui`: `openPrivateFile(url, webUrl)` opens a file only this member may see in the phone's viewer, with their login. Needs `expo-file-system` in the app.
 - From `/ui`: `openOnWebsite`, `openExternal` (in-app browser), `WebsiteRow` (a link row)
   and `AvailableOnWebsite` (plain text, never pressable, for prices and owner tools).
 

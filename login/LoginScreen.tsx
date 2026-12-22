@@ -40,7 +40,9 @@ import { verifySite, type SiteVerdict } from '../sites/verifySite';
 import { isNetworkOffline } from '../net/networkState';
 import { useNetworkState } from '../net/useNetworkState';
 import { useColors } from '../theme/ThemeProvider';
+import { isRenderable } from '../ui/avatarUri';
 import { Button } from '../ui/Button';
+import { CachedImage } from '../ui/CachedImage';
 import { FormField } from '../ui/FormField';
 import { headingMaxScale } from '../ui/largeText';
 import { useUiStrings } from '../ui/uiStrings';
@@ -124,6 +126,17 @@ export interface LoginScreenProps {
 }
 
 type Ready = Extract<SiteVerdict, { kind: 'ok' }>;
+
+/** The site's logo above "Sign in to …". Fitted, not cropped: logos are often wide. The name under it says the same, so it is decorative. */
+function SiteLogo({ uri }: { uri?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !isRenderable(uri)) return null;
+  return (
+    <View style={styles.logo}>
+      <CachedImage uri={uri} width={200} height={56} contentFit="contain" decorative onError={() => setFailed(true)} />
+    </View>
+  );
+}
 
 export function LoginScreen({
   product,
@@ -394,6 +407,7 @@ export function LoginScreen({
 
         {ready && doors ? (
           <View style={styles.block}>
+            <SiteLogo key={ready.logo} uri={ready.logo} />
             <Text style={[styles.title, lockedSiteUrl && styles.titleAlone, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(24)}>
               {strings.loginTitle.replace('{site}', ready.name)}
             </Text>
@@ -540,6 +554,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { flexGrow: 1, justifyContent: 'center', padding: 24, paddingVertical: 48 },
   block: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 12 },
+  logo: { alignSelf: 'center', marginBottom: 12 },
   title: { fontSize: 24, fontWeight: '700', textAlign: 'center' },
   // Without the "Change site" line under it, the title would sit on the first button.
   titleAlone: { marginBottom: 12 },
