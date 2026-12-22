@@ -7,6 +7,12 @@ const chip = src.slice(src.indexOf('export function Chip'));
 
 it('a tappable Chip is a 44pt tap box of real layout, not a hitSlop', () => {
   expect(src).toMatch(/chipTarget: \{ minHeight: 44\b/);
-  expect(chip).toMatch(/style=\{\[onPress \? styles\.chipTarget : null/);
+  expect(chip).toMatch(/style=\{\[styles\.chipTarget,/);
   expect(chip).not.toMatch(/hitSlop=/);
+});
+
+it('a Chip without an action is not a button, so a tap on it reaches the card around it', () => {
+  const plain = chip.indexOf('if (!onPress) {\n    return <View');
+  expect(plain).toBeGreaterThan(-1);
+  expect(plain).toBeLessThan(chip.indexOf('<Pressable'));
 });

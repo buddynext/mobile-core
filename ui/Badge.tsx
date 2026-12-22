@@ -25,6 +25,7 @@ export function Badge({ count }: { count: number }) {
 export interface ChipProps {
   label: string;
   selected?: boolean;
+  /** Leave out for a plain tag: it then has no button role and lets the tap through. */
   onPress?: () => void;
   /** Longest the pill may grow; longer labels end in an ellipsis. Default 220. */
   maxWidth?: number;
@@ -32,30 +33,37 @@ export interface ChipProps {
 
 export function Chip({ label, selected = false, onPress, maxWidth = 220 }: ChipProps) {
   const colors = useColors();
+  const pill = (
+    <View
+      style={[
+        styles.chip,
+        {
+          backgroundColor: selected ? colors.accent : colors.surfaceSunken,
+          // A pale brand cannot hold a shape on its own (accentMeetsAA false): its 3:1 border does.
+          borderColor: selected ? (colors.accentMeetsAA ? colors.accent : colors.accentBorder) : colors.line,
+        },
+      ]}
+    >
+      <Text numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE} style={[styles.chipText, { color: selected ? colors.accentFg : colors.ink2 }]}>
+        {label}
+      </Text>
+    </View>
+  );
+  // A static tag is not a button: as one it swallowed the tap meant for the card around it.
+  if (!onPress) {
+    return <View style={{ maxWidth }}>{pill}</View>;
+  }
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      // A tappable chip's 34pt pill sits in a 44pt tap box made of real layout, not hitSlop (web ignores
-      // hitSlop); the box grows with large text because the pill does. A static tag keeps its 34pt.
-      style={[onPress ? styles.chipTarget : null, { maxWidth }]}
+      // The 34pt pill sits in a 44pt tap box made of real layout, not hitSlop (web ignores hitSlop);
+      // the box grows with large text because the pill does.
+      style={[styles.chipTarget, { maxWidth }]}
     >
-      <View
-        style={[
-          styles.chip,
-          {
-            backgroundColor: selected ? colors.accent : colors.surfaceSunken,
-            // A pale brand cannot hold a shape on its own (accentMeetsAA false): its 3:1 border does.
-            borderColor: selected ? (colors.accentMeetsAA ? colors.accent : colors.accentBorder) : colors.line,
-          },
-        ]}
-      >
-        <Text numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE} style={[styles.chipText, { color: selected ? colors.accentFg : colors.ink2 }]}>
-          {label}
-        </Text>
-      </View>
+      {pill}
     </Pressable>
   );
 }
