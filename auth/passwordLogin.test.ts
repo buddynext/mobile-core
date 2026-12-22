@@ -22,6 +22,14 @@ describe('passwordLogin', () => {
     expect(result).toEqual({ ok: true, siteUrl: 'https://site.com', credential: { userLogin: 'sam_m', password: 'abcd efgh' } });
   });
 
+  it('reads the flat answer of Listora and Career Board', () => {
+    expect(readMintedCredential({ user_login: 'sam_m', password: 'abcd efgh', app_id: 'id-1' }, 'sam@x.co')).toEqual({
+      userLogin: 'sam_m',
+      password: 'abcd efgh',
+    });
+    expect(readMintedCredential({ user_login: 'sam_m', password: '' }, 'typed')).toBeNull();
+  });
+
   it('reads a UTF-8 login from the token without Buffer', () => {
     const token = btoa(String.fromCharCode(...new TextEncoder().encode('zoë:pw')));
     expect(readMintedCredential({ token }, 'typed')).toEqual({ userLogin: 'zoë', password: 'pw' });

@@ -68,11 +68,16 @@ export function readMintedCredential(body: unknown, typedUser: string): AppCrede
   if (!body || typeof body !== 'object') {
     return null;
   }
-  const record = body as { app_password?: unknown; token?: unknown };
+  const record = body as { app_password?: unknown; token?: unknown; user_login?: unknown; password?: unknown };
   const minted = record.app_password as { password?: unknown; username?: unknown } | undefined;
   if (minted && typeof minted.password === 'string' && minted.password !== '') {
     const login = typeof minted.username === 'string' && minted.username !== '' ? minted.username : typedUser;
     return { userLogin: login, password: minted.password };
+  }
+  // Listora and Career Board answer flat: { user_login, password, app_id }.
+  if (typeof record.password === 'string' && record.password !== '') {
+    const login = typeof record.user_login === 'string' && record.user_login !== '' ? record.user_login : typedUser;
+    return { userLogin: login, password: record.password };
   }
   if (typeof record.token === 'string' && record.token !== '') {
     return decodeToken(record.token);
