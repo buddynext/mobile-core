@@ -23,3 +23,18 @@ export function routeToast(host: ((message: string) => void) | null, message: st
     warn('showToast: no ToastProvider is mounted, so the toast was dropped. Mount <ToastProvider> at the app root.');
   }
 }
+
+/** The mounted toast hosts. The last one mounted is on top; when it goes, the one under it takes over again. */
+export function createToastHosts() {
+  const hosts: ((message: string) => void)[] = [];
+  return {
+    top: () => hosts[hosts.length - 1] ?? null,
+    add(host: (message: string) => void) {
+      hosts.push(host);
+      return () => {
+        const at = hosts.indexOf(host);
+        if (at >= 0) hosts.splice(at, 1);
+      };
+    },
+  };
+}

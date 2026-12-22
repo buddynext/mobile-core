@@ -505,7 +505,7 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   rows that hold its height. Pickers pass `selected` (a check on the current choice, read out
   as selected) and `description` (its own line): `{ label: t('allPosts'), description: t('allPostsHint'), selected: level === 'all', onPress }`.
   Never put "(current)" or a dash-joined description in a label. PromptSheet has the same handle.
-- **MediaViewer.** `<MediaViewer visible={open} images={[{ uri, alt }]} startIndex={i} onClose={close} />`
+- **MediaViewer.** `<MediaViewer visible={open} images={[{ uri, alt }]} startIndex={i} onClose={close} />` (sheets its `actions` open go in as `children`, and `showToast` shows above the photo while it is open)
   (`/ui`): black stage, horizontal swipe, "2 / 5" counter, 44pt ✕, pinch-zoom on iOS (native
   ScrollView zoom; Android and web have none, the kit has no gesture-handler peer), each image
   labelled with its alt and position, swipe up/down to move between images with a screen reader.
