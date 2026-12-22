@@ -75,6 +75,23 @@ describe('verifySite', () => {
     expect(await verifySite('https://site.com', profile, answer(503, {}))).toEqual({ kind: 'unreachable', serverError: true });
   });
 
+  it('an http address is kept on https when the product answers there, else as typed', async () => {
+    const asked: string[] = [];
+    const site = (httpsWorks: boolean) => {
+      const adapter: AxiosAdapter = async (config) => {
+        asked.push(config.url ?? '');
+        if (config.url?.startsWith('https:') && !httpsWorks) throw new Error('refused');
+        return { status: 200, data: { app_enabled: true }, statusText: '', headers: {}, config };
+      };
+      return { client: axios.create({ adapter, validateStatus: () => true }), cache: createConditionalCache() };
+    };
+    expect(await verifySite('http://site.com', profile, site(true))).toMatchObject({ kind: 'ok', siteUrl: 'https://site.com' });
+    expect(await verifySite('http://site.com', profile, site(false))).toMatchObject({ kind: 'ok', siteUrl: 'http://site.com' });
+    asked.length = 0;
+    expect(await verifySite('http://localhost:8080', profile, site(true))).toMatchObject({ kind: 'ok', siteUrl: 'http://localhost:8080' });
+    expect(asked).toHaveLength(1);
+  });
+
   it('bypasses HTTP caches: every config read carries a cache-busting param', async () => {
     const seen: unknown[] = [];
     const adapter: AxiosAdapter = async (config) => {

@@ -123,6 +123,19 @@ describe('parseAuthRedirect — security checks', () => {
     expect(result).toEqual({ ok: false, reason: 'site-mismatch' });
   });
 
+  it('accepts the https address of a site opened over http, never the reverse or another host', () => {
+    const from = (answered: string, asked: string) =>
+      parseAuthRedirect(redirect({ site_url: encodeURIComponent(answered), user_login: 'admin', password: APP_PASSWORD_PLUSED }), {
+        scheme: SCHEME,
+        siteUrl: asked,
+      });
+    expect(from('https://club.test/community', 'http://club.test/community/')).toMatchObject({ ok: true, siteUrl: 'https://club.test/community' });
+    const refused = { ok: false, reason: 'site-mismatch' };
+    expect(from('http://club.test', 'https://club.test')).toEqual(refused);
+    expect(from('https://evil.test', 'http://club.test')).toEqual(refused);
+    expect(from('https://club.test/other', 'http://club.test')).toEqual(refused);
+  });
+
   it('treats an empty-credential redirect as the member backing out', () => {
     const result = parseAuthRedirect(redirect({ site_url: encodeURIComponent(SITE) }), {
       scheme: SCHEME,
