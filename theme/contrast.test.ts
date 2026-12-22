@@ -159,13 +159,17 @@ describe('the owner\'s accent is not repainted', () => {
     expect(theme.diagnostics.corrections).toHaveLength(0);
   });
 
-  it('flags — never hides — an accent that cannot carry a filled treatment', () => {
-    // A near-black brand is an invisible shape on the dark page: accentMeetsAA is what makes
-    // Button render outlined. A pale yellow in light no longer needs it: its fill is darkened
-    // for the white label, which also gives it a visible shape.
-    expect(buildTheme('#0B1120', 'dark').colors.accentMeetsAA).toBe(false);
-    expect(buildTheme('#FDE047', 'light').colors.accentMeetsAA).toBe(true);
-    expect(buildTheme('#7C3AED', 'light').colors.accentMeetsAA).toBe(true);
+  it('always leaves an accent that can carry a filled button, in both schemes', () => {
+    // A brand too dark for the dark page (#1D4ED8 at 2.65:1) used to give an outline where the
+    // light scheme had a filled button. Its fill is lightened instead, and white still reads on it.
+    for (const accent of ['#1D4ED8', '#4F46E5', '#0B1120', '#000000', '#FDE047', '#7C3AED']) {
+      for (const scheme of ['light', 'dark'] as const) {
+        const { colors } = buildTheme(accent, scheme);
+        expect(colors.accentMeetsAA).toBe(true);
+        expect(contrastRatio(parseHex(colors.accentFg)!, parseHex(colors.accent)!)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(buildTheme('#7C3AED', 'dark').colors.accent).toBe('#7C3AED');
   });
 });
 
