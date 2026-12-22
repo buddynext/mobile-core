@@ -32,7 +32,7 @@ export function WebsiteRow({ siteUrl, path, title, testID }: WebsiteRowProps) {
     <ListRow
       title={title ?? strings.openOnWebsite}
       subtitle={title ? strings.openOnWebsite : undefined}
-      trailing={<ExternalLink size={20} color={colors.ink3} />}
+      accessory={<ExternalLink size={20} color={colors.ink3} />}
       onPress={() => void openOnWebsite(siteUrl, path)}
     />
   );

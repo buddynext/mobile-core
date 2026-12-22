@@ -5,7 +5,9 @@
  * chevron, a count). Used by members, spaces, notifications, conversations, settings — one
  * vocabulary so every list reads as one product. The whole row is one focus target with a
  * composed label; `trailing` sits beside it as a sibling, so a Follow or Join button there is
- * its own tap target and its own screen-reader element. Subtitles wrap to two lines. At large
+ * its own tap target and its own screen-reader element. Something that only shows (an icon, a
+ * status, the words "Turn on") goes in `accessory`, inside the row's target, so a tap on it is a
+ * tap on the row. Subtitles wrap to two lines. At large
  * text the trailing control moves under the text (iOS cells do the same), so the text keeps the
  * full width and a word never splits mid-word beside a button.
  */
@@ -21,7 +23,10 @@ export interface ListRowProps {
   title: string;
   subtitle?: string;
   leading?: ReactNode;
+  /** A control with its own tap (a button, a switch). It is outside the row's target. */
   trailing?: ReactNode;
+  /** Something to look at, not a control: tapping it taps the row. Say it in `accessibilityLabel` when it carries meaning. */
+  accessory?: ReactNode;
   /** Show a chevron (navigational row). Ignored when `trailing` is set. */
   chevron?: boolean;
   /**
@@ -38,6 +43,7 @@ export function ListRow({
   subtitle,
   leading,
   trailing,
+  accessory,
   chevron,
   subtitleSingleLine,
   onPress,
@@ -70,6 +76,7 @@ export function ListRow({
           </Text>
         ) : null}
       </View>
+      {accessory}
       {!trailing && chevron ? (
         <DirectionalIcon>
           <ChevronRight size={20} color={colors.ink3} />
