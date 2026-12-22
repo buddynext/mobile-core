@@ -61,8 +61,8 @@ export function ListSection({ title, footer, bare, children }: ListSectionProps)
 
 const styles = StyleSheet.create({
   section: { gap: 8 },
-  title: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4, paddingHorizontal: 4 },
+  title: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
   card: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   hairline: { height: StyleSheet.hairlineWidth },
-  footer: { fontSize: 12, paddingHorizontal: 4 },
+  footer: { fontSize: 12 },
 });

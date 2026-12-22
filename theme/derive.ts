@@ -61,10 +61,11 @@ export interface AccentTokens {
   /**
    * Can the accent carry a FILLED treatment on this scheme's surfaces?
    *
-   * False means the fill is invisible as a shape (a near-black brand on the dark page), NOT
+   * False means the fill is invisible as a shape, NOT
    * that its label is unreadable — `accentFg` guarantees the label always works. The
    * answer to a failing fill is an OUTLINED control, which is why this is a token the
-   * Button reads and not an error.
+   * Button reads and not an error. On the surfaces we ship it is always true: a fill that is
+   * too dark is lightened first.
    */
   accentMeetsAA: boolean;
 }
@@ -157,13 +158,20 @@ export function deriveAccent(input: string, backgrounds: RGB[]): AccentDerivatio
   // fill read as unreadable on iPhone in light, and as dark-on-dark in dark). If white cannot
   // reach AA on the brand, the FILL alone is darkened, hue kept, just until it can; ink and
   // border still come from the brand above.
-  const fill = whiteLabelFill(accent);
+  // A fill too dark to stand out from a dark page is lightened, hue kept, just until it does. At
+  // that point (3:1) a white label still has well over 4.5:1, so a main button is always filled.
+  const labelled = whiteLabelFill(accent);
+  const visible = minContrast(labelled, backgrounds) >= AA_UI ? labelled : adjustLightness(labelled, backgrounds, AA_UI);
+  const fill = visible && contrastRatio(WHITE, visible) >= AA_TEXT ? visible : labelled;
   if (fill !== accent) {
     corrections.push({
       token: 'accent',
       requested: toHex(accent),
       shipped: toHex(fill),
-      reason: `Your accent was darkened to ${toHex(fill)} for readable buttons: white labels need 4.5:1 on filled controls. Hue preserved; links, icons and borders still derive from your accent.`,
+      reason:
+        fill === labelled
+          ? `Your accent was darkened to ${toHex(fill)} for readable buttons: white labels need 4.5:1 on filled controls. Hue preserved; links, icons and borders still derive from your accent.`
+          : `Your accent was lightened to ${toHex(fill)} on this scheme: a filled control needs 3:1 against the page to be seen. Hue preserved.`,
     });
   }
 

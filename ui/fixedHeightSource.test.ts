@@ -24,6 +24,8 @@ const ALLOWED: Record<string, string> = {
   'login/LoginScreen.tsx#close': 'icon-only close button',
   'ui/MediaViewer.tsx#close': 'icon-only close button',
   'ui/ReplyBanner.tsx#cancel': 'icon-only cancel button',
+  'ui/DateField.tsx#list': 'five rows, scrolls',
+  'ui/DateField.tsx#row': 'one word or number, capped at 26pt in 44',
   'ui/ActionSheet.tsx#handle': 'grab handle shape',
 };
 

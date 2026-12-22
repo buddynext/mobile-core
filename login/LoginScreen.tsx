@@ -310,6 +310,22 @@ export function LoginScreen({
 
   const doors = ready ? selectDoors(ready.auth, Platform.OS, ready.siteUrl, __DEV__) : null;
   const links = ready && doors ? accountLinks(ready.siteUrl, ready.auth, doors) : { register: null, lostPassword: null };
+  // Under the main button, whichever door that is: the password form's, or the website's when there is no form.
+  const accountLinksRow =
+    links.register || links.lostPassword ? (
+      <View style={[styles.links, !(links.register && links.lostPassword) && styles.oneLink]}>
+        {links.lostPassword ? (
+          <Pressable onPress={() => void openPage(links.lostPassword!)} accessibilityRole="link" style={styles.linkTarget}>
+            <Text style={[styles.link, { color: colors.accentInk }]}>{strings.loginForgotPassword}</Text>
+          </Pressable>
+        ) : null}
+        {links.register ? (
+          <Pressable onPress={() => void openPage(links.register!)} accessibilityRole="link" style={styles.linkTarget}>
+            <Text style={[styles.link, { color: colors.accentInk }]}>{strings.loginCreateAccount}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    ) : null;
   // The site's own account pages open in the in-app browser; the app never asks for a URL.
   const openPage = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => undefined);
 
@@ -459,20 +475,7 @@ export function LoginScreen({
               </View>
             ) : null}
 
-            {links.register || links.lostPassword ? (
-              <View style={styles.links}>
-                {links.lostPassword ? (
-                  <Pressable onPress={() => void openPage(links.lostPassword!)} accessibilityRole="link" style={styles.linkTarget}>
-                    <Text style={[styles.link, { color: colors.accentInk }]}>{strings.loginForgotPassword}</Text>
-                  </Pressable>
-                ) : null}
-                {links.register ? (
-                  <Pressable onPress={() => void openPage(links.register!)} accessibilityRole="link" style={styles.linkTarget}>
-                    <Text style={[styles.link, { color: colors.accentInk }]}>{strings.loginCreateAccount}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
+            {doors.password ? accountLinksRow : null}
 
             {doors.passwordInsecure ? (
               <Text style={[styles.body, { color: colors.ink3 }]} accessibilityLiveRegion="polite">
@@ -511,6 +514,7 @@ export function LoginScreen({
                 />
               ) : null}
             </View>
+            {doors.password ? null : accountLinksRow}
             {footerSlot ? footerSlot(ready.siteUrl, ready.auth) : null}
           </View>
         ) : null}
@@ -545,6 +549,7 @@ const styles = StyleSheet.create({
   close: { position: 'absolute', start: 8, zIndex: 1, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   link: { fontSize: 14, fontWeight: '600' },
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, minHeight: 44, alignItems: 'center' },
+  oneLink: { justifyContent: 'center' },
   form: { gap: 12 },
   or: { textAlign: 'center', fontSize: 13, marginVertical: 4 },
   error: { fontSize: 14, lineHeight: 20, textAlign: 'center' },

@@ -153,6 +153,15 @@ export interface UiStrings {
   accessOnHoldMessageNoWebsite: string;
   /** MediaViewer: an image's position for screen readers. {index}, {count}. */
   mediaViewerImage: string;
+  /** ChoiceField and DateField. */
+  choose: string;
+  pickDate: string;
+  notSet: string;
+  clear: string;
+  done: string;
+  day: string;
+  month: string;
+  year: string;
 }
 
 /** English defaults — the fallback when the host app never calls setUiStrings. */
@@ -250,6 +259,14 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   accessOnHoldMessage: 'The site has paused your access to this. Check your account on the website, or contact the site owner.',
   accessOnHoldMessageNoWebsite: 'The site has paused your access to this. Contact the site owner.',
   mediaViewerImage: 'Image {index} of {count}',
+  choose: 'Choose',
+  pickDate: 'Pick a date',
+  notSet: 'not set',
+  clear: 'Clear',
+  done: 'Done',
+  day: 'Day',
+  month: 'Month',
+  year: 'Year',
 };
 
 let current: UiStrings = DEFAULT_UI_STRINGS;

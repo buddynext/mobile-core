@@ -19,7 +19,7 @@ import { SkeletonBlock } from './skeletons';
 import { useUiStrings } from './uiStrings';
 import { useColors, useTheme } from '../theme/ThemeProvider';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export interface SheetAction {
@@ -84,7 +84,8 @@ export function ActionSheet({ visible, onClose, title, message, header, actions,
           {title ? <Text accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(15)} style={[styles.title, { color: colors.ink }]}>{title}</Text> : null}
           {message ? <Text style={[styles.message, { color: colors.ink3 }]}>{message}</Text> : null}
           {header}
-          <View style={styles.actions}>
+          {/* A long list (twenty categories) scrolls; Cancel stays in view. */}
+          <ScrollView style={styles.actions} bounces={false}>
             {loading
               ? Array.from({ length: Math.max(1, loadingRows) }).map((_, i) => (
                   <View key={`loading-${i}`} style={[styles.action, styles.listed, { borderTopColor: colors.line }, i === 0 && !title && !message && styles.firstAction]}>
@@ -124,7 +125,7 @@ export function ActionSheet({ visible, onClose, title, message, header, actions,
                 )}
               </Pressable>
             ))}
-          </View>
+          </ScrollView>
           <Pressable
             accessibilityRole="button"
             onPress={onClose}
@@ -143,11 +144,11 @@ export function ActionSheet({ visible, onClose, title, message, header, actions,
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  sheet: { borderTopStartRadius: 20, borderTopEndRadius: 20, paddingHorizontal: 8, paddingTop: 8 },
+  sheet: { maxHeight: '90%', borderTopStartRadius: 20, borderTopEndRadius: 20, paddingHorizontal: 8, paddingTop: 8 },
   handle: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, marginBottom: 8 },
   title: { fontSize: 15, fontWeight: '700', textAlign: 'center', paddingHorizontal: 16, paddingTop: 4 },
   message: { fontSize: 13, textAlign: 'center', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4 },
-  actions: { marginTop: 8 },
+  actions: { marginTop: 8, flexGrow: 0, flexShrink: 1 },
   action: { minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
   firstAction: { borderTopWidth: 0 },
   listed: { flexDirection: 'row', justifyContent: 'flex-start', gap: 12 },

@@ -25,7 +25,8 @@ export function OptionCard({ title, description, selected, onPress, leading }: O
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, checked: selected }}
+      aria-checked={selected}
       onPress={onPress}
     >
       {/* Children function, not a style function: RN 0.88 drops layout from the latter. */}
@@ -45,7 +46,8 @@ export function OptionCard({ title, description, selected, onPress, leading }: O
         <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
         {description ? <Text style={[styles.desc, { color: colors.ink3 }]}>{description}</Text> : null}
       </View>
-      <View style={[styles.check, { borderColor: selected ? colors.accentBorder : colors.line }]}>
+      {/* lineStrong: the empty circle is what says "you can choose this", so it needs 3:1. */}
+      <View style={[styles.check, { borderColor: selected ? colors.accentBorder : colors.lineStrong }]}>
         {selected ? <Check size={14} color={colors.accentInk} strokeWidth={3} /> : null}
       </View>
       </View>

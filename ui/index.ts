@@ -38,7 +38,7 @@ export type {
   SkeletonProps,
   WebsiteTarget,
 } from './states';
-export { backOrHome } from './navigation';
+export { backOrHome, tabBarLabelStyle } from './navigation';
 export { describeApiError, errorStatus, isNotFound, serverMessage } from './describeApiError';
 export type { ErrorCopy } from './describeApiError';
 export { useRefreshControl } from './useRefreshControl';
@@ -67,6 +67,14 @@ export { ListRow } from './ListRow';
 export type { ListRowProps } from './ListRow';
 export { Badge, Chip } from './Badge';
 export type { ChipProps } from './Badge';
+export { ChipRow } from './ChipRow';
+export type { ChipOption, ChipRowProps } from './ChipRow';
+export { ChoiceField } from './ChoiceField';
+export type { Choice, ChoiceFieldProps } from './ChoiceField';
+export { DateField } from './DateField';
+export type { DateFieldProps } from './DateField';
+export { TagRow } from './TagRow';
+export type { Tag, TagRowProps } from './TagRow';
 export { FormField } from './FormField';
 export type { FormFieldProps } from './FormField';
 export { OptionCard } from './OptionCard';

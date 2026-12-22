@@ -22,3 +22,9 @@ export function backOrHome(router: BackRouter, home = '/'): void {
     router.replace(home);
   }
 }
+
+/**
+ * For `tabBarLabelStyle` in a bottom tab bar's screenOptions. The bar is 1pt shorter than its icon
+ * plus label, so the label's box shrank and cut the letters ("Applications" lost the end of its p's).
+ */
+export const tabBarLabelStyle = { lineHeight: 13, flexShrink: 0 } as const;
