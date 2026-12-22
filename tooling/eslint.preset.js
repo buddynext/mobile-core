@@ -10,7 +10,7 @@
 'use strict';
 
 /** Subpaths an app may import; everything else goes through the package root. */
-const KIT_SUBPATHS = ['ui', 'brand', 'theme/ThemeProvider', 'auth/appSession', 'ui/uiStrings'];
+const KIT_SUBPATHS = ['ui', 'login', 'brand', 'theme/ThemeProvider', 'auth/appSession', 'ui/uiStrings'];
 
 const rules = {
   // One door into the kit (index.ts), plus the RN subpaths listed above.
