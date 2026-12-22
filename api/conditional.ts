@@ -9,7 +9,7 @@
  * a 200. A body on disk would outlive the licence; a body in memory dies with the process.
  */
 
-import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import { AxiosHeaders, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig, type RawAxiosHeaders } from 'axios';
 
 import { getAuthHeader, getCredentialSiteUrl } from '../session/sessionStore';
 
@@ -117,7 +117,7 @@ interface Validated {
   etag: string | null;
   lastModified: string | null;
   body: unknown;
-  headers: unknown;
+  headers: AxiosResponse['headers'];
 }
 
 export interface ConditionalHandle {
@@ -212,7 +212,9 @@ export function withConditional(
       if (kept) {
         store.delete(key);
         store.set(key, kept); // most recently used
-        return { ...response, status: 200, statusText: 'OK', data: kept.body };
+        // A 304 carries few headers: totals and cursors come from the kept answer, the rest from this one.
+        const headers = AxiosHeaders.concat(kept.headers as RawAxiosHeaders, response.headers as RawAxiosHeaders);
+        return { ...response, status: 200, statusText: 'OK', headers, data: kept.body };
       }
       return response;
     }
