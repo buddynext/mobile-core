@@ -1,8 +1,9 @@
 /**
  * Skeleton variants (1.10.0), each shaped like the content it stands in for so nothing
  * shifts when it loads: media card, grid tile, story ring, chat bubble, and the list row
- * (`Skeleton` in states.tsx). Blocks are `surfaceSunken` on the page, correct in light and
- * dark. One shimmer per skeleton pulses the whole shape; it is still under Reduce Motion.
+ * (`Skeleton` in states.tsx). Blocks use `line`: `surfaceSunken` is almost the page's own
+ * colour, so a loading page looked empty. One shimmer per skeleton pulses the whole shape; it
+ * is still under Reduce Motion.
  */
 
 import { shimmerPlan } from './shimmer';
@@ -58,7 +59,7 @@ export function SkeletonBlock({
 }) {
   const colors = useColors();
   const corner = round && height ? height / 2 : radius.sm;
-  return <View style={[{ width, height, aspectRatio, borderRadius: corner, backgroundColor: colors.surfaceSunken }, style]} />;
+  return <View style={[{ width, height, aspectRatio, borderRadius: corner, backgroundColor: colors.line }, style]} />;
 }
 
 export interface MediaCardSkeletonProps {
