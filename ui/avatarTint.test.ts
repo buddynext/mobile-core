@@ -1,6 +1,6 @@
 /** Avatar initials meet WCAG AA on every tint the hue function can produce, light and dark. */
 import { contrastRatio, parseHex } from '../theme/primitives';
-import { avatarTint, hueFor } from './avatarTint';
+import { avatarTint, hueFor, initials } from './avatarTint';
 
 const ratio = (hue: number, dark: boolean) => {
   const t = avatarTint(hue, dark);
@@ -27,4 +27,17 @@ it('the two reported failures (LO, EL) now pass', () => {
   for (const name of ['LO', 'EL']) {
     expect(ratio(hueFor(name), false)).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+it.each([
+  ['Varun Dubey', 'VD'],
+  ['madonna', 'MA'],
+  ['[deleted]', 'DE'],
+  ['Zoë "Zed" O\'Hara', 'ZO'],
+  ['🌟 Ana 🌟', 'AN'],
+  ['अमित शर्मा', 'अश'],
+  ['  ', '?'],
+  ['🌟', '?'],
+])('initials of %s are %s', (name, want) => {
+  expect(initials(name)).toBe(want);
 });
