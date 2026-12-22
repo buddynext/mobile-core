@@ -1,6 +1,7 @@
 /**
  * Switch — the platform switch in the kit's colours: accent track when on, a 3:1 track when off,
  * and an explicit near-white thumb (react-native-web otherwise draws a teal one on the accent).
+ * No role is set here: the platform sets it, and a second one on web is an extra, unnamed switch.
  * Put it in a ListRow's `trailing`; give it the row's title as its accessibilityLabel.
  */
 
@@ -15,7 +16,6 @@ export function Switch(props: SwitchProps) {
   const c = switchColors(useColors());
   return (
     <RNSwitch
-      accessibilityRole="switch"
       {...props}
       trackColor={{ true: c.trackOn, false: c.trackOff }}
       thumbColor={c.thumb}

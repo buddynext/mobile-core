@@ -7,7 +7,7 @@
  */
 
 import { X } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors, useTheme } from '../theme/ThemeProvider';
@@ -28,9 +28,11 @@ export interface FormSheetProps {
   error?: string | null;
   /** Sending: the sheet cannot be closed until it ends. */
   busy?: boolean;
+  /** The scrolling body, to bring a field with an error into view. */
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
 }
 
-export function FormSheet({ visible, onClose, title, subtitle, children, footer, error, busy = false }: FormSheetProps) {
+export function FormSheet({ visible, onClose, title, subtitle, children, footer, error, busy = false, scrollRef }: FormSheetProps) {
   const colors = useColors();
   const { motionEnabled } = useTheme();
   const strings = useUiStrings();
@@ -68,6 +70,7 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
             </View>
             {/* flexShrink: React Native does not shrink children by default, so the body would push the footer off screen. */}
             <ScrollView
+              ref={scrollRef}
               style={styles.body}
               contentContainerStyle={styles.bodyContent}
               keyboardShouldPersistTaps="handled"

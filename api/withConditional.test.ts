@@ -35,6 +35,23 @@ describe('withConditional', () => {
     expect(second.data).toEqual(first.data);
   });
 
+  it('a 304 keeps the headers of the answer it stands for, and takes the newer ones', async () => {
+    const http = axios.create();
+    withConditional(http);
+    http.defaults.adapter = async (config) => {
+      if (!config.headers?.['If-None-Match']) {
+        return { data: [1], status: 200, statusText: '', headers: { etag: '"v1"', 'x-wp-total': '42', date: 'old' }, config };
+      }
+      throw new axios.AxiosError('', '', config, null, { data: '', status: 304, statusText: '', headers: { etag: '"v1"', date: 'new' }, config });
+    };
+    await http.get('/x');
+    for (let i = 0; i < 2; i++) {
+      const again = await http.get('/x');
+      expect(again.headers['x-wp-total']).toBe('42');
+      expect(again.headers.date).toBe('new');
+    }
+  });
+
   it('a 200 replaces the kept body', async () => {
     const http = axios.create();
     withConditional(http);

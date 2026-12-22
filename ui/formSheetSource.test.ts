@@ -11,6 +11,10 @@ it('limits the height on the keyboard view, and lets the sheet and body shrink i
   expect(src).toMatch(/body: \{ flexShrink: 1 \}/);
 });
 
+it('hands the scrolling body to the caller', () => {
+  expect(src).toMatch(/<ScrollView\s+ref=\{scrollRef\}/);
+});
+
 it('every way out goes through close(), which waits while busy', () => {
   expect(src).toMatch(/if \(!busy\) onClose\(\)/);
   expect(src).not.toMatch(/(onPress|onRequestClose)=\{onClose\}/);
