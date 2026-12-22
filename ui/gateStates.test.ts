@@ -1,6 +1,7 @@
 /** ModuleMissingState and AccessOnHoldState: their copy, the {module} fill and the optional website button. */
 import type { ReactElement } from 'react';
 
+jest.mock('lucide-react-native', () => ({ CircleAlert: 'CircleAlert', WifiOff: 'WifiOff' }));
 jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   Text: 'Text',

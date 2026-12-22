@@ -7,6 +7,7 @@ jest.mock('react-native', () => ({
   View: 'View',
   StyleSheet: { create: (s: unknown) => s },
 }));
+jest.mock('lucide-react-native', () => ({ CircleAlert: 'CircleAlert', WifiOff: 'WifiOff' }));
 jest.mock('./Button', () => ({ Button: 'Button' }));
 jest.mock('./skeletons', () => ({ Shimmer: 'Shimmer', SkeletonBlock: 'SkeletonBlock' }));
 jest.mock('../net/useNetworkState', () => ({ useNetworkState: () => ({}) }));
@@ -19,7 +20,7 @@ jest.mock('../web/openOnWebsite', () => ({ openOnWebsite: jest.fn() }));
 jest.mock('../theme/ThemeProvider', () => ({ useColors: () => new Proxy({}, { get: () => '#000' }) }));
 
 import { AsyncBoundary } from './AsyncBoundary';
-import { OfflineState } from './states';
+import { ErrorState, OfflineState } from './states';
 import { selectAsyncState } from './asyncState';
 
 type El = ReactElement<Record<string, unknown>>;
@@ -68,4 +69,10 @@ describe('OfflineState', () => {
     expect(texts(el)[0]).toBe('You are offline');
     expect(flat(el).some((e) => e.type === 'Button')).toBe(false);
   });
+});
+
+it('the error and offline pages carry an icon, like the empty page', () => {
+  const icons = (node: ReactNode) => flat(node).map((e) => e.type).filter((t) => t === 'CircleAlert' || t === 'WifiOff');
+  expect(icons(ErrorState({}))).toEqual(['CircleAlert']);
+  expect(icons(OfflineState())).toEqual(['WifiOff']);
 });

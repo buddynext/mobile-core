@@ -446,6 +446,11 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 
 ## Kit additions (unreleased)
 
+- **Error and offline pages have an icon** (`ErrorState`: a warning circle, `OfflineState`: wifi off), like
+  `EmptyState`. Nothing to pass; a screen test that mocks lucide needs `CircleAlert` and `WifiOff`.
+- **Sign-in shows the privacy and guidelines links** on a site without a terms page, under the sign-in buttons.
+  An app that passes `termsSlot` or `termsAccepted` still shows its own.
+
 - **SwipeRow.** `<SwipeRow accessibilityLabel={title} onPress={open} trailingActions={[{ key: 'delete', label: t('delete'), tone: 'destructive', icon: (p) => <Trash2 {...p} />, onPress: confirmDelete }]}><ListRow title={title} /></SwipeRow>`
   (`/ui`). Leading and trailing actions, mirrored under RTL, 80pt full-height buttons in token
   colours, honours Reduce Motion, and every action is also a screen-reader custom action on the
