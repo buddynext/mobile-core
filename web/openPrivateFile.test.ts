@@ -2,6 +2,7 @@
 const download = jest.fn(async (_url: string, _to: unknown, _options: unknown) => ({ uri: 'file:///cv.pdf' }));
 const preview = jest.fn(async () => {});
 const share = jest.fn(async (_content: unknown) => {});
+const removed = jest.fn();
 let canPreview = true;
 
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' }, Share: { share: (c: unknown) => share(c) } }));
@@ -12,9 +13,11 @@ jest.mock(
   () => ({
     Paths: { cache: '/cache' },
     Directory: class {
-      exists = false;
+      exists = true;
       create() {}
-      delete() {}
+      delete() {
+        removed();
+      }
     },
     File: {
       downloadFileAsync: (url: string, to: unknown, options: unknown) => download(url, to, options),
@@ -25,6 +28,7 @@ jest.mock(
   { virtual: true }
 );
 
+import { signOutCleanups } from '../session/cleanup';
 import { openPrivateFile } from './openPrivateFile';
 
 beforeEach(() => {
@@ -52,8 +56,18 @@ it.each([
   'https://site.com/other/wp-json/wcb/v1/files/7',
   'https://site.com/community/wp-json/../../other/file',
   'https://site.com/community/?wcb_file=7',
+  'https://site.com/community/wp-json/%2e%2e/other/file',
+  'https://site.com/community/wp-json/..%2fother/file',
+  'https://site.com\\@evil.com/community/wp-json/x',
+  'https://user@site.com/community/wp-json/x',
   'not a url',
 ])('never sends the login to %s', async (url) => {
   expect(await openPrivateFile(url, '')).toBe('refused');
   expect(download).not.toHaveBeenCalled();
+});
+
+it('removes the file when the member signs out', async () => {
+  const cleanup = signOutCleanups().find(([name]) => name === 'private-files')![1];
+  await cleanup({ siteUrl: 'https://site.com/community', authHeader: null });
+  expect(removed).toHaveBeenCalled();
 });

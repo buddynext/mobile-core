@@ -11,6 +11,7 @@
 import { Platform, Share } from 'react-native';
 
 import { normalizeSiteUrl } from '../api/siteKey';
+import { registerSignOutCleanup } from '../session/cleanup';
 import { getAuthHeader, getCredentialSiteUrl } from '../session/sessionStore';
 import { openExternal } from './openOnWebsite';
 
@@ -35,34 +36,47 @@ function fileSystem(): FileSystemModule | null {
   }
 }
 
-/** The login for this address, or null when it is not the signed-in site's own REST address. */
-function loginFor(url: string): string | null {
+/** The address to ask and the login to send, or null when it is not the signed-in site's own REST address. */
+function signedRequest(url: string): { href: string; Authorization: string } | null {
   const site = getCredentialSiteUrl();
-  if (!site) return null;
+  const Authorization = getAuthHeader();
+  // The phone's downloader may read an odd address differently from `URL`, so odd ones are refused, not repaired.
+  if (!site || !Authorization || !/^https?:\/\/[^\\@\s\x00-\x1f]+$/i.test(url) || /(^|\/)(\.|%2e){1,2}(\/|$)|%2f|%5c/i.test(url.split(/[?#]/)[0]!)) return null;
   try {
-    // Parsed on both sides, so `..` or a look-alike host cannot pass as the site.
     const rest = new URL(`${normalizeSiteUrl(site)}/wp-json/`);
     const target = new URL(url);
-    return target.origin === rest.origin && target.pathname.startsWith(rest.pathname) ? getAuthHeader() : null;
+    const own = target.protocol === rest.protocol && target.host === rest.host && target.pathname.startsWith(rest.pathname);
+    return own ? { href: target.href, Authorization } : null;
   } catch {
     return null;
   }
 }
 
+/** Remove the last file opened. Runs before the next one and at sign-out: it is one member's private file. */
+function clearFiles(fs: FileSystemModule) {
+  const folder = new fs.Directory(fs.Paths.cache, 'documents');
+  if (folder.exists) folder.delete();
+  return folder;
+}
+
+registerSignOutCleanup('private-files', () => {
+  const fs = Platform.OS === 'web' ? null : fileSystem();
+  if (fs) clearFiles(fs);
+});
+
 export async function openPrivateFile(url: string, webUrl: string): Promise<'opened' | 'refused' | 'unavailable'> {
   if (Platform.OS === 'web') {
     return (await openExternal(webUrl)) ? 'opened' : 'refused';
   }
-  const Authorization = loginFor(url);
-  if (!Authorization) return 'refused';
+  const request = signedRequest(url);
+  if (!request) return 'refused';
   const fs = fileSystem();
   if (!fs) return 'unavailable';
-  // shortcut: the viewer does not say when it closes, so the last file stays in the cache until the next one opens.
-  const folder = new fs.Directory(fs.Paths.cache, 'documents');
-  if (folder.exists) folder.delete();
+  // shortcut: the viewer does not say when it closes, so the last file stays until the next one opens or the member signs out.
+  const folder = clearFiles(fs);
   folder.create();
   // A folder, not a file: the site's answer names the file, with the ending the viewer needs.
-  const file = await fs.File.downloadFileAsync(url, folder, { headers: { Authorization } });
+  const file = await fs.File.downloadFileAsync(request.href, folder, { headers: { Authorization: request.Authorization } });
   if (await fs.File.canPreview(file)) await fs.File.preview(file);
   else await Share.share({ url: file.uri });
   return 'opened';
