@@ -23,7 +23,7 @@ import {
   AccessibilityInfo,
 } from 'react-native';
 
-import { buildTheme, type Theme } from './index';
+import { buildTheme, withAccent, type Theme } from './index';
 import {
   hasChosenScheme,
   resolveScheme,
@@ -90,6 +90,13 @@ export function ThemeProvider({
     };
   }, [accent, serverDefault, schemePref, systemScheme, reducedMotion, isRTL, fontScale]);
 
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/** The current theme in another site's colour, light or dark unchanged. No colour, or not a hex one: the current theme. */
+export function AccentTheme({ accent, children }: { accent: string | undefined; children: ReactNode }) {
+  const parent = useTheme();
+  const value = useMemo(() => ({ ...parent, theme: withAccent(parent.theme, accent) }), [parent, accent]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

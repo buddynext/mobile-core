@@ -5,7 +5,7 @@
  * `derive` is policy; neither should be reached for directly from a component.
  */
 
-export { buildTheme } from './semantic';
+export { buildTheme, withAccent } from './semantic';
 export { elevation, radius, space, tokens, type } from './tokens';
 export type { Tokens } from './tokens';
 export type { Colors, Diagnostics, Neutrals, Scheme, StatusFamily, Theme } from './semantic';

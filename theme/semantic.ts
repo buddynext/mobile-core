@@ -175,3 +175,8 @@ export function buildTheme(accent: string, scheme: Scheme): Theme {
     },
   };
 }
+
+/** The same theme in a site's colour. What the site sent is not always a colour: then the theme as it was. */
+export function withAccent(theme: Theme, accent: string | undefined): Theme {
+  return accent && parseHex(accent) ? buildTheme(accent, theme.scheme) : theme;
+}
