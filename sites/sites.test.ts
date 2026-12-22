@@ -52,10 +52,10 @@ describe('verifySite', () => {
   it('ok: name, logo and doors from the config', async () => {
     const verdict = await verifySite('https://site.com/', profile, answer(200, {
       app_enabled: true,
-      branding: { app_name: 'My Club', logo_url: 'https://site.com/l.png' },
+      branding: { app_name: 'Tom &amp; Jerry&#039;s Club', logo_url: 'https://site.com/l.png' },
       auth: { social_providers: [{ id: 'apple', label: 'Apple' }], connect_url: 'https://site.com/c/' },
     }));
-    expect(verdict).toMatchObject({ kind: 'ok', siteUrl: 'https://site.com', name: 'My Club', logo: 'https://site.com/l.png' });
+    expect(verdict).toMatchObject({ kind: 'ok', siteUrl: 'https://site.com', name: "Tom & Jerry's Club", logo: 'https://site.com/l.png' });
     expect(verdict.kind === 'ok' && verdict.auth.password).toBe(true);
   });
 
