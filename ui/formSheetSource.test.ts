@@ -28,6 +28,13 @@ it('brings the field being typed in above the keyboard, and leaves a visible one
   // Taller than the body: its top, where the text starts.
   expect(scrollToShow({ offset: 0, top: 400, height: 200, fieldTop: 450, fieldHeight: 300 })).toBe(50);
   expect(src).toMatch(/onLayout=\{showField\}/);
+  // On an iPhone the scroll before this one stops at the old height and leaves the field hidden.
+  expect(src).toMatch(/addListener\('keyboardDidShow', showField\)/);
+});
+
+it('at large text the subtitle scrolls with the body, so the keyboard leaves the fields room', () => {
+  expect(src).toMatch(/\{subtitleScrolls \? null : subtitleText\}/);
+  expect(src).toMatch(/subtitleScrolls && subtitleText \? /);
 });
 
 it('every way out goes through close(), which waits while busy', () => {

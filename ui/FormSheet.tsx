@@ -7,13 +7,13 @@
  */
 
 import { X } from 'lucide-react-native';
-import { useCallback, useRef, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors, useTheme } from '../theme/ThemeProvider';
 import { SheetHandle } from './ActionSheet';
 import { scrollToShow } from './formSheetModel';
-import { headingMaxScale } from './largeText';
+import { headingMaxScale, isLargeText } from './largeText';
 import { useUiStrings } from './uiStrings';
 
 export interface FormSheetProps {
@@ -57,7 +57,7 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
     },
     [scrollRef]
   );
-  const showField = () => {
+  const showField = useCallback(() => {
     const input = field.current;
     body.current?.getNativeScrollRef()?.measureInWindow((_x, top, _w, height) =>
       input?.measureInWindow((_fx, fieldTop, _fw, fieldHeight) => {
@@ -65,7 +65,18 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
         if (y !== null) body.current?.scrollTo({ y, animated: motionEnabled });
       })
     );
-  };
+  }, [motionEnabled]);
+  // iOS keeps a scroll within the height the body had before the keyboard, so the scroll on focus or layout
+  // stops short. Once the keyboard is up the full range is there.
+  useEffect(() => {
+    if (!visible) return undefined;
+    const shown = Keyboard.addListener('keyboardDidShow', showField);
+    return () => shown.remove();
+  }, [visible, showField]);
+
+  const subtitleText = subtitle ? <Text style={[styles.subtitle, { color: colors.ink3 }]}>{subtitle}</Text> : null;
+  // At the largest text sizes the header and the keyboard together leave the body no room.
+  const subtitleScrolls = isLargeText();
 
   return (
     <Modal visible={visible} transparent animationType={motionEnabled ? 'slide' : 'fade'} onRequestClose={close}>
@@ -81,7 +92,7 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
                 <Text accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(17)} style={[styles.title, { color: colors.ink }]}>
                   {title}
                 </Text>
-                {subtitle ? <Text style={[styles.subtitle, { color: colors.ink3 }]}>{subtitle}</Text> : null}
+                {subtitleScrolls ? null : subtitleText}
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -114,6 +125,7 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
             >
+              {subtitleScrolls && subtitleText ? <View style={styles.scrollingSubtitle}>{subtitleText}</View> : null}
               {children}
             </ScrollView>
             {error || footer ? (
@@ -141,6 +153,7 @@ const styles = StyleSheet.create({
   titles: { flex: 1, minWidth: 0, gap: 4, paddingVertical: 11 },
   title: { fontSize: 17, fontWeight: '700' },
   subtitle: { fontSize: 14, lineHeight: 20 },
+  scrollingSubtitle: { marginBottom: 12 },
   close: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   body: { flexShrink: 1 },
   bodyContent: { paddingHorizontal: 20, paddingBottom: 16 },
