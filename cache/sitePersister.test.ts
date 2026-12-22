@@ -43,6 +43,28 @@ describe('startSitePersistence', () => {
     expect(busted.getQueryData(['bn', 'feed'])).toBeUndefined();
   });
 
+  it.each([
+    ['no answer', new Error('Network Error'), true],
+    ['site down', { response: { status: 503 } }, true],
+    ['access refused', { response: { status: 403 } }, false],
+  ])('after a failed refresh (%s) the saved content is kept only while the site has not refused it', async (_name, error, kept) => {
+    const storage = createMemoryStorage();
+    const base = { storage, siteUrl: SITE, memberId: 'ann', buster: 'v1', throttleTime: 1 };
+    const client = new QueryClient();
+    const stop = await startSitePersistence({ ...base, queryClient: client });
+    await client.fetchQuery({ queryKey: ['bn', 'feed'], queryFn: async () => 'ann-feed' });
+    await client.fetchQuery({ queryKey: ['bn', 'feed'], queryFn: () => Promise.reject(error), retry: false }).catch(() => {});
+    await client.fetchQuery({ queryKey: ['bn', 'never'], queryFn: () => Promise.reject(error), retry: false }).catch(() => {});
+    await wait(20);
+    stop();
+
+    const next = new QueryClient();
+    (await startSitePersistence({ ...base, queryClient: next }))();
+    expect(next.getQueryData(['bn', 'feed'])).toBe(kept ? 'ann-feed' : undefined);
+    expect(next.getQueryState(['bn', 'feed'])?.status).toBe(kept ? 'success' : undefined);
+    expect(next.getQueryState(['bn', 'never'])).toBeUndefined();
+  });
+
   it('keeps the disk copy under its cap', async () => {
     const storage = createMemoryStorage();
     const client = new QueryClient();
