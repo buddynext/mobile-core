@@ -84,6 +84,15 @@ export function errorView(error: unknown, onNotFound: 'empty' | 'error'): 'empty
   return onNotFound === 'empty' && isNotFound(error) ? 'empty' : 'error';
 }
 
+/**
+ * The site answered that this one item is gone (404), so the saved copy must go too: a removed
+ * post or a job taken down keeps no buttons. Detail screens only; a list keeps its rows, because
+ * a later page can answer 404 as well. rest_no_route (plugin switched off) is never gone.
+ */
+export function isGone(query: { status: string; error?: unknown }, onNotFound: 'empty' | 'error'): boolean {
+  return onNotFound === 'error' && query.status === 'error' && isNotFound(query.error);
+}
+
 let staleBarDefault = true;
 
 /**
