@@ -25,6 +25,14 @@ it('ChipRow scrolls sideways and never wraps', () => {
   expect(src).toMatch(/target: \{ minHeight: 44\b/);
 });
 
+it('ChipRow counts what `leading` draws before the pills when it brings the chosen one into view', () => {
+  const src = read('ChipRow.tsx');
+  expect(src).toMatch(/groupX\.current = e\.nativeEvent\.layout\.x/);
+  expect(src).toMatch(/x: groupX\.current \+ box\.x/);
+  // Read through boxOf only: a raw box is short by the edge and `leading`.
+  expect(src.match(/boxes\.current\.get\(/g)).toHaveLength(1);
+});
+
 it('TagRow is one line tall and counts what it hides', () => {
   const src = read('TagRow.tsx');
   expect(src).toMatch(/maxHeight: lineHeight/);

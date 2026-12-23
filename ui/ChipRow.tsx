@@ -60,7 +60,13 @@ export function ChipRow<V extends string>(props: ChipRowProps<V>) {
   const isRTL = useIsRTL();
   const [more, setMore] = useState(false);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Each pill's place inside the group; the group starts after the edge and whatever `leading` draws.
   const boxes = useRef(new Map<string, { x: number; width: number }>());
+  const groupX = useRef(edge);
+  const boxOf = (value: string) => {
+    const box = boxes.current.get(value);
+    return box && { x: groupX.current + box.x, width: box.width };
+  };
   const viewport = useRef(0);
   const content = useRef(0);
   const offset = useRef(0);
@@ -73,7 +79,7 @@ export function ChipRow<V extends string>(props: ChipRowProps<V>) {
 
   const reveal = useCallback(
     (animated: boolean) => {
-      const box = target === undefined ? undefined : boxes.current.get(target);
+      const box = target === undefined ? undefined : boxOf(target);
       // Browsers count a right-to-left scroll from the other end, so the row stays where it is there.
       if (!box || !viewport.current || !content.current || (isRTL && Platform.OS === 'web')) {
         return;
@@ -86,7 +92,7 @@ export function ChipRow<V extends string>(props: ChipRowProps<V>) {
 
   const press = (value: V) => {
     if (props.multiple) {
-      const box = boxes.current.get(value);
+      const box = boxOf(value);
       if (box && !(isRTL && Platform.OS === 'web')) {
         const x = shownOffset(box, offset.current, viewport.current, content.current, FADE);
         if (x !== null) scroller.current?.scrollTo({ x, animated: true });
@@ -125,7 +131,15 @@ export function ChipRow<V extends string>(props: ChipRowProps<V>) {
       contentContainerStyle={[styles.content, { paddingHorizontal: edge }]}
     >
       {leading}
-      <View accessibilityRole={props.multiple ? undefined : 'radiogroup'} accessibilityLabel={accessibilityLabel} style={styles.content}>
+      <View
+        accessibilityRole={props.multiple ? undefined : 'radiogroup'}
+        accessibilityLabel={accessibilityLabel}
+        style={styles.content}
+        onLayout={(e) => {
+          groupX.current = e.nativeEvent.layout.x;
+          reveal(false);
+        }}
+      >
         {options.map((option) => {
           const on = chosen.includes(option.value);
           return (
@@ -138,7 +152,7 @@ export function ChipRow<V extends string>(props: ChipRowProps<V>) {
               onPress={() => press(option.value)}
               onLayout={(e) => {
                 const { x, width } = e.nativeEvent.layout;
-                boxes.current.set(option.value, { x: x + edge, width });
+                boxes.current.set(option.value, { x, width });
               }}
               style={styles.target}
             >

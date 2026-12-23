@@ -446,6 +446,7 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 
 ## Kit additions (unreleased)
 
+- **ChipRow shows the chosen pill in full** when something is drawn before the pills (`leading`). Nothing to pass.
 - **Error and offline pages have an icon** (`ErrorState`: a warning circle, `OfflineState`: wifi off), like
   `EmptyState`. Nothing to pass; a screen test that mocks lucide needs `CircleAlert` and `WifiOff`.
 - **Sign-in shows the privacy and guidelines links** on a site without a terms page, under the sign-in buttons.
