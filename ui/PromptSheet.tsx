@@ -10,6 +10,7 @@ import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SheetHandle } from './ActionSheet';
 import { Button } from './Button';
+import { thrownMessage } from './describeApiError';
 import { headingMaxScale } from './largeText';
 import { useColors } from '../theme/ThemeProvider';
 import { useUiStrings } from './uiStrings';
@@ -25,7 +26,7 @@ export interface PromptSheetProps {
   maxLength?: number;
   onClose: () => void;
   onSubmit: (value: string) => Promise<void>;
-  /** Shown when onSubmit throws without a message. */
+  /** Shown when onSubmit throws and neither the site nor the app said why. */
   fallbackError?: string;
 }
 
@@ -64,7 +65,7 @@ export function PromptSheet({
       await onSubmit(v);
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : fallbackError);
+      setError(thrownMessage(e) ?? fallbackError);
     } finally {
       setBusy(false);
     }

@@ -64,6 +64,15 @@ export function serverMessage(error: unknown): string | undefined {
   return typeof m === 'string' && m.trim() ? m.trim() : undefined;
 }
 
+/**
+ * What to show under a form whose submit threw: the site's own sentence, or the text of an Error the app threw
+ * itself. Undefined for a failed request without one: axios's "Request failed with status code 403" is never shown.
+ */
+export function thrownMessage(error: unknown): string | undefined {
+  const own = error instanceof Error && !('isAxiosError' in error) && !('response' in error) && errorStatus(error) === undefined;
+  return serverMessage(error) ?? (own ? error.message.trim() || undefined : undefined);
+}
+
 export function describeApiError(error: unknown, strings: UiStrings = getUiStrings()): ErrorCopy {
   const message = serverMessage(error);
   switch (errorStatus(error)) {
