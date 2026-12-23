@@ -269,7 +269,7 @@ modules, the TanStack persister):
   `useConnectivity(connectivity)` re-renders on change.
 - **Outbox.** `createOutbox({ storage, siteUrl, memberId, handlers, isOnline })`: ordered
   sends, `pending` / `sending` / `failed`, retry with backoff (`nextRetryDelay`), refused
-  statuses set aside (`isTerminalStatus`), a 409 `*_request_in_progress` retries with the same key and any other 409 is failed, `retry(id)`, `discard(id)`.
+  statuses set aside (`isTerminalStatus`), a 409 `*_request_in_progress` retries with the same key and any other 409 is failed, a 429 waits as long as `retry_after` asks (over a minute: failed at once; a handler that rethrows must keep `response.data.data`), `retry(id)`, `discard(id)`.
   Every send carries an `Idempotency-Key` header (`context.headers`), reused when an item is
   resent after a restart, so a plugin that honours it never posts twice; one that does not
   ignores it. Each item records its site and member and is sent only while that is the live
