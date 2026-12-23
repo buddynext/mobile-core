@@ -41,6 +41,7 @@ describe('revoke the app password on sign-out', () => {
     sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
 
     const report = await signOutSite({ siteUrl: SITE });
+    await report.remote;
     off();
 
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
@@ -48,7 +49,7 @@ describe('revoke the app password on sign-out', () => {
       `delete /wp/v2/users/me/application-passwords/${UUID}`,
     ]);
     expect(calls[1]!.headers!.Authorization).toMatch(/^Basic /);
-    expect(report.ran[0]).toBe('cleanup:revoke-app-password');
+    expect(report.ran).toContain('cleanup:revoke-app-password');
     expect(sessionStore.getState().credential).toBeNull();
   });
 
@@ -58,7 +59,7 @@ describe('revoke the app password on sign-out', () => {
     const off = registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http }));
     sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
 
-    await signOutSite({ siteUrl: SITE });
+    await (await signOutSite({ siteUrl: SITE })).remote;
     off();
     await credentialStore.deleteItemAsync(credentialKey(SITE));
 
@@ -71,6 +72,7 @@ describe('revoke the app password on sign-out', () => {
     const off = registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http }));
     sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
     const report = await signOutSite({ siteUrl: SITE });
+    await report.remote;
     off();
     expect(calls).toHaveLength(1);
     expect(report.failed.map((f) => f.name)).toEqual(['cleanup:revoke-app-password']);
@@ -89,6 +91,7 @@ describe('revoke the app password on sign-out', () => {
     const off = registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http }));
     sessionStore.getState().setSession('https://live.example', { userLogin: 'bo', password: 'pw' });
     const report = await signOutSite({ siteUrl: SITE, authHeader: 'Basic c2F2ZWQ6cHc=' });
+    await report.remote;
     off();
     expect(report.ran).toContain('cleanup:revoke-app-password');
     expect(calls.map((c) => c.headers!.Authorization)).toEqual(['Basic c2F2ZWQ6cHc=', 'Basic c2F2ZWQ6cHc=']);
@@ -100,8 +103,61 @@ describe('revoke the app password on sign-out', () => {
     const off = registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http }));
     sessionStore.getState().setSession('https://live.example', { userLogin: 'bo', password: 'pw' });
     const report = await signOutSite({ siteUrl: SITE });
+    await report.remote;
     off();
     expect(report.ran).not.toContain('cleanup:revoke-app-password');
     expect(report.failed.map((f) => f.name)).toContain('cleanup:revoke-app-password');
+  });
+
+  it('a silent site does not keep the member signed in; push goes first, then the password when the site answers', async () => {
+    const { http, calls } = fakeSite();
+    const order: string[] = [];
+    let answer = () => undefined as void;
+    const push = Object.assign(
+      async () => {
+        await new Promise<void>((done) => (answer = done));
+        order.push('push');
+      },
+      { remote: true }
+    );
+    const offs = [
+      registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http })),
+      registerSignOutCleanup('push-token', push, { order: -1 }),
+      registerSignOutCleanup('drafts', () => void order.push('drafts')),
+    ];
+    sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
+
+    const report = await signOutSite({ siteUrl: SITE, deleteCredential: async () => void order.push('stored-credential') });
+    offs.forEach((off) => off());
+
+    expect(sessionStore.getState().credential).toBeNull();
+    expect(order).toEqual(['drafts', 'stored-credential']);
+    expect(calls).toEqual([]);
+
+    // Somebody else signs in on the same site before it answers: still only the first member's password goes.
+    sessionStore.getState().setSession(SITE, { userLogin: 'bo', password: 'pw2' });
+    answer();
+    await report.remote;
+    expect(order).toEqual(['drafts', 'stored-credential', 'push']);
+    expect(calls.map((c) => c.headers!.Authorization)).toEqual(Array(2).fill('Basic YW5uOnB3'));
+    expect(report.ran.slice(-2)).toEqual(['cleanup:push-token', 'cleanup:revoke-app-password']);
+    expect(sessionStore.getState().credential).not.toBeNull();
+  });
+
+  it('a pasted password is never revoked, also when the site answers after the stored copy is gone', async () => {
+    const { http, calls } = fakeSite();
+    await credentialStore.setItemAsync(credentialKey(SITE), JSON.stringify({ adopted: true }));
+    let answer = () => undefined as void;
+    const push = Object.assign(() => new Promise<void>((done) => (answer = done)), { remote: true });
+    const offs = [
+      registerSignOutCleanup('push-token', push, { order: -1 }),
+      registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http })),
+    ];
+    sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
+    const report = await signOutSite({ siteUrl: SITE, deleteCredential: () => credentialStore.deleteItemAsync(credentialKey(SITE)) });
+    offs.forEach((off) => off());
+    answer();
+    await report.remote;
+    expect(calls).toEqual([]);
   });
 });

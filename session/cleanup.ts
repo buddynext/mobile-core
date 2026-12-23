@@ -14,9 +14,21 @@ export interface CleanupContext {
    * passed to `signOutSite` for a saved site. Undefined from older callers.
    */
   ownsCredential?: boolean;
+  /** True when the app password was pasted by its owner, read before the stored credential is deleted. */
+  adopted?: boolean;
 }
 
-export type SignOutCleanup = (context: CleanupContext) => Promise<void> | void;
+export interface SignOutCleanup {
+  (context: CleanupContext): Promise<void> | void;
+  /**
+   * Only talks to the site, with the header it is given. `signOutSite` does not wait for it: a site
+   * that does not answer must not keep the member signed in on the phone.
+   */
+  remote?: boolean;
+}
+
+/** How long a `remote` cleanup waits for the site; nobody is waiting for it. */
+export const REMOTE_TIMEOUT_MS = 30_000;
 
 const cleanups = new Map<string, { fn: SignOutCleanup; order: number }>();
 

@@ -6,19 +6,20 @@
  * lists the failure.
  *
  * Register it once: `registerSignOutCleanup('revoke-app-password', revokeAppPassword)`.
- * It runs before the credential is cleared, with the header captured, and only when that
- * credential belongs to the site being signed out of.
+ * It runs with the header captured before the credential was cleared, and only when that
+ * credential belongs to the site being signed out of. Sign-out does not wait for it (`remote`).
  */
 
 import axios, { type AxiosInstance } from 'axios';
 
 import { credentialKey, normalizeSiteUrl } from '../api/siteKey';
-import type { CleanupContext, SignOutCleanup } from '../session/cleanup';
+import { REMOTE_TIMEOUT_MS, type CleanupContext, type SignOutCleanup } from '../session/cleanup';
 import { getCredentialSiteUrl } from '../session/sessionStore';
 
 const ROUTE = '/wp/v2/users/me/application-passwords';
 
-async function isAdopted(siteUrl: string): Promise<boolean> {
+/** Whether this site's stored app password was pasted by its owner (`adoptAppPassword`), so it is never revoked. */
+export async function isAdopted(siteUrl: string): Promise<boolean> {
   try {
     // Loaded on use: the native keychain module must not load with every importer of the kit's index.
     // require, not import(): jest-expo cannot run dynamic import, which made adopted read as minted in tests.
@@ -32,15 +33,15 @@ async function isAdopted(siteUrl: string): Promise<boolean> {
 }
 
 export function createAppPasswordRevoke({
-  timeoutMs = 8_000,
+  timeoutMs = REMOTE_TIMEOUT_MS,
   http,
 }: { timeoutMs?: number; http?: AxiosInstance } = {}): SignOutCleanup {
-  return async ({ siteUrl, authHeader, ownsCredential }: CleanupContext) => {
+  const revoke: SignOutCleanup = async ({ siteUrl, authHeader, ownsCredential, adopted }: CleanupContext) => {
     const credentialSite = getCredentialSiteUrl();
     // signOutSite says whether the header is this site's own (a saved site's, passed in); older callers fall back to the live session.
     const owns =
       ownsCredential ?? (!!credentialSite && normalizeSiteUrl(credentialSite) === normalizeSiteUrl(siteUrl));
-    if (await isAdopted(siteUrl)) {
+    if (adopted ?? (await isAdopted(siteUrl))) {
       // Not minted by this app (adoptAppPassword): it belongs to the owner, so it is only forgotten locally.
       return;
     }
@@ -67,6 +68,8 @@ export function createAppPasswordRevoke({
       throw new Error(`revoke answered ${removed.status}`);
     }
   };
+  revoke.remote = true;
+  return revoke;
 }
 
 /** The default revoke, for `registerSignOutCleanup`. */

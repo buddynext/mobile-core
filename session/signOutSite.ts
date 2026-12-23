@@ -7,7 +7,8 @@
  * that matters:
  *
  *   1. stop every outbox and forget kept 304 bodies (1.8.0), then the registered cleanups,
- *      with the member's header captured first;
+ *      with the member's header captured first. Cleanups that only talk to the site (`remote`:
+ *      the push device, then the app password) go on in the background, see `report.remote`;
  *   2. clear the credential, so no mounted query can refetch as the old member;
  *   3. stop the persister, so nothing is written to disk again;
  *   4. cancel and clear the in-memory query cache;
@@ -22,9 +23,10 @@
 
 import { clearConditionalCaches } from '../api/conditional';
 import { isSiteCacheKey, scopedKey, siteKey } from '../api/siteKey';
+import { isAdopted } from '../auth/revoke';
 import { stopAllOutboxes } from '../outbox/outbox';
 import type { KeyValueStorage } from '../storage/keyValueStorage';
-import { signOutCleanups } from './cleanup';
+import { signOutCleanups, type CleanupContext, type SignOutCleanup } from './cleanup';
 import { getAuthHeader, getCredentialSiteUrl, sessionStore } from './sessionStore';
 
 /** The two QueryClient methods sign-out needs, so the kit does not import React Query. */
@@ -62,6 +64,12 @@ export interface SignOutReport {
   failed: { name: string; error: unknown }[];
   /** Persisted cache keys removed. */
   removedKeys: string[];
+  /**
+   * Settles when the `remote` cleanups are done, each then listed in `ran` or `failed`. Never
+   * rejects. The phone is signed out before that; if the site never answers, or the app is closed
+   * first, the app password stays on the site until the member removes it there.
+   */
+  remote: Promise<void>;
 }
 
 async function step(report: SignOutReport, name: string, fn: () => unknown): Promise<void> {
@@ -87,7 +95,7 @@ export async function signOutSite({
   clearHttpCache,
   authHeader: givenHeader,
 }: SignOutOptions): Promise<SignOutReport> {
-  const report: SignOutReport = { ran: [], failed: [], removedKeys: [] };
+  const report: SignOutReport = { ran: [], failed: [], removedKeys: [], remote: Promise.resolve() };
   // Signing out of a saved site that is not the live session leaves the live one running.
   const credentialSite = getCredentialSiteUrl();
   const ownsSession = !credentialSite || siteKey(credentialSite) === siteKey(siteUrl);
@@ -99,9 +107,18 @@ export async function signOutSite({
     clearConditionalCaches();
   }
 
-  for (const [name, cleanup] of signOutCleanups()) {
-    await step(report, `cleanup:${name}`, () => cleanup({ siteUrl, authHeader, ownsCredential }));
-  }
+  const cleanups = signOutCleanups();
+  const remote = cleanups.filter(([, cleanup]) => cleanup.remote);
+  // Read now: once the stored credential is gone, a pasted password would look like the app's own and be revoked.
+  const adopted = remote.length > 0 && (await isAdopted(siteUrl));
+  const run = async (list: [string, SignOutCleanup][], context: CleanupContext) => {
+    for (const [name, cleanup] of list) {
+      await step(report, `cleanup:${name}`, () => cleanup(context));
+    }
+  };
+  const context = { siteUrl, authHeader, ownsCredential, adopted };
+  await run(cleanups.filter(([, cleanup]) => !cleanup.remote), context);
+  report.remote = run(remote, context);
   if (ownsSession) {
     await step(report, 'credential', () => sessionStore.getState().clearCredential());
   }

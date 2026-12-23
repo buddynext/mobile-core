@@ -284,7 +284,7 @@ modules, the TanStack persister):
   `mergeSince(old, delta, key)` for delta lists.
 - **Sign-out revokes the app password.** `registerSignOutCleanup('revoke-app-password',
   revokeAppPassword)`: core's `/wp/v2/users/me/application-passwords/introspect` finds the one
-  in use and deletes only that one, best effort. `signOutSite` also removes every outbox and
+  in use and deletes only that one, best effort and in the background. `signOutSite` also removes every outbox and
   draft key of the site.
 - **The OS HTTP cache.** `clearHttpCache()` (`/offline`) empties iOS's `URLCache.shared`
   through the kit's own Expo module (autolinked in a development or store build; returns
@@ -446,6 +446,9 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 
 ## Kit additions (unreleased)
 
+- **Sign-out does not wait for the site.** The push device and the app password are removed in the background
+  (`report.remote` settles when they are done), so a site that does not answer no longer keeps the member on the
+  screen for 8 to 16 seconds. Nothing to pass. A cleanup of your own that only talks to the site can set `remote = true`.
 - **PromptSheet shows the site's sentence** when a request is refused, never "Request failed with status code 403".
   Text of an `Error` the app throws itself still shows. Nothing to pass; `fallbackError` covers the rest.
 - **ChipRow shows the chosen pill in full** when something is drawn before the pills (`leading`). Nothing to pass.

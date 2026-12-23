@@ -17,7 +17,7 @@
 import axios, { type AxiosInstance } from 'axios';
 
 import { normalizeSiteUrl, siteKey } from '../api/siteKey';
-import type { CleanupContext, SignOutCleanup } from '../session/cleanup';
+import { REMOTE_TIMEOUT_MS, type CleanupContext, type SignOutCleanup } from '../session/cleanup';
 import { getAuthHeader, getCredentialSiteUrl, sessionStore } from '../session/sessionStore';
 import type { KeyValueStorage } from '../storage/keyValueStorage';
 
@@ -76,6 +76,8 @@ const STORAGE_KEY = 'kit.push.devices';
 const devices = new Map<string, Device>();
 /** Rows sign-out or a member change could not delete yet, keyed by site + id. Never overwritten. */
 const pending = new Map<string, Device>();
+/** Sign-out removals still waiting for the site, by site. */
+const removing = new Map<string, Promise<void>>();
 let deviceStorage: KeyValueStorage | null = null;
 let loaded = false;
 
@@ -138,12 +140,12 @@ function park(device: Device): void {
   }
 }
 
-function client(siteUrl: string, http?: AxiosInstance): AxiosInstance {
+function client(siteUrl: string, http?: AxiosInstance, timeout = 8_000): AxiosInstance {
   return (
     http ??
     axios.create({
       baseURL: `${normalizeSiteUrl(siteUrl)}/wp-json`,
-      timeout: 8_000,
+      timeout,
       allowAbsoluteUrls: false,
       validateStatus: () => true,
     })
@@ -151,14 +153,14 @@ function client(siteUrl: string, http?: AxiosInstance): AxiosInstance {
 }
 
 /** DELETE the row with its own member's header. Resolves on 2xx or 404; throws otherwise, and for anyone else's header. */
-async function remove(siteUrl: string, device: Device, authHeader: string | null, http?: AxiosInstance): Promise<void> {
+async function remove(siteUrl: string, device: Device, authHeader: string | null, http?: AxiosInstance, timeout?: number): Promise<void> {
   if (!device.unregisterPath) {
     return;
   }
   if (!authHeader || headerMember(authHeader) !== device.member) {
     throw new Error('push unregister pending: needs the header of the member who registered it');
   }
-  const res = await client(siteUrl, http).delete(device.unregisterPath.replace('{id}', encodeURIComponent(device.id)), {
+  const res = await client(siteUrl, http, timeout).delete(device.unregisterPath.replace('{id}', encodeURIComponent(device.id)), {
     headers: { Authorization: authHeader, Accept: 'application/json' },
     skipUnauthorized: true,
   });
@@ -179,6 +181,8 @@ export interface RegisterPushOptions {
  * device id, or null when there is no credential for that site. Throws on a refused request.
  */
 export async function registerPush(input: PushRegistrationInput, { siteUrl, push, http }: RegisterPushOptions): Promise<string | null> {
+  // Sign-out does not wait for its delete: landing after this registration, it would take the new row (same token, same id).
+  await removing.get(siteKey(siteUrl));
   const authHeader = getAuthHeader();
   const credentialSite = getCredentialSiteUrl();
   if (!authHeader || !credentialSite || siteKey(credentialSite) !== siteKey(siteUrl)) {
@@ -238,7 +242,7 @@ export async function registerPush(input: PushRegistrationInput, { siteUrl, push
  * on that site, and the cleanup throws so `signOutSite` reports `cleanup:push-token` as failed.
  */
 export function createPushUnregister({ http }: { http?: AxiosInstance } = {}): SignOutCleanup {
-  return async ({ siteUrl, authHeader }: CleanupContext) => {
+  const unregister: SignOutCleanup = async ({ siteUrl, authHeader }: CleanupContext) => {
     await load();
     const key = siteKey(siteUrl);
     const device = devices.get(key);
@@ -246,16 +250,21 @@ export function createPushUnregister({ http }: { http?: AxiosInstance } = {}): S
       return;
     }
     devices.delete(key);
+    // shortcut: a plugin with no removal route (device.unregisterPath unset) only loses the local record; its token pruning ends the row.
+    const removal = remove(siteUrl, device, authHeader, http, REMOTE_TIMEOUT_MS);
+    removing.set(key, removal.catch(() => undefined));
     try {
-      // shortcut: a plugin with no removal route (device.unregisterPath unset) only loses the local record; its token pruning ends the row.
-      await remove(siteUrl, device, authHeader, http);
+      await removal;
     } catch (error) {
       park(device);
       throw error;
     } finally {
+      removing.delete(key);
       await save();
     }
   };
+  unregister.remote = true;
+  return unregister;
 }
 
 /**
@@ -292,6 +301,7 @@ export const unregisterPush: SignOutCleanup = createPushUnregister();
 export function resetPushDevices(): void {
   devices.clear();
   pending.clear();
+  removing.clear();
   deviceStorage = null;
   loaded = false;
 }

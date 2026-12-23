@@ -122,6 +122,7 @@ describe('registerPush and its sign-out cleanup', () => {
     setPushDeviceStorage(storage);
     const off = registerSignOutCleanup('push-token', createPushUnregister({ http }));
     const report = await signOutSite({ siteUrl: SITE });
+    await report.remote;
     off();
 
     expect(report.ran).toContain('cleanup:push-token');
@@ -152,7 +153,7 @@ describe('registerPush and its sign-out cleanup', () => {
     sessionStore.getState().setSession('https://live.example', { userLogin: 'bo', password: 'pw2' });
 
     const off = registerSignOutCleanup('push-token', createPushUnregister({ http }));
-    await signOutSite({ siteUrl: SITE, authHeader: ANN });
+    await (await signOutSite({ siteUrl: SITE, authHeader: ANN })).remote;
     off();
 
     expect(calls[1]!.headers!.Authorization).toBe(ANN);
@@ -174,10 +175,34 @@ describe('registerPush and its sign-out cleanup', () => {
     const offRevoke = registerSignOutCleanup('revoke-app-password', createAppPasswordRevoke({ http }));
     const offPush = registerSignOutCleanup('push-token', createPushUnregister({ http }), { order: -1 });
     const report = await signOutSite({ siteUrl: SITE });
+    await report.remote;
     offRevoke();
     offPush();
-    expect(report.ran.slice(0, 2)).toEqual(['cleanup:push-token', 'cleanup:revoke-app-password']);
+    expect(report.ran.slice(-2)).toEqual(['cleanup:push-token', 'cleanup:revoke-app-password']);
     expect(calls.map((c) => `${c.method} ${c.url}`).slice(1, 3)).toEqual([`delete ${BN.path}/40`, 'get /wp/v2/users/me/application-passwords/introspect']);
+  });
+
+  it('signing straight back in waits for the old removal, so it cannot take the new registration', async () => {
+    const { http, calls } = fakeSite();
+    const answer = http.defaults.adapter as (config: AxiosRequestConfig) => Promise<never>;
+    let release = () => undefined as void;
+    http.defaults.adapter = async (config) => {
+      if (config.method === 'delete') await new Promise<void>((done) => (release = done));
+      return answer(config);
+    };
+    sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
+    await registerPush(input, { siteUrl: SITE, push: BN, http });
+    const off = registerSignOutCleanup('push-token', createPushUnregister({ http }), { order: -1 });
+    const report = await signOutSite({ siteUrl: SITE });
+    off();
+
+    sessionStore.getState().setSession(SITE, { userLogin: 'ann', password: 'pw' });
+    const again = registerPush(input, { siteUrl: SITE, push: BN, http });
+    await new Promise((done) => setTimeout(done, 5));
+    release();
+    await Promise.all([report.remote, again]);
+    expect(calls.map((c) => c.method)).toEqual(['post', 'delete', 'post']);
+    expect(pendingPushUnregisters()).toEqual([]);
   });
 
   it('a failed unregister keeps the record, is reported, and is retried on the next launch', async () => {
@@ -189,6 +214,7 @@ describe('registerPush and its sign-out cleanup', () => {
 
     const off = registerSignOutCleanup('push-token', createPushUnregister({ http: failing.http }), { order: -1 });
     const report = await signOutSite({ siteUrl: SITE });
+    await report.remote;
     off();
     expect(report.failed.map((f) => f.name)).toEqual(['cleanup:push-token']);
     expect(pendingPushUnregisters()).toEqual([{ siteUrl: SITE, id: '40', member: 'ann' }]);
