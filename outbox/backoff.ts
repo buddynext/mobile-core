@@ -22,3 +22,16 @@ export function nextRetryDelay(
 export function isTerminalStatus(status: number | undefined): boolean {
   return status === 400 || status === 401 || status === 403 || status === 404 || status === 410 || status === 413 || status === 422;
 }
+
+/** The longest wait the outbox sits out by itself. Longer than this is a "not now" the member must see. */
+export const MAX_WAIT_MS = 60_000;
+
+/** How long a 429 asks to wait, in ms: `data.retry_after` in the body, else the Retry-After header, in seconds. 0 when it does not say. */
+export function retryAfterMs(error: unknown): number {
+  const res = (error as { response?: { status?: unknown; headers?: Record<string, unknown>; data?: { data?: { retry_after?: unknown } } } })?.response;
+  if (res?.status !== 429) {
+    return 0;
+  }
+  const seconds = Number(res.data?.data?.retry_after ?? res.headers?.['retry-after']);
+  return seconds > 0 ? seconds * 1000 : 0;
+}

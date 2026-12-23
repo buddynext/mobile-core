@@ -14,7 +14,9 @@
  *     and `discard(id)` are the member's choices for a failed item;
  *   - a 409 whose error code ends in `_request_in_progress` means the first send with this
  *     key is still saving: retried with backoff and the same key. Any other 409 is a refusal
- *     (`failed`, with the server's message), never counted as sent.
+ *     (`failed`, with the server's message), never counted as sent;
+ *   - a 429 that says how long to wait (`retry_after`) is waited out up to a minute. Longer (a daily limit) is a
+ *     refusal: `failed` at once, with the server's message.
  *
  * Node-safe: no React, no native module. `useOutbox` is on `@buddynext/mobile-core/offline`.
  */
@@ -23,7 +25,7 @@ import { normalizeSiteUrl, scopedKey } from '../api/siteKey';
 import { getAuthHeader, sessionStore } from '../session/sessionStore';
 import { createSerialQueue } from '../session/serial';
 import type { KeyValueStorage } from '../storage/keyValueStorage';
-import { isTerminalStatus, nextRetryDelay } from './backoff';
+import { isTerminalStatus, MAX_WAIT_MS, nextRetryDelay, retryAfterMs } from './backoff';
 import { getUiStrings } from '../ui/uiStrings';
 
 export type OutboxStatus = 'pending' | 'sending' | 'failed';
@@ -309,12 +311,13 @@ export function createOutbox({
         }
         const failure = { status, message: messageOf(error) };
         // A 409 other than "still saving" is a refusal: keep it failed so the member can edit or discard.
-        const refused = isTerminalStatus(status) || (status === 409 && !isInProgress(error));
+        const wait = retryAfterMs(error);
+        const refused = isTerminalStatus(status) || (status === 409 && !isInProgress(error)) || wait > MAX_WAIT_MS;
         if (refused || attempt >= maxAttempts) {
           await patch(head.id, { status: 'failed', error: failure });
           continue; // set aside; the next item may go
         }
-        const at = now() + nextRetryDelay(attempt);
+        const at = now() + Math.max(wait, nextRetryDelay(attempt));
         await patch(head.id, { status: 'pending', nextAttemptAt: at, error: failure });
         schedule(at);
         return; // ordered: later items wait behind the head

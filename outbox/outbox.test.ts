@@ -158,6 +158,25 @@ describe('createOutbox', () => {
     expect(outbox.getState().items[0]).toMatchObject({ status: 'failed', payload: 'x', error: { status: 409, message: 'You already posted this reply.' } });
   });
 
+  it('a 429 is waited out as long as the site asks, up to a minute; a longer wait fails at once with its message', async () => {
+    const limited = (retry_after: number) =>
+      Object.assign(new Error('x'), { response: { status: 429, data: { message: '3 topics a day', data: { status: 429, retry_after } } } });
+    const server = fakeServer();
+    let calls = 0;
+    server.failWith((payload) => (calls++, payload === 'daily' ? limited(70464) : calls === 2 ? limited(60) : null));
+    const outbox = createOutbox({ storage: createMemoryStorage(), siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: { post: server.handler }, newKey });
+    await outbox.enqueue({ kind: 'post', payload: 'daily' });
+    await outbox.flush();
+    expect(calls).toBe(1);
+    expect(outbox.getState().items[0]).toMatchObject({ status: 'failed', error: { status: 429, message: '3 topics a day' } });
+
+    await outbox.enqueue({ kind: 'post', payload: 'short' });
+    await jest.advanceTimersByTimeAsync(59_000);
+    expect(calls).toBe(2);
+    await jest.advanceTimersByTimeAsync(1_500);
+    expect(server.posted.map((p) => p.body)).toEqual(['short']);
+  });
+
   it('a 200 replay of an already-created item counts as sent', async () => {
     const onSent = jest.fn();
     const outbox = createOutbox({ storage: createMemoryStorage(), siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: { c: async () => ({ id: 42 }) }, onSent, newKey });
