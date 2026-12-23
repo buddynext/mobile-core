@@ -80,6 +80,15 @@ function withSplash(plugins, splash) {
   return found ? next : [...next, [NAME, { resizeMode: 'contain', ...opts }]];
 }
 
+/** The reasons the phone shows for a permission name the app: put this brand's name in them. */
+function withName(value, from, to) {
+  if (!from || from === to || !value || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map((v) => withName(v, from, to));
+  return Object.fromEntries(
+    Object.entries(value).map(([key, v]) => [key, typeof v === 'string' && /(Permission|UsageDescription)$/.test(key) ? v.split(from).join(to) : withName(v, from, to)])
+  );
+}
+
 /** Validate a brand profile and return it unchanged. Throws an Error naming the field. */
 function defineBrand(profile) {
   const id = profile && typeof profile.id === 'string' && profile.id ? profile.id : '(no id)';
@@ -149,10 +158,12 @@ function resolveBrand(env, profiles) {
 
 /**
  * Lay a brand's identity (and its icon, adaptive icon and splash when set) over the base Expo
- * config (app.json), leaving every other key alone.
+ * config (app.json), leaving every other key alone. app.json's `name` inside a permission text
+ * becomes the brand's name.
  */
 function brandExpoConfig(brand, base) {
   const config = base || {};
+  const plugins = withName(config.plugins, config.name, brand.name);
   const android = { ...(config.android || {}), package: brand.androidPackage || brand.bundleId };
   if (brand.adaptiveIcon) {
     android.adaptiveIcon = { ...brand.adaptiveIcon };
@@ -163,9 +174,9 @@ function brandExpoConfig(brand, base) {
     slug: brand.slug,
     scheme: brand.scheme,
     ...(brand.icon ? { icon: brand.icon } : {}),
-    ios: { ...(config.ios || {}), bundleIdentifier: brand.bundleId },
+    ios: { ...withName(config.ios || {}, config.name, brand.name), bundleIdentifier: brand.bundleId },
     android,
-    ...(brand.splash ? { plugins: withSplash(config.plugins, brand.splash) } : {}),
+    ...(brand.splash ? { plugins: withSplash(plugins, brand.splash) } : plugins ? { plugins } : {}),
     extra: { ...(config.extra || {}), brand: brand.id },
   };
 }

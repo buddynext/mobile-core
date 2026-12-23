@@ -107,6 +107,21 @@ describe('brandExpoConfig', () => {
     expect(brandExpoConfig(DEFAULT, base)).toMatchObject(base);
   });
 
+  it("puts the brand's name in every permission text, and nowhere else", () => {
+    const base = {
+      name: 'Old',
+      ios: { infoPlist: { NSCameraUsageDescription: 'Old uses the camera.' } },
+      plugins: ['expo-router', ['expo-image-picker', { photosPermission: 'Old needs photos. Old never sells them.', microphonePermission: false, image: './Old.png' }]],
+    };
+    const out = brandExpoConfig(WHITE_LABEL, base) as unknown as typeof base;
+    expect(out.ios.infoPlist.NSCameraUsageDescription).toBe('Acme Circle uses the camera.');
+    expect(out.plugins).toEqual([
+      'expo-router',
+      ['expo-image-picker', { photosPermission: 'Acme Circle needs photos. Acme Circle never sells them.', microphonePermission: false, image: './Old.png' }],
+    ]);
+    expect(base.ios.infoPlist.NSCameraUsageDescription).toBe('Old uses the camera.');
+  });
+
   it('loads in plain Node, as app.config.ts needs', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { execFileSync } = require('child_process');
