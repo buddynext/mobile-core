@@ -481,6 +481,8 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   emails link; #hashtags and @mentions do when `onHashtag` / `onMention` is set. One paragraph
   renders as a single `Text`. `htmlToText(html)` and `firstUrl(text)` (root) replace the apps'
   `lib/html` helpers.
+- `toEditable(html)` / `toStored(text)` (root): stored HTML in and out of an edit box, for body and description
+  routes that keep HTML. Send the field only when it changed. Not for titles, which are plain text.
 - **CachedImage `fill`.** `<CachedImage uri={cover} fill />` fills a parent that already has
   its size (a fixed tile, a hero). `width="100%" height="100%"` works too. `onError` is kept.
 - **Remove from every list.** `removeFromCollectionsEverywhere(qc, (p) => isRef(p, { type: 'post', id }))`
