@@ -257,6 +257,7 @@ export type { BrandProfile } from './brand';
 export { externalUrl, resolveWebsiteUrl } from './web/resolveWebsiteUrl';
 
 // The pure half of RichText (`/ui`): the site's HTML subset as a block tree, HTML as plain text.
+export { toEditable, toStored } from './ui/storedHtml';
 export { DEFAULT_CONTENT_SCHEMES, decodeEntities, firstUrl, htmlToText, linkifyText, parseRichHtml } from './ui/richTextModel';
 export type { ContentScheme, RichBlock, RichInline, TextSegment } from './ui/richTextModel';
 
