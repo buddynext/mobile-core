@@ -1,5 +1,5 @@
 import { errorView } from './asyncState';
-import { describeApiError, errorStatus, isNotFound } from './describeApiError';
+import { describeApiError, errorStatus, isNotFound, thrownMessage } from './describeApiError';
 import { getUiStrings } from './uiStrings';
 
 const s = getUiStrings();
@@ -112,5 +112,21 @@ describe('status 0 is no answer', () => {
     expect(errorStatus({ status: 0 })).toBeUndefined();
     expect(errorStatus({ response: { status: 0 } })).toBeUndefined();
     expect(describeApiError({ status: 0, message: 'Network Error' })).toEqual(describeApiError(undefined));
+  });
+});
+
+describe('a form that was refused', () => {
+  const failed = (over: object) => Object.assign(new Error('Request failed with status code 403'), { isAxiosError: true }, over);
+
+  it("shows the site's sentence, never axios's own", () => {
+    expect(thrownMessage(failed({ response: { status: 403, data: { message: 'Only an admin can rename this.' } } }))).toBe('Only an admin can rename this.');
+    expect(thrownMessage(failed({ response: { status: 403 } }))).toBeUndefined();
+    expect(thrownMessage(failed({ message: 'Network Error' }))).toBeUndefined();
+  });
+
+  it('shows what the app threw itself', () => {
+    expect(thrownMessage(new Error('Type a name.'))).toBe('Type a name.');
+    expect(thrownMessage({ status: 409, message: 'That name is taken.' })).toBe('That name is taken.');
+    expect(thrownMessage(undefined)).toBeUndefined();
   });
 });

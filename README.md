@@ -446,6 +446,8 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 
 ## Kit additions (unreleased)
 
+- **PromptSheet shows the site's sentence** when a request is refused, never "Request failed with status code 403".
+  Text of an `Error` the app throws itself still shows. Nothing to pass; `fallbackError` covers the rest.
 - **ChipRow shows the chosen pill in full** when something is drawn before the pills (`leading`). Nothing to pass.
 - **Error and offline pages have an icon** (`ErrorState`: a warning circle, `OfflineState`: wifi off), like
   `EmptyState`. Nothing to pass; a screen test that mocks lucide needs `CircleAlert` and `WifiOff`.
