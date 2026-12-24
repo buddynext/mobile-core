@@ -11,6 +11,7 @@ import { drawIcon } from './drawIcon';
 import { Button } from './Button';
 import { headingMaxScale } from './largeText';
 import { Shimmer, SkeletonBlock } from './skeletons';
+import { useKeyboardVisible } from './useKeyboardVisible';
 import { useUiStrings } from './uiStrings';
 import { isNetworkOffline } from '../net/networkState';
 import { useNetworkState } from '../net/useNetworkState';
@@ -96,8 +97,10 @@ export interface EmptyStateProps {
 
 export function EmptyState({ title, message, icon, action }: EmptyStateProps) {
   const colors = useColors();
+  // Centred, a search screen's hint sits behind the keyboard.
+  const typing = useKeyboardVisible();
   return (
-    <View style={styles.center}>
+    <View style={[styles.center, typing && styles.top]}>
       {icon ? <View style={[styles.icon, styles.disc, { backgroundColor: colors.surface, borderColor: colors.line }]}>{drawIcon(icon, { color: colors.accentInk, size: 28 })}</View> : null}
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{title}</Text>
       {message ? <Text style={[styles.body, { color: colors.ink3 }]}>{message}</Text> : null}
@@ -281,6 +284,7 @@ const styles = StyleSheet.create({
   skelMedia: { borderRadius: 0, marginTop: space.xs },
   skelPost: { borderRadius: radius.md, paddingVertical: space.md, gap: space.sm, overflow: 'hidden' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.sm },
+  top: { justifyContent: 'flex-start' },
   title: { fontSize: type.headline.fontSize, fontWeight: '700', textAlign: 'center' },
   body: { ...type.body, textAlign: 'center', maxWidth: 320 },
   action: { marginTop: space.lg },

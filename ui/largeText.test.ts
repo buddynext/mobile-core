@@ -28,9 +28,9 @@ it('short-label caps: pill 28pt over 14, segment 20pt over 14', async () => {
   expect(SEGMENT_LABEL_MAX_SCALE).toBeCloseTo(20 / 14);
 });
 
-it('row caps: title 36pt over 16, host 28pt over 14', async () => {
+it('row caps: title 34pt over 16, host 28pt over 14', async () => {
   const { ROW_TITLE_MAX_SCALE, ROW_HOST_MAX_SCALE } = await import('./largeText');
-  expect(ROW_TITLE_MAX_SCALE).toBe(2.25);
+  expect(ROW_TITLE_MAX_SCALE).toBe(2.125);
   expect(ROW_HOST_MAX_SCALE).toBe(2);
 });
 

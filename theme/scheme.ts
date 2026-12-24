@@ -72,3 +72,9 @@ export function resolveScheme(
 export function hasChosenScheme(pref: ColorSchemePref): boolean {
   return pref !== null;
 }
+
+/** What the phone's own parts (keyboard, pickers) must use: the app's fixed scheme, or `unspecified` when the app follows the phone. */
+export function nativeScheme(pref: ColorSchemePref, serverDefault: ServerSchemeDefault): ResolvedScheme | 'unspecified' {
+  const onLight = resolveScheme(pref, serverDefault, 'light');
+  return onLight === resolveScheme(pref, serverDefault, 'dark') ? onLight : 'unspecified';
+}

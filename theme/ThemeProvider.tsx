@@ -16,8 +16,10 @@
  * verified on-device, following the same split the app scaffold uses.
  */
 
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import {
+  Appearance,
+  Platform,
   useColorScheme,
   useWindowDimensions,
   AccessibilityInfo,
@@ -26,6 +28,7 @@ import {
 import { buildTheme, withAccent, type Theme } from './index';
 import {
   hasChosenScheme,
+  nativeScheme,
   resolveScheme,
   type ColorSchemePref,
   type ServerSchemeDefault,
@@ -77,6 +80,13 @@ export function ThemeProvider({
   // fontScale is part of the value so a text-size change in iOS Settings re-renders every
   // consumer at once; without it, isLargeText and clampLines stayed stale until a relaunch.
   const { fontScale } = useWindowDimensions();
+
+  // The keyboard, date pickers and alerts are drawn by the phone, in the phone's own scheme: without this
+  // they stay light in an app set to Dark. Following the phone hands the decision back to it.
+  const native = nativeScheme(schemePref, serverDefault);
+  useEffect(() => {
+    if (Platform.OS !== 'web') Appearance.setColorScheme(native);
+  }, [native]);
 
   const value = useMemo<ThemeContextValue>(() => {
     const scheme = resolveScheme(schemePref, serverDefault, systemScheme);

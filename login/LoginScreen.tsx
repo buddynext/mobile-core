@@ -413,6 +413,8 @@ function LoginPage({
                 autoCapitalize="none"
                 error={siteError ?? undefined}
                 inputRef={addressInput}
+                returnKeyType="go"
+                onSubmitEditing={connectAddress}
               />
             )}
             {siteError && lockedSiteUrl ? <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">{siteError}</Text> : null}
@@ -487,6 +489,8 @@ function LoginPage({
                   keyboard="email-address"
                   error={fieldErrors.user}
                   inputRef={userInput}
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordInput.current?.focus()}
                 />
                 <FormField
                   label={strings.loginPasswordLabel}
@@ -498,6 +502,8 @@ function LoginPage({
                   secure
                   error={fieldErrors.password}
                   inputRef={passwordInput}
+                  returnKeyType="go"
+                  onSubmitEditing={() => void signInWithPassword()}
                 />
                 <Button label={strings.loginSubmit} block style={styles.submit} busy={busy} disabled={held} onPress={() => void signInWithPassword()} />
                 {held ? <HeldReason text={strings.loginTermsRequired} color={colors.ink2} /> : null}
