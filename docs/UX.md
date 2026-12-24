@@ -165,6 +165,7 @@ Loading uses the template's own skeleton (Hero block, ObjectCard, sheet row) at 
 - **The same thing agrees everywhere.** A save, follow or join made on one screen shows at once on every other screen (`cache/`, matched on type and id).
 - **Act at once only when the site is almost sure to agree** (react, follow, save, mark read, delete). A report waits for the answer; an upload shows real progress.
 - **Already done is success.** A 404 on delete or a 409 on join or report means the site already agrees: show the final state, do not roll back and do not show an error. Never lose what the member typed.
+- **Nothing traps the member.** Back always leads somewhere (`backOrHome`), an error offers Retry, a removed item says so and offers a way on. A menu for an item appears only once that item has loaded.
 - **Confirm** through `ConfirmSheet`, never `Alert`, which does nothing on the web build.
 
 ## 7. Browsing without signing in
