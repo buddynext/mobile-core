@@ -103,7 +103,9 @@ function StateBody({ children }: { children: ReactNode }) {
       style={styles.fill}
       contentContainerStyle={[styles.stateBody, typing && styles.top]}
       keyboardShouldPersistTaps="handled"
-      alwaysBounceVertical={false}
+      // Large text can still reach under the keys: a drag closes them, even when the text itself would not scroll.
+      keyboardDismissMode="on-drag"
+      alwaysBounceVertical={typing}
     >
       {children}
     </ScrollView>
