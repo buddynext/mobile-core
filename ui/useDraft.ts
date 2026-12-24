@@ -70,7 +70,7 @@ export function useLeaveGuard(
       title: strings.discardTitle,
       message: strings.discardMessage,
       confirmLabel: strings.discard,
-      cancelLabel: strings.keepEditing,
+      cancelLabel: words ? strings.cancel : strings.keepEditing,
       destructive: true,
       ...words,
     }).then((ok) => {

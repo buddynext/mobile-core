@@ -1,7 +1,7 @@
 const mockConfirm = jest.fn((_ask: unknown) => Promise.resolve(false));
 jest.mock('react', () => ({ ...jest.requireActual('react'), useState: (init: unknown) => [typeof init === 'function' ? init() : init, () => {}] }));
 jest.mock('./ConfirmSheet', () => ({ useConfirm: () => mockConfirm }));
-jest.mock('./uiStrings', () => ({ useUiStrings: () => ({}) }));
+jest.mock('./uiStrings', () => ({ useUiStrings: () => ({ cancel: 'Cancel', keepEditing: 'Keep editing' }) }));
 let mockSession: { credentialSiteUrl: string | null; credential: { userLogin: string } | null };
 jest.mock('../session/sessionStore', () => ({ sessionStore: { getState: () => mockSession } }));
 
@@ -47,4 +47,12 @@ it.each([
   expect(mockConfirm).not.toHaveBeenCalled();
   expect(allow).toHaveBeenCalledTimes(1);
   expect(repeat).toHaveBeenCalledTimes(1);
+});
+
+it('a page with its own words offers Cancel, not Keep editing', () => {
+  open(ana);
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  useLeaveGuard(usePreventRemove, true, { title: 'Leave the quiz?', message: 'The clock keeps running.', confirmLabel: 'Leave' });
+  back?.({ repeat: jest.fn() });
+  expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Leave the quiz?', confirmLabel: 'Leave', cancelLabel: 'Cancel' }));
 });
