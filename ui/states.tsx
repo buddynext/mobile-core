@@ -98,7 +98,7 @@ export function EmptyState({ title, message, icon, action }: EmptyStateProps) {
   const colors = useColors();
   return (
     <View style={styles.center}>
-      {icon ? <View style={styles.icon}>{drawIcon(icon, { color: colors.ink3, size: 40 })}</View> : null}
+      {icon ? <View style={[styles.icon, { backgroundColor: colors.surfaceSunken }]}>{drawIcon(icon, { color: colors.accentInk, size: 28 })}</View> : null}
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{title}</Text>
       {message ? <Text style={[styles.body, { color: colors.ink3 }]}>{message}</Text> : null}
       {action ? (
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   title: { fontSize: type.headline.fontSize, fontWeight: '700', textAlign: 'center' },
   body: { ...type.body, textAlign: 'center', maxWidth: 320 },
   action: { marginTop: space.lg },
-  icon: { marginBottom: space.xs },
+  icon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
   bar: { paddingVertical: space.sm, paddingHorizontal: space.lg, alignItems: 'center' },
   barText: { fontSize: type.footnote.fontSize, fontWeight: '600' },
 });

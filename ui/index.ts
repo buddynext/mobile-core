@@ -57,7 +57,17 @@ export type { PromptSheetProps } from './PromptSheet';
 export { useDebouncedValue } from './useDebouncedValue';
 export { useKeyboardVisible } from './useKeyboardVisible';
 export { useNetworkState } from '../net/useNetworkState';
-export { ListSection, SectionTitle } from './ListSection';
+export { inCard, inSheet, ListSection, Section, sectionPage, SectionTitle } from './ListSection';
+export { Fact, IconDisc } from './Fact';
+export type { FactProps } from './Fact';
+export { Hero } from './Hero';
+export type { HeroProps } from './Hero';
+export { StatStrip } from './StatStrip';
+export type { Stat } from './StatStrip';
+export { ActionBar } from './ActionBar';
+export { ProgressBar } from './ProgressBar';
+export { cardPage, ObjectCard, Thumb } from './ObjectCard';
+export type { ObjectCardProps } from './ObjectCard';
 export type { ListSectionProps } from './ListSection';
 export { Avatar } from './Avatar';
 export type { AvatarProps } from './Avatar';
@@ -108,7 +118,7 @@ export { ReactionPicker } from './ReactionPicker';
 export type { ReactionPickerProps } from './ReactionPicker';
 export { normalizeReactions, reactionRows } from './reactionPickerModel';
 export type { ReactionOption } from './reactionPickerModel';
-export { ChatBubbleSkeleton, GridTileSkeleton, MediaCardSkeleton, Shimmer, SkeletonBlock, StoryRingSkeleton } from './skeletons';
+export { ChatBubbleSkeleton, DetailSkeleton, GridTileSkeleton, MediaCardSkeleton, ObjectCardSkeleton, Shimmer, SkeletonBlock, StoryRingSkeleton } from './skeletons';
 export type { GridTileSkeletonProps, MediaCardSkeletonProps } from './skeletons';
 
 // 1.12.0: share a link; kit-level default for AsyncBoundary's offline bar.
