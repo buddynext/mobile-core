@@ -13,7 +13,7 @@ export interface ReplyBannerProps {
   /** e.g. "Replying to Ana" */
   title: string;
   /** One line of the quoted message (or "Photo"). */
-  text: string;
+  text?: string;
   /** Screen-reader label of the X, e.g. "Cancel reply". */
   cancelLabel: string;
   onCancel: () => void;
@@ -30,9 +30,11 @@ export function ReplyBanner({ title, text, cancelLabel, onCancel }: ReplyBannerP
         <Text style={[styles.title, { color: colors.accentInk }]} numberOfLines={1}>
           {title}
         </Text>
-        <Text style={[styles.text, { color: colors.ink3 }]} numberOfLines={1}>
-          {text}
-        </Text>
+        {text ? (
+          <Text style={[styles.text, { color: colors.ink3 }]} numberOfLines={1}>
+            {text}
+          </Text>
+        ) : null}
       </View>
       {/* A real 44pt box: hitSlop is ignored on web. */}
       <Pressable accessibilityRole="button" accessibilityLabel={cancelLabel} onPress={onCancel} style={styles.cancel}>
@@ -43,7 +45,7 @@ export function ReplyBanner({ title, text, cancelLabel, onCancel }: ReplyBannerP
 }
 
 const styles = StyleSheet.create({
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 14, paddingEnd: 4, paddingVertical: 2, borderTopWidth: StyleSheet.hairlineWidth },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 16, paddingEnd: 4, paddingVertical: 2, borderTopWidth: StyleSheet.hairlineWidth },
   body: { flex: 1 },
   title: { fontSize: 13, fontWeight: '700' },
   text: { fontSize: 13, marginTop: 1 },
