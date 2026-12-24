@@ -42,7 +42,7 @@ export function Skeleton({ shape = 'block', height = 72, count }: SkeletonProps)
   const n = count ?? (shape === 'post' ? 2 : 6);
   if (shape === 'row') {
     return (
-      <Shimmer style={styles.rows}>
+      <Shimmer style={[styles.rows, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         {Array.from({ length: n }).map((_, i) => (
           <View key={i} style={styles.skelLine}>
             <SkeletonBlock width={44} height={44} round />
@@ -126,7 +126,7 @@ export function ErrorState({ onRetry, onBack, title, message }: ErrorStateProps)
   const strings = useUiStrings();
   return (
     <View style={styles.center}>
-      <View style={styles.icon}><CircleAlert color={colors.ink3} size={40} /></View>
+      <View style={[styles.icon, styles.disc, { backgroundColor: colors.surface, borderColor: colors.line }]}><CircleAlert color={colors.ink2} size={28} /></View>
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{title || strings.somethingWrong}</Text>
       <Text style={[styles.body, { color: colors.ink3 }]}>{message || strings.couldNotLoad}</Text>
       {onRetry ? (
@@ -273,7 +273,8 @@ export function InlineSpinner() {
 const styles = StyleSheet.create({
   pad: { padding: space.lg, gap: space.md },
   skelRow: { borderRadius: radius.md },
-  rows: { paddingVertical: space.sm },
+  // The white sheet the rows arrive on (`inSheet`).
+  rows: { paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
   skelLine: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 60, paddingVertical: space.sm },
   skelText: { flex: 1, gap: space.sm },
   skelInset: { marginHorizontal: space.lg },
