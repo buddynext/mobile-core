@@ -7,23 +7,27 @@
 import { useColors } from '../theme/ThemeProvider';
 import { layout, radius, text } from '../theme/tokens';
 import type { LucideIcon } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CachedImage } from './CachedImage';
 import { headingMaxScale, isLargeText, ROW_HOST_MAX_SCALE, ROW_TITLE_MAX_SCALE } from './largeText';
 
 /** A square picture. Without one, a small tinted tile with the kind's icon, never a large empty box. */
-export function Thumb({ uri, icon: Icon, size = 88, round, logo }: { uri?: string | null; icon: LucideIcon; size?: 40 | 48 | 56 | 88; round?: boolean; /** Fit the whole picture on a white tile instead of cropping it. */ logo?: boolean }) {
+export function Thumb({ uri: given, icon: Icon, size = 88, round, logo }: { uri?: string | null; icon: LucideIcon; size?: 40 | 48 | 56 | 88; round?: boolean; /** Fit the whole picture on a white tile instead of cropping it. */ logo?: boolean }) {
   const colors = useColors();
+  // A picture that will not load shows the icon tile, not an empty square.
+  const [failed, setFailed] = useState<string>();
+  const uri = given === failed ? null : given;
+  const onError = () => setFailed(given ?? undefined);
   const corner = round ? size / 2 : size >= 88 ? radius.md : radius.sm;
   if (uri && logo) {
     return (
       <View style={[styles.tile, styles.logo, { width: size, height: size, borderRadius: corner, borderColor: colors.line }]}>
-        <CachedImage uri={uri} width={size - 8} height={size - 8} contentFit="contain" decorative recyclingKey={uri} />
+        <CachedImage uri={uri} width={size - 8} height={size - 8} contentFit="contain" decorative recyclingKey={uri} onError={onError} />
       </View>
     );
   }
-  if (uri) return <CachedImage uri={uri} width={size} height={size} borderRadius={corner} decorative recyclingKey={uri} />;
+  if (uri) return <CachedImage uri={uri} width={size} height={size} borderRadius={corner} decorative recyclingKey={uri} onError={onError} />;
   const box = Math.min(size, 56);
   return (
     <View style={[styles.tile, { width: box, height: box, borderRadius: round ? box / 2 : corner, backgroundColor: colors.surfaceSunken }]}>

@@ -68,10 +68,9 @@ export function Button({
       accessibilityLabel={label} // While busy the label is not drawn.
       accessibilityState={{ disabled: !!inert, busy }}
       disabled={inert}
-      hitSlop={small ? 6 : undefined}
       // Static style + a children function: on RN 0.88 layout returned from a
       // Pressable style function is not applied, so nothing goes through one.
-      style={[block && styles.block, style]}
+      style={[small && styles.smallTarget, block && styles.block, style]}
       {...pressable}
     >
       {({ pressed }) => (
@@ -87,16 +86,14 @@ export function Button({
           pressed && styles.pressed,
         ]}
       >
-        {busy ? (
-          <ActivityIndicator color={treatment.color} size={small ? 'small' : undefined} />
-        ) : (
-          <>
-            {icon ? drawIcon(icon, { color: treatment.color, size: small ? 16 : 18 }) : null}
-            <Text style={[small ? styles.labelSmall : styles.label, { color: treatment.color }]} numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE}>
-              {label}
-            </Text>
-          </>
-        )}
+        {/* Busy keeps the label's room, so the button never shrinks under the finger. */}
+        <View style={[styles.base, busy && styles.unseen]}>
+          {icon ? drawIcon(icon, { color: treatment.color, size: small ? 16 : 18 }) : null}
+          <Text style={[small ? styles.labelSmall : styles.label, { color: treatment.color }]} numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE}>
+            {label}
+          </Text>
+        </View>
+        {busy ? <ActivityIndicator style={styles.spinner} color={treatment.color} size={small ? 'small' : undefined} /> : null}
       </View>
       )}
     </Pressable>
@@ -117,6 +114,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 17, // pill
   },
+  unseen: { opacity: 0 },
+  spinner: { position: 'absolute' },
+  smallTarget: { minHeight: 44, justifyContent: 'center' }, // Real layout: the web build ignores hitSlop.
   block: { alignSelf: 'stretch' },
   pressed: { opacity: 0.85 },
   label: { fontSize: type.callout.fontSize, fontWeight: '600', textAlign: 'center' },

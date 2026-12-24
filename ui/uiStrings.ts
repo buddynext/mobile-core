@@ -157,6 +157,11 @@ export interface UiStrings {
   choose: string;
   pickDate: string;
   notSet: string;
+  /** useLeaveGuard: the question before unsaved changes are left. */
+  discardTitle: string;
+  discardMessage: string;
+  discard: string;
+  keepEditing: string;
   clear: string;
   done: string;
   day: string;
@@ -262,6 +267,10 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   choose: 'Choose',
   pickDate: 'Pick a date',
   notSet: 'not set',
+  discardTitle: 'Discard your changes?',
+  discardMessage: 'What you changed here is not saved yet.',
+  discard: 'Discard',
+  keepEditing: 'Keep editing',
   clear: 'Clear',
   done: 'Done',
   day: 'Day',
