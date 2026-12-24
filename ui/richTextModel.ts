@@ -51,6 +51,21 @@ export function decodeEntities(text: string): string {
   });
 }
 
+const NAME_KEY = /(^|_|nick)name$/;
+
+/**
+ * An answer with every name field (`name`, `display_name`, `nickname`...) as it was typed: WordPress stores "Bea & Co"
+ * as "Bea &amp; Co" and sends it that way. The result is text, never HTML. Copies, because `withConditional` keeps the
+ * answer it was given for the next "unchanged": add it as a response interceptor after that one.
+ */
+export function withPlainNames<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(withPlainNames) as T;
+  if (!value || Object.getPrototypeOf(value) !== Object.prototype) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, v]) => [key, typeof v === 'string' && NAME_KEY.test(key) ? decodeEntities(v) : withPlainNames(v)]),
+  ) as T;
+}
+
 function parseAttrs(raw: string): Record<string, string> {
   const attrs: Record<string, string> = {};
   const re = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;

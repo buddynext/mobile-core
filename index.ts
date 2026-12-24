@@ -258,7 +258,7 @@ export { externalUrl, resolveWebsiteUrl } from './web/resolveWebsiteUrl';
 
 // The pure half of RichText (`/ui`): the site's HTML subset as a block tree, HTML as plain text.
 export { toEditable, toStored } from './ui/storedHtml';
-export { DEFAULT_CONTENT_SCHEMES, decodeEntities, firstUrl, htmlToText, linkifyText, parseRichHtml } from './ui/richTextModel';
+export { DEFAULT_CONTENT_SCHEMES, decodeEntities, firstUrl, htmlToText, linkifyText, parseRichHtml, withPlainNames } from './ui/richTextModel';
 export type { ContentScheme, RichBlock, RichInline, TextSegment } from './ui/richTextModel';
 
 // Site time: the site's zone, the server's clock, the locale's week start.
