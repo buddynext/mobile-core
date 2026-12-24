@@ -33,3 +33,6 @@ export const SEGMENT_LABEL_MAX_SCALE = headingMaxScale(14, 20);
  * single word ends in an ellipsis. Cards on a rail are wide enough to grow taller instead.
  */
 export const RAIL_LABEL_MAX_SCALE = headingMaxScale(12, 14);
+
+/** The title and the word button of a compact bar: the title has ~190pt between the buttons, at 26pt "Notifications" still fits whole. */
+export const BAR_TITLE_MAX_SCALE = headingMaxScale(17, 26);

@@ -19,6 +19,6 @@ it.each([
   ['ui/GateScreen.tsx', 1],
   ['login/LoginScreen.tsx', 2],
 ])('%s caps its headings with headingMaxScale', (file, count) => {
-  const hits = read(file).match(/maxFontSizeMultiplier=\{headingMaxScale\(\d+\)\}/g) ?? [];
+  const hits = read(file).match(/maxFontSizeMultiplier=\{(?:headingMaxScale\(\d+\)|BAR_TITLE_MAX_SCALE)\}/g) ?? [];
   expect(hits).toHaveLength(count);
 });
