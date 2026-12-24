@@ -2,16 +2,22 @@
 
 import { useColors } from '../theme/ThemeProvider';
 import { layout, text } from '../theme/tokens';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useToastClearance } from './Toast';
 
 /** `note` is one line above the buttons (a price, why it is closed). Give the main button `style={{ flex: 1 }}` when there are several. */
 export function ActionBar({ children, note }: { children?: ReactNode; note?: string }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const [height, setHeight] = useState(0);
+  useToastClearance(height, { aboveKeyboard: true }); // A message never covers the button it is about.
   return (
-    <View style={[styles.bar, { backgroundColor: colors.surface, borderColor: colors.line, paddingBottom: Math.max(insets.bottom, layout.innerGap) }]}>
+    <View
+      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+      style={[styles.bar, { backgroundColor: colors.surface, borderColor: colors.line, paddingBottom: Math.max(insets.bottom, layout.innerGap) }]}
+    >
       {note ? <Text style={[styles.note, { color: colors.ink2 }]}>{note}</Text> : null}
       {children ? <View style={styles.row}>{children}</View> : null}
     </View>
