@@ -1,5 +1,5 @@
 /** RichText model: the HTML subset, whitespace, entities, linkify and the link/image URL decisions. */
-import { decodeEntities, firstUrl, htmlToText, imageUrl, linkifyText, linkTarget, parsePlainText, parseRichHtml, soleUrl, type RichInline } from './richTextModel';
+import { decodeEntities, firstUrl, htmlToText, imageUrl, linkifyText, linkTarget, parsePlainText, parseRichHtml, soleUrl, withPlainNames, type RichInline } from './richTextModel';
 
 describe('parseRichHtml', () => {
   it('builds paragraphs with bold, italic, links and line breaks, collapsing whitespace', () => {
@@ -161,5 +161,20 @@ describe('soleUrl', () => {
     expect(soleUrl(para('<p><a href="https://x.test/a">Read this</a></p>'))).toBeNull();
     expect(soleUrl(para('<p><strong>https://x.test/a</strong></p>'))).toBeNull();
     expect(soleUrl(para('<p>https://x.test/a https://x.test/b</p>'))).toBeNull();
+  });
+});
+
+describe('withPlainNames', () => {
+  it('reads names as typed at any depth, touches nothing else and leaves the given answer alone', () => {
+    const answer = {
+      items: [{ author: { display_name: 'Bea &amp; Co', user_name: 'bea' }, content: 'a &amp; b' }],
+      nickname: 'I &lt;3 U', name: null, username_note: '&amp;',
+    };
+    expect(withPlainNames(answer)).toEqual({
+      items: [{ author: { display_name: 'Bea & Co', user_name: 'bea' }, content: 'a &amp; b' }],
+      nickname: 'I <3 U', name: null, username_note: '&amp;',
+    });
+    expect(answer.items[0]!.author.display_name).toBe('Bea &amp; Co');
+    expect(withPlainNames('')).toBe('');
   });
 });

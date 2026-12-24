@@ -167,7 +167,7 @@ Loading uses the template's own skeleton (Hero block, ObjectCard, sheet row) at 
 - **Already done is success.** A 404 on delete or a 409 on join or report means the site already agrees: show the final state, do not roll back and do not show an error. Never lose what the member typed.
 - **Typed text is never lost.** A form over saved data uses `useDraft`, so a reload cannot replace what was typed. Leaving a page with unsaved changes asks "Discard your changes?" through `useLeaveGuard`; nothing changed, or just saved, never asks. A member who was signed out is never held on the page. A page that keeps its own draft does not ask.
 - **A site that will not open here is never a dead end.** The kit's `GateScreen` everywhere: the reason, Open on the website when the app is off, and a way to another site (or Sign out when the app is locked to one).
-- **Text from the site shows as written.** Titles and names pass through `decodeEntities` once, where the answer arrives, never screen by screen.
+- **Text from the site shows as written.** Titles and names pass through `decodeEntities` once, where the answer arrives, never screen by screen. `withPlainNames`, a response interceptor in the API client, does every name.
 - **Nothing traps the member.** Back always leads somewhere (`backOrHome`), an error offers Retry, a removed item says so and offers a way on. A menu for an item appears only once that item has loaded.
 - **Confirm** through `ConfirmSheet`, never `Alert`, which does nothing on the web build.
 
