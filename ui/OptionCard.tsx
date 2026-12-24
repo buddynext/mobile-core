@@ -7,6 +7,7 @@
  */
 
 import { useColors } from '../theme/ThemeProvider';
+import { text } from '../theme/tokens';
 import { Check } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -16,15 +17,17 @@ export interface OptionCardProps {
   description?: string;
   selected: boolean;
   onPress: () => void;
+  /** One of several that can be picked together: a square tick, announced as a checkbox. */
+  multiple?: boolean;
   /** Optional leading glyph (e.g. a tone dot or icon). */
   leading?: ReactNode;
 }
 
-export function OptionCard({ title, description, selected, onPress, leading }: OptionCardProps) {
+export function OptionCard({ title, description, selected, onPress, multiple, leading }: OptionCardProps) {
   const colors = useColors();
   return (
     <Pressable
-      accessibilityRole="radio"
+      accessibilityRole={multiple ? 'checkbox' : 'radio'}
       accessibilityState={{ selected, checked: selected }}
       aria-checked={selected}
       onPress={onPress}
@@ -47,7 +50,7 @@ export function OptionCard({ title, description, selected, onPress, leading }: O
         {description ? <Text style={[styles.desc, { color: colors.ink3 }]}>{description}</Text> : null}
       </View>
       {/* lineStrong: the empty circle is what says "you can choose this", so it needs 3:1. */}
-      <View style={[styles.check, { borderColor: selected ? colors.accentBorder : colors.lineStrong }]}>
+      <View style={[styles.check, multiple && styles.square, { borderColor: selected ? colors.accentBorder : colors.lineStrong }]}>
         {selected ? <Check size={14} color={colors.accentInk} strokeWidth={3} /> : null}
       </View>
       </View>
@@ -68,7 +71,8 @@ const styles = StyleSheet.create({
   },
   leading: { width: 24, alignItems: 'center' },
   text: { flex: 1, gap: 2 },
-  title: { fontSize: 16, fontWeight: '600' },
-  desc: { fontSize: 13, lineHeight: 18 },
+  title: text.rowTitle,
+  desc: text.meta,
+  square: { borderRadius: 6 },
   check: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });
