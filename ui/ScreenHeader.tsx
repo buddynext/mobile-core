@@ -74,7 +74,7 @@ export function ScreenHeader({ title, onBack, onClose, large = false, right, lea
   }
 
   return (
-    <View style={[styles.wrap, { paddingTop: insets.top, backgroundColor: colors.bg, borderBottomColor: large ? 'transparent' : colors.line }]}>
+    <View style={[styles.wrap, { paddingTop: insets.top, backgroundColor: large ? colors.bg : colors.surface, borderBottomColor: large ? 'transparent' : colors.line }]}>
       <View style={styles.row}>
         {onClose ? (
           <Pressable accessibilityRole="button" accessibilityLabel={strings.close} hitSlop={8} onPress={onClose} style={styles.back}>

@@ -27,6 +27,10 @@ const ALLOWED: Record<string, string> = {
   'ui/DateField.tsx#list': 'five rows, scrolls',
   'ui/DateField.tsx#row': 'one word or number, capped at 26pt in 44',
   'ui/ActionSheet.tsx#handle': 'grab handle shape',
+  'ui/Fact.tsx#*': 'icon disc, no text inside',
+  'ui/ProgressBar.tsx#*': 'the bar itself, its label is outside',
+  'ui/ObjectCard.tsx#*': 'picture or icon tile, no text inside',
+  'ui/states.tsx#icon': 'icon disc, no text inside',
 };
 
 function walk(dir: string, out: string[] = []): string[] {

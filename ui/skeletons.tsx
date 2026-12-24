@@ -43,6 +43,48 @@ export function Shimmer({ children, style }: { children: ReactNode; style?: Styl
   );
 }
 
+/** A list of ObjectCards while it loads. */
+export function ObjectCardSkeleton({ count = 5 }: { count?: number }) {
+  const colors = useColors();
+  return (
+    <Shimmer style={styles.stack}>
+      {Array.from({ length: count }).map((_, i) => (
+        <View key={i} style={[styles.object, { backgroundColor: colors.surface }]}>
+          <SkeletonBlock width={88} height={88} />
+          <View style={styles.lines}>
+            <SkeletonBlock width="80%" height={16} />
+            <SkeletonBlock width="60%" height={12} />
+            <SkeletonBlock width="40%" height={12} />
+          </View>
+        </View>
+      ))}
+    </Shimmer>
+  );
+}
+
+/** A detail page while it loads: the Hero, then one card. */
+export function DetailSkeleton({ cover = true }: { cover?: boolean }) {
+  const colors = useColors();
+  return (
+    <Shimmer>
+      <View style={{ backgroundColor: colors.surface }}>
+        {cover ? <SkeletonBlock aspectRatio={16 / 9} style={styles.square} /> : null}
+        <View style={styles.detail}>
+          <SkeletonBlock width="75%" height={24} />
+          <SkeletonBlock width="50%" height={14} />
+        </View>
+      </View>
+      <View style={styles.stack}>
+        <View style={[styles.card, styles.detail, { backgroundColor: colors.surface }]}>
+          <SkeletonBlock width="70%" height={16} />
+          <SkeletonBlock width="60%" height={16} />
+          <SkeletonBlock width="65%" height={16} />
+        </View>
+      </View>
+    </Shimmer>
+  );
+}
+
 /** One grey shape: a fixed height, or an aspect ratio for media. */
 export function SkeletonBlock({
   width = '100%',
@@ -149,8 +191,10 @@ export function ChatBubbleSkeleton({ count = 6 }: { count?: number }) {
 const styles = StyleSheet.create({
   stack: { padding: space.lg, gap: space.md },
   card: { borderRadius: radius.md, overflow: 'hidden' },
+  object: { flexDirection: 'row', gap: space.md, padding: space.md, borderRadius: radius.lg },
+  detail: { padding: space.lg, gap: space.md },
   author: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md },
-  lines: { flex: 1, gap: space.xs },
+  lines: { flex: 1, gap: space.sm },
   actions: { flexDirection: 'row', gap: space.md, padding: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   stories: { flexDirection: 'row', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },

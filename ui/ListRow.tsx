@@ -13,6 +13,7 @@
  */
 
 import { useColors } from '../theme/ThemeProvider';
+import { text } from '../theme/tokens';
 import { ChevronRight } from 'lucide-react-native';
 import { DirectionalIcon } from './DirectionalIcon';
 import { isLargeText, ROW_HOST_MAX_SCALE, ROW_TITLE_MAX_SCALE } from './largeText';
@@ -67,7 +68,7 @@ export function ListRow({
         </Text>
         {subtitle ? (
           <Text
-            style={[styles.subtitle, { color: colors.ink3 }]}
+            style={[styles.subtitle, { color: colors.ink2 }]}
             numberOfLines={subtitleSingleLine ? 1 : isLargeText() ? undefined : 2}
             ellipsizeMode={subtitleSingleLine === 'tail' ? 'tail' : subtitleSingleLine ? 'middle' : undefined}
             maxFontSizeMultiplier={subtitleSingleLine ? ROW_HOST_MAX_SCALE : undefined}
@@ -114,8 +115,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 60, paddingVertical: 8 },
   leading: {},
   text: { flex: 1, minWidth: 0, justifyContent: 'center' },
-  title: { fontSize: 16, fontWeight: '600' },
-  subtitle: { fontSize: 14, marginTop: 2 },
+  title: text.rowTitle,
+  subtitle: text.rowSub,
   line: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1, minWidth: 0 },
   rowBeforeTrailing: { paddingEnd: 12 },

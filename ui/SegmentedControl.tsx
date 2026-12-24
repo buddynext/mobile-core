@@ -5,7 +5,7 @@
  */
 import { isLargeText, SEGMENT_LABEL_MAX_SCALE } from './largeText';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useColors } from '../theme/ThemeProvider';
 
 export interface Segment<K extends string> {
@@ -23,16 +23,19 @@ export interface SegmentedControlProps<K extends string> {
   onChange: (key: K) => void;
   /** 'pill' (default): filled selected segment. 'underline': tab bar with an accent rule. */
   variant?: 'pill' | 'underline';
+  /** For more tabs than fit side by side: each takes the width of its words and the bar scrolls sideways. */
+  scroll?: boolean;
 }
 
-export function SegmentedControl<K extends string>({ segments, value, onChange, variant = 'pill' }: SegmentedControlProps<K>) {
+export function SegmentedControl<K extends string>({ segments, value, onChange, variant = 'pill', scroll }: SegmentedControlProps<K>) {
   const colors = useColors();
   const underline = variant === 'underline';
-  return (
+  const bar = (
     <View
       accessibilityRole="tablist"
       style={[
         styles.row,
+        scroll && styles.grow,
         underline
           ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line }
           : { backgroundColor: colors.surfaceSunken, borderRadius: 12, padding: 3 },
@@ -50,6 +53,7 @@ export function SegmentedControl<K extends string>({ segments, value, onChange, 
             onPress={() => !on && onChange(s.key)}
             style={[
               styles.segment,
+              scroll && styles.ownWidth,
               underline
                 ? { borderBottomWidth: 2, borderBottomColor: on ? colors.accentBorder : 'transparent' }
                 : on && { backgroundColor: colors.surface, borderRadius: 9 },
@@ -65,10 +69,20 @@ export function SegmentedControl<K extends string>({ segments, value, onChange, 
       })}
     </View>
   );
+  return scroll ? (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.grow}>
+      {bar}
+    </ScrollView>
+  ) : (
+    bar
+  );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   segment: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8 },
+  // Spare width is shared, so a short bar still fills the screen.
+  grow: { flexGrow: 1 },
+  ownWidth: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', paddingHorizontal: 16 },
   label: { fontSize: 14 },
 });
