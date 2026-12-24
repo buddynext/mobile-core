@@ -105,7 +105,7 @@ export function FormField({
         editable={editable}
         style={[
           styles.input,
-          multiline && [styles.inputMultiline, { height: 104 * Math.min(fontScale, 2) }],
+          multiline && [styles.inputMultiline, { height: 104 * Math.min(fontScale, 1.5) }],
           secure && styles.inputWithToggle,
           {
             color: editable ? colors.ink : colors.ink3,
@@ -148,7 +148,8 @@ const styles = StyleSheet.create({
   inputWithToggle: { paddingEnd: 72 },
   toggle: { position: 'absolute', end: 4, minHeight: 44, minWidth: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   toggleText: { fontSize: 14, fontWeight: '600' },
-  // Its height is set above and grows with the text size only. Not minHeight, because a field that grows puts the line being typed below the sheet, and iOS follows the
+  // Its height is set above: two full lines at the largest text, and no taller than a sheet has room for over the
+  // keyboard. Not minHeight, because a field that grows puts the line being typed below the sheet, and iOS follows the
   // cursor only inside the field.
   inputMultiline: { paddingTop: 12, textAlignVertical: 'top' },
   error: { fontSize: 12, marginTop: -2 },
