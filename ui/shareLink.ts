@@ -9,18 +9,18 @@
  * Resolves 'shared' | 'dismissed' | 'failed'; callers that ignore the result are unaffected.
  */
 
-import * as WebBrowser from 'expo-web-browser';
 import { Share } from 'react-native';
 
 import { showToast } from './Toast';
 import { runShareLink, type ShareOutcome } from './shareLinkModel';
 import { getUiStrings } from './uiStrings';
+import { openPage } from '../web/openOnWebsite';
 
 export function shareLink(url: string, message: string): Promise<ShareOutcome> {
   return runShareLink(url, message, {
     share: (content) => Share.share(content),
     notify: showToast,
-    openPage: (u) => WebBrowser.openBrowserAsync(u),
+    openPage,
     strings: getUiStrings(),
   });
 }

@@ -13,7 +13,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SKIP = new Set(['node_modules', 'ios', 'docs']);
 
 const ALLOWED: Record<string, string> = {
-  'ui/FormField.tsx#inputMultiline': 'scrolls its own text and follows the cursor',
+  'ui/FormField.tsx#*': 'multi-line height grows with the text size, scrolls its own text and follows the cursor',
   'ui/Avatar.tsx#*': 'initials pinned (maxFontSizeMultiplier 1)',
   'ui/ReactionPicker.tsx#*': 'emoji pinned (allowFontScaling false)',
   'ui/Badge.tsx#badge': 'count pinned (maxFontSizeMultiplier 1)',

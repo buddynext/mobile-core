@@ -10,7 +10,7 @@
 
 import { useColors } from '../theme/ThemeProvider';
 import { useState, type ComponentRef, type Ref } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { useUiStrings } from './uiStrings';
 import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
@@ -60,6 +60,7 @@ export function FormField({
 }: FormFieldProps) {
   const colors = useColors();
   const strings = useUiStrings();
+  const { fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
 
@@ -104,7 +105,7 @@ export function FormField({
         editable={editable}
         style={[
           styles.input,
-          multiline && styles.inputMultiline,
+          multiline && [styles.inputMultiline, { height: 104 * Math.min(fontScale, 2) }],
           secure && styles.inputWithToggle,
           {
             color: editable ? colors.ink : colors.ink3,
@@ -147,8 +148,8 @@ const styles = StyleSheet.create({
   inputWithToggle: { paddingEnd: 72 },
   toggle: { position: 'absolute', end: 4, minHeight: 44, minWidth: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   toggleText: { fontSize: 14, fontWeight: '600' },
-  // Not minHeight, because a field that grows puts the line being typed below the sheet, and iOS follows the
+  // Its height is set above and grows with the text size only. Not minHeight, because a field that grows puts the line being typed below the sheet, and iOS follows the
   // cursor only inside the field.
-  inputMultiline: { height: 104, paddingTop: 12, textAlignVertical: 'top' },
+  inputMultiline: { paddingTop: 12, textAlignVertical: 'top' },
   error: { fontSize: 12, marginTop: -2 },
 });
