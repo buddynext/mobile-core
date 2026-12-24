@@ -22,7 +22,7 @@ import { useColors } from '../theme/ThemeProvider';
 import { radius, space, type } from '../theme/tokens';
 import { CircleAlert, WifiOff } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 export interface SkeletonProps {
   /**
@@ -95,12 +95,27 @@ export interface EmptyStateProps {
   action?: { label: string; onPress: () => void };
 }
 
-export function EmptyState({ title, message, icon, action }: EmptyStateProps) {
-  const colors = useColors();
-  // Centred, a search screen's hint sits behind the keyboard.
+/** Centred while it fits, scrolls when large text does not, and sits at the top clear of an open keyboard. */
+function StateBody({ children }: { children: ReactNode }) {
   const typing = useKeyboardVisible();
   return (
-    <View style={[styles.center, typing && styles.top]}>
+    <ScrollView
+      style={styles.fill}
+      contentContainerStyle={[styles.stateBody, typing && styles.top]}
+      keyboardShouldPersistTaps="handled"
+      // Large text can still reach under the keys: a drag closes them, even when the text itself would not scroll.
+      keyboardDismissMode="on-drag"
+      alwaysBounceVertical={typing}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+export function EmptyState({ title, message, icon, action }: EmptyStateProps) {
+  const colors = useColors();
+  return (
+    <StateBody>
       {icon ? <View style={[styles.icon, styles.disc, { backgroundColor: colors.surface, borderColor: colors.line }]}>{drawIcon(icon, { color: colors.accentInk, size: 28 })}</View> : null}
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{title}</Text>
       {message ? <Text style={[styles.body, { color: colors.ink3 }]}>{message}</Text> : null}
@@ -109,7 +124,7 @@ export function EmptyState({ title, message, icon, action }: EmptyStateProps) {
           <Button label={action.label} variant="primary" onPress={action.onPress} />
         </View>
       ) : null}
-    </View>
+    </StateBody>
   );
 }
 
@@ -128,7 +143,7 @@ export function ErrorState({ onRetry, onBack, title, message }: ErrorStateProps)
   const colors = useColors();
   const strings = useUiStrings();
   return (
-    <View style={styles.center}>
+    <StateBody>
       <View style={[styles.icon, styles.disc, { backgroundColor: colors.surface, borderColor: colors.line }]}><CircleAlert color={colors.ink2} size={28} /></View>
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{title || strings.somethingWrong}</Text>
       <Text style={[styles.body, { color: colors.ink3 }]}>{message || strings.couldNotLoad}</Text>
@@ -142,7 +157,7 @@ export function ErrorState({ onRetry, onBack, title, message }: ErrorStateProps)
           <Button label={strings.back} variant="primary" onPress={onBack} />
         </View>
       ) : null}
-    </View>
+    </StateBody>
   );
 }
 
@@ -159,7 +174,7 @@ export function OfflineState({ onRetry }: OfflineStateProps = {}) {
   const colors = useColors();
   const strings = useUiStrings();
   return (
-    <View style={styles.center}>
+    <StateBody>
       <View style={styles.icon}><WifiOff color={colors.ink3} size={40} /></View>
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>
         {onRetry ? strings.offlineEmptyTitle : strings.offlineTitle}
@@ -170,7 +185,7 @@ export function OfflineState({ onRetry }: OfflineStateProps = {}) {
           <Button label={strings.retry} variant="primary" onPress={onRetry} />
         </View>
       ) : null}
-    </View>
+    </StateBody>
   );
 }
 
@@ -284,6 +299,8 @@ const styles = StyleSheet.create({
   skelMedia: { borderRadius: 0, marginTop: space.xs },
   skelPost: { borderRadius: radius.md, paddingVertical: space.md, gap: space.sm, overflow: 'hidden' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.sm },
+  fill: { flex: 1 },
+  stateBody: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.sm },
   top: { justifyContent: 'flex-start' },
   title: { fontSize: type.headline.fontSize, fontWeight: '700', textAlign: 'center' },
   body: { ...type.body, textAlign: 'center', maxWidth: 320 },
