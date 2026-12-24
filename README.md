@@ -149,7 +149,8 @@ module.exports = {
 ```
 
 `brandExpoConfig` writes them: `splash` merges into the `expo-splash-screen` plugin entry
-(keeping options such as `resizeMode`), or adds the entry when app.json has none. `APP_BRAND` picks the
+(keeping options such as `resizeMode`), or adds the entry when app.json has none. In permission texts
+(`*Permission`, `*UsageDescription`) app.json's `name` becomes the brand's name. `APP_BRAND` picks the
 profile (set it per build profile in `eas.json`); unset means `default`.
 
 ## Leaving the app (1.6.0)
