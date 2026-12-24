@@ -8,15 +8,15 @@
  */
 
 import { useColors } from '../theme/ThemeProvider';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Animated, Keyboard, Platform, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createToastHosts, routeToast, toastBottom, toastDuration } from './toastModel';
+import { createToastHosts, routeToast, toastBottom, toastDuration, type ToastBar } from './toastModel';
 
 type ToastFn = (message: string) => void;
 
 const ToastContext = createContext<ToastFn | null>(null);
-const ClearanceContext = createContext<(height: number) => void>(() => undefined);
+const ClearanceContext = createContext<(id: string, bar: ToastBar | null) => void>(() => undefined);
 
 // The mounted hosts, so non-React code (shareLink) can acknowledge. The last one is on top: MediaViewer mounts its own.
 const hosts = createToastHosts();
@@ -32,12 +32,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const [message, setMessage] = useState<string | null>(null);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const [clearance, setClearance] = useState(0);
+  const [bars, setBars] = useState<Record<string, ToastBar>>({});
   const opacity = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const toast = useCallback<ToastFn>((next) => {
     setMessage(next);
+  }, []);
+
+  const setBar = useCallback((id: string, bar: ToastBar | null) => {
+    setBars(({ [id]: _old, ...rest }) => (bar ? { ...rest, [id]: bar } : rest));
   }, []);
 
   useEffect(() => hosts.add(toast), [toast]);
@@ -73,14 +77,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={toast}>
-      <ClearanceContext.Provider value={setClearance}>{children}</ClearanceContext.Provider>
+      <ClearanceContext.Provider value={setBar}>{children}</ClearanceContext.Provider>
       {message !== null ? (
         <Animated.View
           pointerEvents="none"
           accessibilityLiveRegion="polite"
           style={[
             styles.toast,
-            { backgroundColor: colors.ink, bottom: toastBottom(insets.bottom, keyboardHeight, clearance), opacity },
+            { backgroundColor: colors.ink, bottom: toastBottom(insets.bottom, keyboardHeight, Object.values(bars)), opacity },
           ]}
         >
           <Text style={[styles.text, { color: colors.bg }]} numberOfLines={4}>
@@ -103,14 +107,16 @@ export function useToast(): ToastFn {
 /**
  * Keep toasts above a bar pinned to the screen's bottom (a tab bar) while the caller is mounted
  * and `height` is its full height, safe area included. Pass 0 when the bar is not on screen
- * (a pushed screen covers it). The last caller wins; unmounting clears it.
+ * (a pushed screen covers it). `aboveKeyboard`: the bar rides on the open keyboard, as a message
+ * box does. The highest bar wins; unmounting clears the caller's own.
  */
-export function useToastClearance(height: number): void {
+export function useToastClearance(height: number, { aboveKeyboard = false }: { aboveKeyboard?: boolean } = {}): void {
   const set = useContext(ClearanceContext);
+  const id = useId();
   useEffect(() => {
-    set(height);
-    return () => set(0);
-  }, [height, set]);
+    set(id, { height, aboveKeyboard });
+    return () => set(id, null);
+  }, [id, height, aboveKeyboard, set]);
 }
 
 const styles = StyleSheet.create({

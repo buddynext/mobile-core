@@ -2,12 +2,22 @@
 
 export const TOAST_MARGIN = 32;
 
+/** A bar toasts must clear. `aboveKeyboard`: it rides on top of the open keyboard (a message box); a tab bar stays under it. */
+export interface ToastBar {
+  height: number;
+  aboveKeyboard?: boolean;
+}
+
 /**
- * Bottom offset: clear the home indicator, a bar the app pinned to the bottom (its tab bar,
- * `useToastClearance`) or the open keyboard, whichever is tallest, plus the margin.
+ * Bottom offset: clear the home indicator, the open keyboard and every bar on screen
+ * (`useToastClearance`), whichever reaches highest, plus the margin.
  */
-export function toastBottom(safeAreaBottom: number, keyboardHeight: number, clearance = 0): number {
-  return Math.max(safeAreaBottom, keyboardHeight, clearance) + TOAST_MARGIN;
+export function toastBottom(safeAreaBottom: number, keyboardHeight: number, bars: Iterable<ToastBar> = []): number {
+  let top = Math.max(safeAreaBottom, keyboardHeight);
+  for (const { height, aboveKeyboard } of bars) {
+    top = Math.max(top, height > 0 && aboveKeyboard ? keyboardHeight + height : height);
+  }
+  return top + TOAST_MARGIN;
 }
 
 /** How long a toast stays: ~60 ms a character, clamped to 3-8 s so a long refusal can be read. */

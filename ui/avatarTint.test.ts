@@ -36,8 +36,8 @@ it.each([
   ['Zoë "Zed" O\'Hara', 'ZO'],
   ['🌟 Ana 🌟', 'AN'],
   ['अमित शर्मा', 'अश'],
-  ['  ', '?'],
-  ['🌟', '?'],
+  ['  ', ''],
+  ['🌟', ''],
 ])('initials of %s are %s', (name, want) => {
   expect(initials(name)).toBe(want);
 });

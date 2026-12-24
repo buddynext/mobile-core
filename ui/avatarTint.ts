@@ -42,10 +42,10 @@ export function avatarTint(hue: number, dark: boolean): { backgroundColor: strin
   throw new Error('unreachable');
 }
 
-/** One or two letters for a name. Marks and emoji are left out: "[deleted]" is DE, not "[D". */
+/** One or two letters for a name, or '' when it has none. Marks and emoji are left out: "[deleted]" is DE, not "[D". */
 export function initials(name: string): string {
   const parts = name.split(/\s+/).map((part) => part.match(/[\p{L}\p{N}]/gu) ?? []).filter((letters) => letters.length > 0);
-  if (parts.length === 0) return '?';
+  if (parts.length === 0) return '';
   const picked = parts.length === 1 ? parts[0]!.slice(0, 2) : [parts[0]![0]!, parts[parts.length - 1]![0]!];
   return picked.join('').toUpperCase();
 }

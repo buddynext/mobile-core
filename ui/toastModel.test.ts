@@ -11,9 +11,15 @@ describe('toastBottom', () => {
     expect(toastBottom(34, 10)).toBe(66);
   });
   it('a tab bar lifts it above the bar; the keyboard still wins when taller', () => {
-    expect(toastBottom(34, 0, 83)).toBe(115);
-    expect(toastBottom(34, 336, 83)).toBe(368);
-    expect(toastBottom(34, 0, 0)).toBe(66);
+    expect(toastBottom(34, 0, [{ height: 83 }])).toBe(115);
+    expect(toastBottom(34, 336, [{ height: 83 }])).toBe(368);
+    expect(toastBottom(34, 0, [{ height: 0 }])).toBe(66);
+  });
+  it('a message box is cleared with the keyboard open or closed, whatever the covered tab bar says', () => {
+    const box = { height: 60, aboveKeyboard: true };
+    expect(toastBottom(34, 0, [box, { height: 0 }])).toBe(92);
+    expect(toastBottom(34, 336, [{ height: 83 }, box])).toBe(428);
+    expect(toastBottom(34, 336, [{ height: 0, aboveKeyboard: true }])).toBe(368);
   });
 });
 
