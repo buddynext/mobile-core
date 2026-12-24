@@ -6,19 +6,22 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Keyboard, Platform } from 'react-native';
+import { Keyboard } from 'react-native';
+
+// 'Will' (iOS only) moves with the keys. 'Did' corrects a component mounted while they were still sliding.
+const EVENTS = [
+  ['keyboardWillShow', true],
+  ['keyboardDidShow', true],
+  ['keyboardWillHide', false],
+  ['keyboardDidHide', false],
+] as const;
 
 export function useKeyboardVisible(): boolean {
-  const [visible, setVisible] = useState(false);
+  // Asked at the start: a "no results" hint mounts with the keyboard already up and gets no event.
+  const [visible, setVisible] = useState(() => Keyboard.isVisible());
   useEffect(() => {
-    const show = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hide = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const a = Keyboard.addListener(show, () => setVisible(true));
-    const b = Keyboard.addListener(hide, () => setVisible(false));
-    return () => {
-      a.remove();
-      b.remove();
-    };
+    const subs = EVENTS.map(([event, up]) => Keyboard.addListener(event, () => setVisible(up)));
+    return () => subs.forEach((sub) => sub.remove());
   }, []);
   return visible;
 }
