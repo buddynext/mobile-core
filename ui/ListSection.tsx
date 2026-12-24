@@ -60,11 +60,16 @@ function Frame({ title, action, footer, children }: HeadProps) {
   );
 }
 
-export function Section({ children, ...head }: HeadProps) {
+export interface SectionProps extends HeadProps {
+  /** The card holds FormFields, which bring their own space below. */
+  fields?: boolean;
+}
+
+export function Section({ children, fields, ...head }: SectionProps) {
   const colors = useColors();
   return (
     <Frame {...head}>
-      <View style={[styles.card, styles.padded, { backgroundColor: colors.surface, borderColor: colors.line }]}>{children}</View>
+      <View style={[styles.card, fields ? styles.fields : styles.padded, { backgroundColor: colors.surface, borderColor: colors.line }]}>{children}</View>
     </Frame>
   );
 }
@@ -147,14 +152,15 @@ export const sectionPage = { padding: layout.gutter, paddingBottom: layout.pageB
 
 const styles = StyleSheet.create({
   section: { gap: layout.titleGap },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headText: { flex: 1 },
   title: text.sectionTitle,
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   padded: { padding: layout.cardPad, gap: layout.innerGap },
+  fields: { padding: layout.cardPad, paddingBottom: 0 },
   slice: { marginHorizontal: 16, borderStartWidth: StyleSheet.hairlineWidth, borderEndWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   first: { borderTopStartRadius: radius.lg, borderTopEndRadius: radius.lg, borderTopWidth: StyleSheet.hairlineWidth },
   last: { borderBottomStartRadius: radius.lg, borderBottomEndRadius: radius.lg, borderBottomWidth: StyleSheet.hairlineWidth },
   hairline: { height: StyleSheet.hairlineWidth },
-  footer: { ...text.meta, paddingHorizontal: 4 },
+  footer: text.meta,
 });

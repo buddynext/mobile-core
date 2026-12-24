@@ -13,9 +13,16 @@ import { CachedImage } from './CachedImage';
 import { headingMaxScale, isLargeText, ROW_HOST_MAX_SCALE, ROW_TITLE_MAX_SCALE } from './largeText';
 
 /** A square picture. Without one, a small tinted tile with the kind's icon, never a large empty box. */
-export function Thumb({ uri, icon: Icon, size = 88, round }: { uri?: string | null; icon: LucideIcon; size?: 40 | 48 | 56 | 88; round?: boolean }) {
+export function Thumb({ uri, icon: Icon, size = 88, round, logo }: { uri?: string | null; icon: LucideIcon; size?: 40 | 48 | 56 | 88; round?: boolean; /** Fit the whole picture on a white tile instead of cropping it. */ logo?: boolean }) {
   const colors = useColors();
   const corner = round ? size / 2 : size >= 88 ? radius.md : radius.sm;
+  if (uri && logo) {
+    return (
+      <View style={[styles.tile, styles.logo, { width: size, height: size, borderRadius: corner, borderColor: colors.line }]}>
+        <CachedImage uri={uri} width={size - 8} height={size - 8} contentFit="contain" decorative recyclingKey={uri} />
+      </View>
+    );
+  }
   if (uri) return <CachedImage uri={uri} width={size} height={size} borderRadius={corner} decorative recyclingKey={uri} />;
   const box = Math.min(size, 56);
   return (
@@ -38,7 +45,8 @@ export interface ObjectCardProps {
   action?: ReactNode;
   /** Under the text: tags, a progress bar. */
   footer?: ReactNode;
-  onPress: () => void;
+  /** Left out when there is nothing to open (a removed job). */
+  onPress?: () => void;
   accessibilityLabel?: string;
 }
 
@@ -46,36 +54,43 @@ export function ObjectCard({ title, leading, eyebrow, meta = [], status, end, ac
   const colors = useColors();
   const lines = meta.filter((m) => m.text).slice(0, 2);
   const name = accessibilityLabel ?? [title, ...lines.map((m) => m.text), status?.text, end?.text].filter(Boolean).join(', ');
+  const body = (pressed: boolean) => (
+    <View style={[styles.row, pressed && { backgroundColor: colors.surfaceSunken }]}>
+      {leading}
+      <View style={styles.words}>
+        {eyebrow ? <Text style={[styles.eyebrow, { color: colors.accentInk }]} numberOfLines={1} maxFontSizeMultiplier={headingMaxScale(12, 24)}>{eyebrow}</Text> : null}
+        <Text style={[styles.title, action ? styles.besideAction : null, { color: colors.ink }]} numberOfLines={isLargeText() ? 4 : 2} maxFontSizeMultiplier={ROW_TITLE_MAX_SCALE}>
+          {title}
+        </Text>
+        {lines.map((line, i) => (
+          <View key={i} style={styles.line}>
+            {line.icon ? <line.icon size={14} color={colors.ink3} /> : null}
+            <Text style={[styles.meta, { color: colors.ink2 }]} numberOfLines={isLargeText() ? 3 : 1} maxFontSizeMultiplier={ROW_HOST_MAX_SCALE}>
+              {line.text}
+            </Text>
+          </View>
+        ))}
+        {status || end ? (
+          <View style={styles.last}>
+            {status ? <Text style={[styles.strong, { color: status.tone && status.tone !== 'accent' ? colors[status.tone] : colors.accentInk }]}>{status.text}</Text> : null}
+            {end ? <Text style={[end.tone === 'muted' ? styles.meta : styles.strong, styles.end, { color: end.tone === 'success' ? colors.success : end.tone === 'muted' ? colors.ink3 : colors.ink }]}>{end.text}</Text> : null}
+          </View>
+        ) : null}
+        {footer}
+      </View>
+    </View>
+  );
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress}>
-        {({ pressed }) => (
-          <View style={[styles.row, pressed && { backgroundColor: colors.surfaceSunken }]}>
-            {leading}
-            <View style={styles.words}>
-              {eyebrow ? <Text style={[styles.eyebrow, { color: colors.accentInk }]} numberOfLines={1} maxFontSizeMultiplier={headingMaxScale(12, 24)}>{eyebrow}</Text> : null}
-              <Text style={[styles.title, action ? styles.besideAction : null, { color: colors.ink }]} numberOfLines={isLargeText() ? 4 : 2} maxFontSizeMultiplier={ROW_TITLE_MAX_SCALE}>
-                {title}
-              </Text>
-              {lines.map((line, i) => (
-                <View key={i} style={styles.line}>
-                  {line.icon ? <line.icon size={14} color={colors.ink3} /> : null}
-                  <Text style={[styles.meta, { color: colors.ink2 }]} numberOfLines={isLargeText() ? 3 : 1} maxFontSizeMultiplier={ROW_HOST_MAX_SCALE}>
-                    {line.text}
-                  </Text>
-                </View>
-              ))}
-              {status || end ? (
-                <View style={styles.last}>
-                  {status ? <Text style={[styles.strong, { color: status.tone && status.tone !== 'accent' ? colors[status.tone] : colors.accentInk }]}>{status.text}</Text> : null}
-                  {end ? <Text style={[end.tone === 'muted' ? styles.meta : styles.strong, styles.end, { color: end.tone === 'success' ? colors.success : end.tone === 'muted' ? colors.ink3 : colors.ink }]}>{end.text}</Text> : null}
-                </View>
-              ) : null}
-              {footer}
-            </View>
-          </View>
-        )}
-      </Pressable>
+      {onPress ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress}>
+          {({ pressed }) => body(pressed)}
+        </Pressable>
+      ) : (
+        <View accessible accessibilityLabel={name}>
+          {body(false)}
+        </View>
+      )}
       {action ? <View style={styles.action}>{action}</View> : null}
     </View>
   );
@@ -86,6 +101,8 @@ export const cardPage = { paddingHorizontal: layout.gutter, paddingTop: layout.i
 
 const styles = StyleSheet.create({
   tile: { alignItems: 'center', justifyContent: 'center' },
+  // Logos are drawn for white paper, so the tile stays white in dark mode too.
+  logo: { backgroundColor: '#ffffff', borderWidth: StyleSheet.hairlineWidth },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   row: { flexDirection: 'row', gap: layout.innerGap, padding: 12 },
   words: { flex: 1, minWidth: 0, gap: 4 },

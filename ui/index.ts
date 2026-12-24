@@ -68,7 +68,7 @@ export { ActionBar } from './ActionBar';
 export { ProgressBar } from './ProgressBar';
 export { cardPage, ObjectCard, Thumb } from './ObjectCard';
 export type { ObjectCardProps } from './ObjectCard';
-export type { ListSectionProps } from './ListSection';
+export type { ListSectionProps, SectionProps } from './ListSection';
 export { Avatar } from './Avatar';
 export type { AvatarProps } from './Avatar';
 export { HeaderAction, ScreenHeader } from './ScreenHeader';
