@@ -47,7 +47,7 @@ export interface ObjectCardProps {
   end?: { text: string; tone?: 'success' | 'muted' };
   /** Its own control in the top corner (44pt). */
   action?: ReactNode;
-  /** Under the text: tags, a progress bar. */
+  /** Under the text: tags, a progress bar. Buttons only on a card without `onPress`: VoiceOver reads a tappable card as one item. */
   footer?: ReactNode;
   /** Left out when there is nothing to open (a removed job). */
   onPress?: () => void;
@@ -62,24 +62,27 @@ export function ObjectCard({ title, leading, eyebrow, meta = [], status, end, ac
     <View style={[styles.row, pressed && { backgroundColor: colors.surfaceSunken }]}>
       {leading}
       <View style={[styles.words, !eyebrow && !meta.length && !status && !footer ? styles.alone : null]}>
-        {eyebrow ? <Text style={[styles.eyebrow, { color: colors.accentInk }]} numberOfLines={1} maxFontSizeMultiplier={headingMaxScale(12, 24)}>{eyebrow}</Text> : null}
-        <Text style={[styles.title, action ? styles.besideAction : null, { color: colors.ink }]} numberOfLines={isLargeText() ? 4 : 2} maxFontSizeMultiplier={ROW_TITLE_MAX_SCALE}>
-          {title}
-        </Text>
-        {lines.map((line, i) => (
-          <View key={i} style={styles.line}>
-            {line.icon ? <line.icon size={14} color={colors.ink3} /> : null}
-            <Text style={[styles.meta, { color: colors.ink2 }]} numberOfLines={isLargeText() ? 3 : 1} maxFontSizeMultiplier={ROW_HOST_MAX_SCALE}>
-              {line.text}
-            </Text>
-          </View>
-        ))}
-        {status || end ? (
-          <View style={styles.last}>
-            {status ? <Text style={[styles.strong, { color: status.tone && status.tone !== 'accent' ? colors[status.tone] : colors.accentInk }]}>{status.text}</Text> : null}
-            {end ? <Text style={[end.tone === 'muted' ? styles.meta : styles.strong, styles.end, { color: end.tone === 'success' ? colors.success : end.tone === 'muted' ? colors.ink3 : colors.ink }]}>{end.text}</Text> : null}
-          </View>
-        ) : null}
+        {/* Only the words are one item, so buttons in the footer stay reachable. */}
+        <View accessible={!onPress} accessibilityLabel={onPress ? undefined : name} style={styles.text}>
+          {eyebrow ? <Text style={[styles.eyebrow, { color: colors.accentInk }]} numberOfLines={1} maxFontSizeMultiplier={headingMaxScale(12, 24)}>{eyebrow}</Text> : null}
+          <Text style={[styles.title, action ? styles.besideAction : null, { color: colors.ink }]} numberOfLines={isLargeText() ? 4 : 2} maxFontSizeMultiplier={ROW_TITLE_MAX_SCALE}>
+            {title}
+          </Text>
+          {lines.map((line, i) => (
+            <View key={i} style={styles.line}>
+              {line.icon ? <line.icon size={14} color={colors.ink3} /> : null}
+              <Text style={[styles.meta, { color: colors.ink2 }]} numberOfLines={isLargeText() ? 3 : 1} maxFontSizeMultiplier={ROW_HOST_MAX_SCALE}>
+                {line.text}
+              </Text>
+            </View>
+          ))}
+          {status || end ? (
+            <View style={styles.last}>
+              {status ? <Text style={[styles.strong, { color: status.tone && status.tone !== 'accent' ? colors[status.tone] : colors.accentInk }]}>{status.text}</Text> : null}
+              {end ? <Text style={[end.tone === 'muted' ? styles.meta : styles.strong, styles.end, { color: end.tone === 'success' ? colors.success : end.tone === 'muted' ? colors.ink3 : colors.ink }]}>{end.text}</Text> : null}
+            </View>
+          ) : null}
+        </View>
         {footer}
       </View>
     </View>
@@ -91,9 +94,7 @@ export function ObjectCard({ title, leading, eyebrow, meta = [], status, end, ac
           {({ pressed }) => body(pressed)}
         </Pressable>
       ) : (
-        <View accessible accessibilityLabel={name}>
-          {body(false)}
-        </View>
+        body(false)
       )}
       {action ? <View style={styles.action}>{action}</View> : null}
     </View>
@@ -110,6 +111,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   row: { flexDirection: 'row', gap: layout.innerGap, padding: 12 },
   words: { flex: 1, minWidth: 0, gap: 4 },
+  text: { gap: 4 },
   // Only a title: level with the middle of the picture.
   alone: { justifyContent: 'center' },
   eyebrow: text.eyebrow,
