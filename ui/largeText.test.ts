@@ -38,3 +38,8 @@ it('rail tile labels: 14pt over 12', async () => {
   const { RAIL_LABEL_MAX_SCALE } = await import('./largeText');
   expect(RAIL_LABEL_MAX_SCALE).toBeCloseTo(14 / 12);
 });
+
+it('compact bar title: 26pt over 17', async () => {
+  const { BAR_TITLE_MAX_SCALE } = await import('./largeText');
+  expect(BAR_TITLE_MAX_SCALE).toBeCloseTo(26 / 17);
+});

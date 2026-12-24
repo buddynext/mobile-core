@@ -28,7 +28,7 @@ export interface FactProps {
   tone?: Tone;
   /** When the fact leads somewhere (a map, a profile). */
   onPress?: () => void;
-  /** A small control of its own beside the fact, for example Add to calendar. */
+  /** A small control of its own under the words, for example Add to calendar. */
   action?: ReactNode;
   accessibilityLabel?: string;
 }
@@ -49,19 +49,19 @@ export function Fact({ icon: Icon, text, note, tone, onPress, action, accessibil
     </View>
   );
   const main = onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.tap, action ? styles.grow : null]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.tap}>
       {body}
     </Pressable>
   ) : (
-    <View accessible accessibilityLabel={label} style={action ? styles.grow : null}>
+    <View accessible accessibilityLabel={label}>
       {body}
     </View>
   );
   if (!action) return main;
   return (
-    <View style={styles.line}>
+    <View style={styles.withAction}>
       {main}
-      {action}
+      <View style={styles.action}>{action}</View>
     </View>
   );
 }
@@ -71,8 +71,9 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', alignItems: 'flex-start', gap: layout.innerGap },
   icon: { width: 24, minHeight: 24, alignItems: 'center', justifyContent: 'center' },
   tap: { minHeight: layout.tap, justifyContent: 'center' },
-  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: layout.innerGap },
-  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 180 },
+  // Never beside the words: iOS squeezes them instead of wrapping the row, at large text down to nothing.
+  withAction: { gap: layout.titleGap },
+  action: { flexDirection: 'row', paddingStart: 24 + layout.innerGap },
   words: { flex: 1, gap: 2 },
   text: roles.fact,
   note: roles.meta,

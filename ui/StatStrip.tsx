@@ -3,7 +3,7 @@
 import { useColors } from '../theme/ThemeProvider';
 import { layout, text } from '../theme/tokens';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { headingMaxScale } from './largeText';
+import { headingMaxScale, RAIL_LABEL_MAX_SCALE } from './largeText';
 
 export interface Stat {
   value: string | number;
@@ -21,7 +21,7 @@ export function StatStrip({ items }: { items: Stat[] }) {
             <Text style={[styles.value, { color: colors.ink }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={headingMaxScale(20, 28)}>
               {item.value}
             </Text>
-            <Text style={[styles.label, { color: colors.ink3 }]} numberOfLines={2} maxFontSizeMultiplier={headingMaxScale(12, 16)}>
+            <Text style={[styles.label, { color: colors.ink3 }]} numberOfLines={2} maxFontSizeMultiplier={RAIL_LABEL_MAX_SCALE}>
               {item.label}
             </Text>
           </>

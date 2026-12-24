@@ -10,7 +10,7 @@ import { useUiStrings } from './uiStrings';
 import { useColors } from '../theme/ThemeProvider';
 import { ChevronLeft, X } from 'lucide-react-native';
 import { DirectionalIcon } from './DirectionalIcon';
-import { headingMaxScale, isLargeText } from './largeText';
+import { BAR_TITLE_MAX_SCALE, headingMaxScale, isLargeText } from './largeText';
 import { resolveButtonTreatment } from './buttonStyle';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -99,7 +99,7 @@ export function ScreenHeader({ title, onBack, onClose, large = false, right, lea
           >
             {leading}
             <View style={styles.titleText}>
-              <Text style={[styles.compactTitle, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)} numberOfLines={isLargeText() ? undefined : 1}>
+              <Text style={[styles.compactTitle, { color: colors.ink }]} maxFontSizeMultiplier={BAR_TITLE_MAX_SCALE} numberOfLines={isLargeText() ? undefined : 1}>
                 {title}
               </Text>
               {subtitle ? (
@@ -156,7 +156,7 @@ export function HeaderAction({ label, onPress, disabled = false, busy = false }:
         busy ? (
           <ActivityIndicator color={color} />
         ) : (
-          <Text style={[styles.actionText, { color }, pressed && styles.actionPressed]} numberOfLines={1} maxFontSizeMultiplier={headingMaxScale(17)}>
+          <Text style={[styles.actionText, { color }, pressed && styles.actionPressed]} numberOfLines={1} maxFontSizeMultiplier={BAR_TITLE_MAX_SCALE}>
             {label}
           </Text>
         )
