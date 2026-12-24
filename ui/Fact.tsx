@@ -9,12 +9,12 @@ import { DirectionalIcon } from './DirectionalIcon';
 
 type Tone = 'accent' | 'danger' | 'warning' | 'success';
 
-/** An icon on its round tint: the `leading` of a settings or navigation row, or (64) the top of a status page. `directional` mirrors it in RTL. */
+/** An icon on its round tint: the `leading` of a settings or navigation row, or (64) the top of a status page, where it sits on the page itself. `directional` mirrors it in RTL. */
 export function IconDisc({ icon: Icon, tone = 'accent', size = 40, directional }: { icon: LucideIcon; tone?: Tone; size?: 40 | 64; directional?: boolean }) {
   const colors = useColors();
   const icon = <Icon size={size / 2} color={tone === 'accent' ? colors.accentInk : colors[tone]} />;
   return (
-    <View style={[styles.disc, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surfaceSunken }]}>
+    <View style={[styles.disc, { width: size, height: size, borderRadius: size / 2 }, size === 64 ? { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: StyleSheet.hairlineWidth } : { backgroundColor: colors.surfaceSunken }]}>
       {directional ? <DirectionalIcon>{icon}</DirectionalIcon> : icon}
     </View>
   );

@@ -1,7 +1,7 @@
 /** The top of a detail page or profile: picture, name, one line, tags, on white from edge to edge. */
 
 import { useColors } from '../theme/ThemeProvider';
-import { layout, text } from '../theme/tokens';
+import { layout, radius, text } from '../theme/tokens';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CachedImage } from './CachedImage';
@@ -18,7 +18,7 @@ export interface HeroProps {
   coverAspect?: number;
   /** A logo, date tile or avatar. */
   leading?: ReactNode;
-  /** Puts `leading` above the name, over the lower edge of the cover (profiles). */
+  /** Puts `leading` (an Avatar) above the name, over the lower edge of the cover (profiles). */
   overlap?: boolean;
   tags?: ReactNode;
   children?: ReactNode;
@@ -56,7 +56,7 @@ export function Hero({ title, eyebrow, subtitle, onSubtitlePress, cover, coverAs
       <View style={styles.body}>
         {overlap ? (
           <>
-            {leading ? <View style={cover ? styles.over : null}>{leading}</View> : null}
+            {leading ? <View style={[styles.ring, cover ? styles.over : null, { backgroundColor: colors.surface }]}>{leading}</View> : null}
             {words}
           </>
         ) : (
@@ -76,11 +76,14 @@ const styles = StyleSheet.create({
   hero: { borderBottomWidth: StyleSheet.hairlineWidth },
   body: { padding: layout.cardPad, gap: layout.innerGap },
   row: { flexDirection: 'row', alignItems: 'center', gap: layout.innerGap },
-  over: { marginTop: -56, alignSelf: 'flex-start' },
+  // A ring in the card colour separates the avatar from the cover behind it; -3 keeps its edge on the text line.
+  ring: { padding: 3, marginStart: -3, borderRadius: radius.pill, alignSelf: 'flex-start' },
+  over: { marginTop: -56 },
   words: { flex: 1, minWidth: 0, gap: 2 },
   stackedWords: { gap: 2 },
   eyebrow: text.eyebrow,
   title: text.heroTitle,
   subtitle: text.body,
-  tap: { minHeight: layout.tap, justifyContent: 'center', alignSelf: 'flex-start' },
+  // A full size target that takes no more room than its line of text.
+  tap: { minHeight: layout.tap, marginVertical: -9, justifyContent: 'center', alignSelf: 'flex-start' },
 });

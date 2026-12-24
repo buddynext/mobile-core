@@ -57,7 +57,7 @@ export function ObjectCard({ title, leading, eyebrow, meta = [], status, end, ac
   const body = (pressed: boolean) => (
     <View style={[styles.row, pressed && { backgroundColor: colors.surfaceSunken }]}>
       {leading}
-      <View style={styles.words}>
+      <View style={[styles.words, !eyebrow && !meta.length && !status && !footer ? styles.alone : null]}>
         {eyebrow ? <Text style={[styles.eyebrow, { color: colors.accentInk }]} numberOfLines={1} maxFontSizeMultiplier={headingMaxScale(12, 24)}>{eyebrow}</Text> : null}
         <Text style={[styles.title, action ? styles.besideAction : null, { color: colors.ink }]} numberOfLines={isLargeText() ? 4 : 2} maxFontSizeMultiplier={ROW_TITLE_MAX_SCALE}>
           {title}
@@ -106,6 +106,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   row: { flexDirection: 'row', gap: layout.innerGap, padding: 12 },
   words: { flex: 1, minWidth: 0, gap: 4 },
+  // Only a title: level with the middle of the picture.
+  alone: { justifyContent: 'center' },
   eyebrow: text.eyebrow,
   title: text.cardTitle,
   besideAction: { paddingEnd: 36 },

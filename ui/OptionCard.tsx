@@ -19,7 +19,7 @@ export interface OptionCardProps {
   onPress: () => void;
   /** One of several that can be picked together: a square tick, announced as a checkbox. */
   multiple?: boolean;
-  /** Optional leading glyph (e.g. a tone dot or icon). */
+  /** Optional leading glyph (a tone dot, icon or avatar). */
   leading?: ReactNode;
 }
 
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 10,
   },
-  leading: { width: 24, alignItems: 'center' },
+  leading: { minWidth: 24, alignItems: 'center' },
   text: { flex: 1, gap: 2 },
   title: text.rowTitle,
   desc: text.meta,
