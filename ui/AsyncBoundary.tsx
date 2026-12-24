@@ -52,6 +52,8 @@ export interface AsyncBoundaryProps<T> {
    * for detail screens) shows the not-found state with no Retry, also over a saved copy. rest_no_route is always an error with Retry.
    */
   onNotFound?: 'empty' | 'error';
+  /** Detail screens: a Back button on an error Retry cannot fix (missing, private). Pass `() => backOrHome(router)`. */
+  onBack?: () => void;
   children: (data: T) => ReactNode;
 }
 
@@ -64,6 +66,7 @@ export function AsyncBoundary<T>({
   empty,
   describeError = describeApiError,
   onNotFound = isEmpty ? 'empty' : 'error',
+  onBack,
   children,
 }: AsyncBoundaryProps<T>) {
   const hasData = query.data !== undefined && !isGone(query, onNotFound);
@@ -83,7 +86,7 @@ export function AsyncBoundary<T>({
         return <EmptyState title={empty.title} message={empty.message} icon={empty.icon} action={empty.action} />;
       }
       const d = describeError(query.error);
-      return <ErrorState title={d?.title} message={d?.message} onRetry={d?.retry === false ? undefined : query.refetch} />;
+      return <ErrorState title={d?.title} message={d?.message} onRetry={d?.retry === false ? undefined : query.refetch} onBack={onBack} />;
     }
     case 'offline':
       return <OfflineState onRetry={query.refetch} />;

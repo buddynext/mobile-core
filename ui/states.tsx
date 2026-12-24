@@ -113,13 +113,15 @@ export function EmptyState({ title, message, icon, action }: EmptyStateProps) {
 export interface ErrorStateProps {
   /** Retry handler. Omit it for errors a retry cannot fix (403, 404): no button is drawn. */
   onRetry?: () => void;
+  /** Way out of a dead end: a Back button, drawn only when there is no Retry. Pass `() => backOrHome(router)`. */
+  onBack?: () => void;
   /** Overrides the generic title, e.g. "This space is private". */
   title?: string;
   /** Overrides the generic body. */
   message?: string;
 }
 
-export function ErrorState({ onRetry, title, message }: ErrorStateProps) {
+export function ErrorState({ onRetry, onBack, title, message }: ErrorStateProps) {
   const colors = useColors();
   const strings = useUiStrings();
   return (
@@ -131,6 +133,10 @@ export function ErrorState({ onRetry, title, message }: ErrorStateProps) {
         <View style={styles.action}>
           {/* Retry text is the button's accentInk by construction — never invisible (F3). */}
           <Button label={strings.retry} variant="primary" onPress={onRetry} />
+        </View>
+      ) : onBack ? (
+        <View style={styles.action}>
+          <Button label={strings.back} variant="primary" onPress={onBack} />
         </View>
       ) : null}
     </View>

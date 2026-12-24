@@ -10,10 +10,11 @@
  *      gravatar link degrades instead of leaving a blank.
  *
  * Initials sit on a per-name colour so a wall of fallbacks is not a wall of identical
- * grey circles. Never crashes on an empty name.
+ * grey circles. A name with no letters (or none yet) draws a person, never a "?".
  */
 
 import { useColors, useTheme } from '../theme/ThemeProvider';
+import { User } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CachedImage } from './CachedImage';
@@ -41,6 +42,7 @@ export function Avatar({ uri, name, size = 44, online = false }: AvatarProps) {
 
   const dimension = { width: size, height: size, borderRadius: size / 2 };
   const showImage = isRenderable(uri) && !failed;
+  const letters = initials(name);
 
   const face = showImage ? (
     <View style={[dimension, styles.clip, { backgroundColor: colors.surfaceSunken }]} accessibilityIgnoresInvertColors>
@@ -48,12 +50,16 @@ export function Avatar({ uri, name, size = 44, online = false }: AvatarProps) {
     </View>
   ) : (
     <View
-      style={[dimension, styles.fallback, { backgroundColor: tint.backgroundColor }]}
+      style={[dimension, styles.fallback, { backgroundColor: letters ? tint.backgroundColor : colors.surfaceSunken }]}
       accessible={false}
     >
-      <Text style={[styles.text, { color: tint.color, fontSize: size * 0.4 }]} maxFontSizeMultiplier={1}>
-        {initials(name)}
-      </Text>
+      {letters ? (
+        <Text style={[styles.text, { color: tint.color, fontSize: size * 0.4 }]} maxFontSizeMultiplier={1}>
+          {letters}
+        </Text>
+      ) : (
+        <User color={colors.ink3} size={size * 0.55} />
+      )}
     </View>
   );
 
