@@ -25,12 +25,12 @@ import {
   View,
   type TextInput,
 } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
 import { Check, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 
 import type { AppCredential } from '../auth/appPassword';
+import { openPage } from '../web/openOnWebsite';
 import type { AuthConfig } from '../auth/authConfig';
 import { createAppSession } from '../auth/appSession';
 import type { ProductProfile } from '../config/productConfig';
@@ -339,19 +339,19 @@ function LoginPage({
     links.register || links.lostPassword ? (
       <View style={[styles.links, !(links.register && links.lostPassword) && styles.oneLink]}>
         {links.lostPassword ? (
-          <Pressable onPress={() => void openPage(links.lostPassword!)} accessibilityRole="link" style={styles.linkTarget}>
+          <Pressable onPress={() => void openAccountPage(links.lostPassword!)} accessibilityRole="link" style={styles.linkTarget}>
             <Text style={[styles.link, { color: colors.accentInk }]}>{strings.loginForgotPassword}</Text>
           </Pressable>
         ) : null}
         {links.register ? (
-          <Pressable onPress={() => void openPage(links.register!)} accessibilityRole="link" style={styles.linkTarget}>
+          <Pressable onPress={() => void openAccountPage(links.register!)} accessibilityRole="link" style={styles.linkTarget}>
             <Text style={[styles.link, { color: colors.accentInk }]}>{strings.loginCreateAccount}</Text>
           </Pressable>
         ) : null}
       </View>
     ) : null;
   // The site's own account pages open in the in-app browser; the app never asks for a URL.
-  const openPage = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => undefined);
+  const openAccountPage = (url: string) => openPage(url).catch(() => undefined);
   const step = termsStep(legal, strings);
   // Inside the terms step, or alone under the doors when the site has pages but no terms to accept.
   const legalRow =
@@ -361,7 +361,7 @@ function LoginPage({
           <Pressable
             key={link.key}
             testID={link.key === 'terms' ? 'terms-link' : `${link.key}-link`}
-            onPress={() => void openPage(link.url)}
+            onPress={() => void openAccountPage(link.url)}
             accessibilityRole="link"
             style={styles.linkTarget}
           >

@@ -9,13 +9,21 @@ import * as WebBrowser from 'expo-web-browser';
 
 import { externalUrl, resolveWebsiteUrl } from './resolveWebsiteUrl';
 
+/**
+ * The one way the kit opens a web page: a sheet below the status bar. Full screen, a white page runs under
+ * the time and battery, which are white too while the app is dark. The URL must already be checked.
+ */
+export function openPage(url: string) {
+  return WebBrowser.openBrowserAsync(url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET });
+}
+
 /** Open `path` on the connected site. */
 export async function openOnWebsite(siteUrl: string, path: string): Promise<boolean> {
   const url = resolveWebsiteUrl(siteUrl, path);
   if (!url) {
     return false;
   }
-  await WebBrowser.openBrowserAsync(url);
+  await openPage(url);
   return true;
 }
 
@@ -25,6 +33,6 @@ export async function openExternal(url: string): Promise<boolean> {
   if (!safe) {
     return false;
   }
-  await WebBrowser.openBrowserAsync(safe);
+  await openPage(safe);
   return true;
 }
