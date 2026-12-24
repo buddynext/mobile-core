@@ -54,6 +54,15 @@ it('a card is one tap, its corner action is beside it, and empty lines are not d
   expect(find(card, 'Pressable')).toHaveLength(2);
 });
 
+it('a card with nothing to open keeps its footer buttons outside the item a screen reader groups', () => {
+  const footer = { type: 'Pressable', props: {} } as El;
+  const card = ObjectCard({ title: 'Certificate', meta: [{ text: 'Issued Dec 24' }], footer }) as El;
+  const grouped = find(card, 'View').filter((v) => v.props.accessible);
+  expect(grouped.map((v) => v.props.accessibilityLabel)).toEqual(['Certificate, Issued Dec 24']);
+  expect(find(grouped, 'Pressable')).toHaveLength(0);
+  expect(find(card, 'Pressable')).toHaveLength(1);
+});
+
 it('progress stays between 0 and 100', () => {
   const now = (v: number) => ((ProgressBar({ value: v }) as El).props.accessibilityValue as { now: number }).now;
   expect([now(-1), now(0.426), now(3), now(NaN)]).toEqual([0, 43, 100, 0]);
