@@ -10,7 +10,7 @@ import { drawIcon } from './drawIcon';
 import { headingMaxScale } from './largeText';
 import { useColors } from '../theme/ThemeProvider';
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 export interface Tag {
   label: string;
@@ -30,7 +30,8 @@ const TAG_MAX_SCALE = headingMaxScale(12, 20);
 
 export function TagRow({ tags }: TagRowProps) {
   const colors = useColors();
-  const [lineHeight, setLineHeight] = useState(24);
+  // Not measured: iOS squeezes the text into the one-line box, so a tag would never report more than the box.
+  const lineHeight = Math.max(24, Math.ceil(16 * Math.min(useWindowDimensions().fontScale, TAG_MAX_SCALE)) + 6);
   const [below, setBelow] = useState<Record<number, boolean>>({});
   if (tags.length === 0) {
     return null;
@@ -46,10 +47,7 @@ export function TagRow({ tags }: TagRowProps) {
             <View
               key={`${i}-${tag.label}`}
               onLayout={(e) => {
-                const { y, height } = e.nativeEvent.layout;
-                if (i === 0) {
-                  setLineHeight(height);
-                }
+                const { y } = e.nativeEvent.layout;
                 setBelow((was) => (!!was[i] === y > 0 ? was : { ...was, [i]: y > 0 }));
               }}
               style={[styles.tag, { backgroundColor: tag.fill ?? colors.surfaceSunken }]}
@@ -76,6 +74,6 @@ const styles = StyleSheet.create({
   // rowGap keeps a hidden second line fully outside the one-line box.
   line: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, rowGap: 8, overflow: 'hidden' },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%', minHeight: 24, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 },
-  text: { flexShrink: 1, fontSize: 12, fontWeight: '600' },
+  text: { flexShrink: 1, fontSize: 12, lineHeight: 16, fontWeight: '600' },
   more: { flexShrink: 0 },
 });

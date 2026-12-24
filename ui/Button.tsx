@@ -87,9 +87,9 @@ export function Button({
         ]}
       >
         {/* Busy keeps the label's room, so the button never shrinks under the finger. */}
-        <View style={[styles.base, busy && styles.unseen]}>
+        <View style={[styles.base, styles.content, busy && styles.unseen]}>
           {icon ? drawIcon(icon, { color: treatment.color, size: small ? 16 : 18 }) : null}
-          <Text style={[small ? styles.labelSmall : styles.label, { color: treatment.color }]} numberOfLines={isLargeText() ? undefined : 1} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE}>
+          <Text style={[small ? styles.labelSmall : styles.label, { color: treatment.color }]} {...(isLargeText() && label.trim().includes(' ') ? null : ONE_LINE)} maxFontSizeMultiplier={PILL_LABEL_MAX_SCALE}>
             {label}
           </Text>
         </View>
@@ -100,8 +100,12 @@ export function Button({
   );
 }
 
+/** At large text a label of several words wraps between them; a single word shrinks to fit, never splits. */
+const ONE_LINE = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.7 } as const;
+
 const styles = StyleSheet.create({
   base: { alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: space.sm },
+  content: { flexShrink: 1 },
   medium: {
     minHeight: 48, // HIG 44 / Android 48 -> take the stricter (UX.md §11).
     paddingVertical: 10,
@@ -119,6 +123,7 @@ const styles = StyleSheet.create({
   smallTarget: { minHeight: 44, justifyContent: 'center' }, // Real layout: the web build ignores hitSlop.
   block: { alignSelf: 'stretch' },
   pressed: { opacity: 0.85 },
-  label: { fontSize: type.callout.fontSize, fontWeight: '600', textAlign: 'center' },
-  labelSmall: { fontSize: type.subhead.fontSize, fontWeight: '600', textAlign: 'center' },
+  // Shrinks beside an icon, so a wrapped label keeps the button's side padding.
+  label: { flexShrink: 1, fontSize: type.callout.fontSize, fontWeight: '600', textAlign: 'center' },
+  labelSmall: { flexShrink: 1, fontSize: type.subhead.fontSize, fontWeight: '600', textAlign: 'center' },
 });

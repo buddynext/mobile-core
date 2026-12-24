@@ -13,8 +13,8 @@ export function headingMaxScale(fontSize: number, ceilingPt = 48): number {
   return ceilingPt / fontSize;
 }
 
-/** Row caps: a title may reach 36pt, a one-line host or URL 28pt, so a site name wraps at word breaks and the host stays readable. */
-export const ROW_TITLE_MAX_SCALE = headingMaxScale(16, 36);
+/** Row caps: a title may reach 34pt ("Announcements" beside a chevron), a one-line host or URL 28pt, so a site name wraps at word breaks and the host stays readable. */
+export const ROW_TITLE_MAX_SCALE = headingMaxScale(16, 34);
 export const ROW_HOST_MAX_SCALE = headingMaxScale(14, 28);
 
 /**

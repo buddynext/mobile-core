@@ -6,7 +6,7 @@
  * how it changes. Everything else is bookkeeping around that.
  */
 
-import { hasChosenScheme, resolveScheme, type ServerSchemeDefault } from './scheme';
+import { hasChosenScheme, nativeScheme, resolveScheme, type ServerSchemeDefault } from './scheme';
 
 const ALL_SERVER_DEFAULTS: ServerSchemeDefault[] = ['auto', 'light', 'dark'];
 
@@ -74,4 +74,14 @@ describe('the seed applies once, then the member owns it', () => {
     // Boot 2: same owner default 'dark' -> must still be light. The seed is spent.
     expect(resolveScheme('light', 'dark', 'light')).toBe('light');
   });
+});
+
+it.each([
+  ['dark', 'auto', 'dark'],
+  ['light', 'dark', 'light'],
+  [null, 'dark', 'dark'],
+  ['system', 'dark', 'unspecified'],
+  [null, 'auto', 'unspecified'],
+] as const)('the phone\'s own parts: choice %s, site default %s -> %s', (pref, server, expected) => {
+  expect(nativeScheme(pref, server)).toBe(expected);
 });
