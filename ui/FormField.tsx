@@ -15,7 +15,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useUiStrings } from './uiStrings';
 import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 
-export interface FormFieldProps {
+export interface FormFieldProps extends Pick<TextInputProps, 'testID' | 'onBlur' | 'onSubmitEditing' | 'returnKeyType' | 'autoFocus'> {
   label: string;
   value: string;
   onChangeText: (next: string) => void;
@@ -55,6 +55,8 @@ export function FormField({
   editable = true,
   secure = false,
   inputRef,
+  onBlur,
+  ...input
 }: FormFieldProps) {
   const colors = useColors();
   const strings = useUiStrings();
@@ -79,11 +81,15 @@ export function FormField({
       {hint ? <Text style={[styles.hint, { color: colors.ink3 }]}>{hint}</Text> : null}
       <View style={styles.inputRow}>
       <TextInput
+        {...input}
         ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
         placeholder={placeholder}
         accessibilityLabel={label}
         accessibilityHint={[hint, error].filter(Boolean).join('. ') || undefined}

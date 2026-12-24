@@ -37,6 +37,8 @@ export interface ListRowProps {
   subtitleSingleLine?: boolean | 'tail';
   onPress?: () => void;
   accessibilityLabel?: string;
+  /** The chosen row, or the member's own (a leaderboard): tinted, and said to a screen reader. */
+  selected?: boolean;
 }
 
 export function ListRow({
@@ -49,6 +51,7 @@ export function ListRow({
   subtitleSingleLine,
   onPress,
   accessibilityLabel,
+  selected,
 }: ListRowProps) {
   const colors = useColors();
 
@@ -56,7 +59,7 @@ export function ListRow({
   const composedLabel = accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title);
 
   const content = (pressed: boolean) => (
-    <View style={[styles.row, trailing ? styles.rowBeforeTrailing : null, pressed && { backgroundColor: colors.surfaceSunken }]}>
+    <View style={[styles.row, trailing ? styles.rowBeforeTrailing : null, (pressed || selected) && { backgroundColor: colors.surfaceSunken }]}>
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.text}>
         <Text
@@ -88,12 +91,12 @@ export function ListRow({
 
   // A static row is still ONE focus target with the composed label (UX.md §3), it just isn't a button.
   const main = onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={composedLabel} onPress={onPress} style={trailing && !stacked ? styles.grow : null}>
+    <Pressable accessibilityRole="button" accessibilityLabel={composedLabel} accessibilityState={selected === undefined ? undefined : { selected }} onPress={onPress} style={trailing && !stacked ? styles.grow : null}>
       {/* Children function, not a style function: RN 0.88 drops layout from the latter. */}
       {({ pressed }) => content(pressed)}
     </Pressable>
   ) : (
-    <View accessible accessibilityRole="text" accessibilityLabel={composedLabel} style={trailing && !stacked ? styles.grow : null}>
+    <View accessible accessibilityRole="text" accessibilityLabel={composedLabel} accessibilityState={selected === undefined ? undefined : { selected }} style={trailing && !stacked ? styles.grow : null}>
       {content(false)}
     </View>
   );
