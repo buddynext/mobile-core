@@ -86,16 +86,17 @@ export async function startPush({ siteUrl, push, appId, projectId, locale, ask =
     }
     const platform = Platform.OS === 'ios' ? 'ios' : 'android';
     let last = '';
-    const register = async () => {
-      const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+    const register = async (devicePushToken?: Notifications.DevicePushToken) => {
+      const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken });
       if (token && token !== last) {
         last = token;
         await registerPush({ token, app_id: appId, platform, locale }, { siteUrl, push });
       }
     };
     await register();
-    // The device token rotated (restore, reinstall of a dependency): mint and register again.
-    const sub = Notifications.addPushTokenListener(() => void register().catch(() => undefined));
+    // The device token rotated (restore, reinstall of a dependency): mint and register again. Hand on the token
+    // we were given: asking iOS for it fires this listener again, an endless loop that kept the processor busy.
+    const sub = Notifications.addPushTokenListener((device) => void register(device).catch(() => undefined));
     return () => sub.remove();
   } catch {
     // getExpoPushTokenAsync throws on a simulator or without the push entitlement: no push.
