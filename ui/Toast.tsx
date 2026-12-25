@@ -4,7 +4,8 @@
  *
  * Imperative API (`toast('Reported')`) via a host mounted once near the root, matching the
  * ConfirmSheet pattern — any code can acknowledge without threading state through props.
- * A single toast at a time; a new one replaces the current.
+ * A single toast at a time; a new one replaces the current. A host inside a sheet or viewer that
+ * closes hands what it was showing to the host above, so "Saved" outlives the sheet it closed.
  */
 
 import { useColors } from '../theme/ThemeProvider';
@@ -35,6 +36,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [bars, setBars] = useState<Record<string, ToastBar>>({});
   const opacity = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const above = useContext(ToastContext);
+  const showing = useRef<string | null>(null);
+  showing.current = message;
 
   const toast = useCallback<ToastFn>((next) => {
     setMessage(next);
@@ -45,6 +49,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => hosts.add(toast), [toast]);
+
+  useEffect(() => () => {
+    if (showing.current !== null) above?.(showing.current);
+  }, [above]);
 
   // Lift the toast above the keyboard (iOS fires the Will* events before the animation starts).
   useEffect(() => {
