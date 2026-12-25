@@ -376,6 +376,12 @@ warm taps, and hands a push that arrives in front to `onForeground` for an in-ap
 never navigates). `showForegroundPushInApp()` turns the system alert off in front.
 `invalidateForPush(queryClient, data, { keys, fallback })` refreshes exactly what a push names.
 
+**Start cover.** `useStartCover(isMoving)` (ui) is true until the first real page is on screen: draw the splash over
+the navigator while it is, and pass `ready: !covered` to `usePushTaps`.
+
+**Long text.** `useWritingBox(minHeight)` (ui) keeps the line being typed above the keyboard: the box grows, then
+scrolls inside itself.
+
 ## Haptics, reactions and skeletons (1.10.0)
 
 **Haptics.** `haptic('light' | 'success' | 'warning')` from `/ui`, over the optional peer
