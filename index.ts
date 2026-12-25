@@ -98,7 +98,7 @@ export {
 export { resolveButtonTreatment } from './ui/buttonStyle';
 export type { ButtonTreatment, ButtonVariant } from './ui/buttonStyle';
 export { errorView, resolveStaleBar, selectAsyncState, setStaleBarDefault } from './ui/asyncState';
-export { backOrHome } from './ui/navigation';
+export { afterRestart, backOrHome, restartAt } from './ui/navigation';
 export { describeApiError, errorStatus, isNotFound, serverMessage } from './ui/describeApiError';
 export type { ErrorCopy } from './ui/describeApiError';
 export type { BackRouter } from './ui/navigation';

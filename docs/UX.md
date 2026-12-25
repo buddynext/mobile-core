@@ -168,7 +168,7 @@ Loading uses the template's own skeleton (Hero block, ObjectCard, sheet row) at 
 - **Typed text is never lost.** A form over saved data uses `useDraft`, so a reload cannot replace what was typed. Leaving a page with unsaved changes asks "Discard your changes?" through `useLeaveGuard`; nothing changed, or just saved, never asks. A member who was signed out is never held on the page. A page that keeps its own draft does not ask.
 - **A site that will not open here is never a dead end.** The kit's `GateScreen` everywhere: the reason, Open on the website when the app is off, and a way to another site (or Sign out when the app is locked to one).
 - **Text from the site shows as written.** Titles and names pass through `decodeEntities` once, where the answer arrives, never screen by screen. `withPlainNames`, a response interceptor in the API client, does every name.
-- **Nothing traps the member.** Back always leads somewhere (`backOrHome`), an error offers Retry, a removed item says so and offers a way on. A menu for an item appears only once that item has loaded.
+- **Nothing traps the member.** Back always leads somewhere (`backOrHome`), an error offers Retry, a removed item says so and offers a way on. A menu for an item appears only once that item has loaded. Leaving an account or a community closes every page of it (`restartAt`), so swiping back never shows the old one.
 - **Confirm** through `ConfirmSheet`, never `Alert`, which does nothing on the web build.
 
 ## 7. Browsing without signing in
