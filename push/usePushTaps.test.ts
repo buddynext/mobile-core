@@ -7,8 +7,12 @@ const listeners: { tap?: (r: unknown) => void; received?: (n: unknown) => void }
 let lastResponse: unknown = null;
 const cleared = jest.fn();
 
+/** Refs kept between renders: set to a list to render the same hook twice, null for a fresh one each time. */
+let mockRefs: { current: unknown }[] | null = null;
+let mockSlot = 0;
+
 jest.mock('react', () => ({
-  useRef: (value: unknown) => ({ current: value }),
+  useRef: (value: unknown) => (mockRefs ? (mockRefs[mockSlot++] ??= { current: value }) : { current: value }),
   useEffect: (fn: () => void) => fn(),
 }));
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
@@ -39,6 +43,27 @@ describe('usePushTaps', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(onTap).toHaveBeenCalledWith({ type: 'post', id: '1' });
     expect(cleared).toHaveBeenCalled();
+  });
+
+  it('a tap while the app starts waits until it is ready, then is handled once', async () => {
+    lastResponse = { notification: push({ type: 'post', id: '4' }) };
+    const onTap = jest.fn();
+    const render = (ready: boolean) => {
+      mockSlot = 0;
+      usePushTaps({ onTap, ready });
+    };
+    mockRefs = [];
+    render(false);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onTap).not.toHaveBeenCalled();
+
+    lastResponse = null;
+    render(true);
+    render(true);
+    await new Promise((r) => setTimeout(r, 0));
+    mockRefs = null;
+    expect(onTap).toHaveBeenCalledTimes(1);
+    expect(onTap).toHaveBeenCalledWith({ type: 'post', id: '4' });
   });
 
   it('warm tap routes; a push in front goes to the banner, never to navigation', async () => {

@@ -369,7 +369,9 @@ lists them). A skipped app-password revoke is reported as failed. Call `setPushD
 `signOutSite` deletes the row; for a saved site that is not the live session, pass
 `authHeader` (from `authHeaderFor(siteUrl)`) and `LoginScreen`'s `onRemoveSite` hook.
 
-**Three starts.** `usePushTaps({ onTap, onForeground })` reads the tap that cold-started the app,
+Pass `ready: false` until the saved sign-in is read and the first screen is up: a tap is held until then.
+
+**Three starts.** `usePushTaps({ onTap, onForeground, ready })` reads the tap that cold-started the app,
 warm taps, and hands a push that arrives in front to `onForeground` for an in-app banner (it
 never navigates). `showForegroundPushInApp()` turns the system alert off in front.
 `invalidateForPush(queryClient, data, { keys, fallback })` refreshes exactly what a push names.

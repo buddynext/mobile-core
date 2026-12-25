@@ -110,12 +110,32 @@ export interface PushTapHandlers {
   onTap(data: PushData): void;
   /** A push arrived while the app is in front: show a banner, refresh what it names. Never navigate. */
   onForeground?(content: { title: string | null; body: string | null; data: PushData }): void;
+  /**
+   * False while the app starts: a tap is held and handled once this turns true. Before the saved sign-in is read,
+   * a member who is signed in would be told to sign in. Leave out when mounted in the signed-in shell.
+   */
+  ready?: boolean;
 }
 
 /** Wire the three starts. Mount once, in the signed-in shell. */
 export function usePushTaps(handlers: PushTapHandlers): void {
   const latest = useRef(handlers);
   latest.current = handlers;
+  const ready = handlers.ready !== false;
+  const held = useRef<{ data: PushData } | null>(null);
+  const tap = (data: PushData) => {
+    if (latest.current.ready === false) held.current = { data };
+    else latest.current.onTap(data);
+  };
+
+  useEffect(() => {
+    if (!ready || !held.current) {
+      return;
+    }
+    const { data } = held.current;
+    held.current = null;
+    latest.current.onTap(data);
+  }, [ready]);
 
   useEffect(() => {
     // No push taps on web: expo-notifications throws UnavailabilityError there, which broke every app's web build.
@@ -129,11 +149,11 @@ export function usePushTaps(handlers: PushTapHandlers): void {
         return;
       }
       void Notifications.clearLastNotificationResponseAsync();
-      latest.current.onTap(response.notification.request.content.data as PushData);
+      tap(response.notification.request.content.data as PushData);
     });
     const taps = Notifications.addNotificationResponseReceivedListener((response) => {
       void Notifications.clearLastNotificationResponseAsync();
-      latest.current.onTap(response.notification.request.content.data as PushData);
+      tap(response.notification.request.content.data as PushData);
     });
     const received = Notifications.addNotificationReceivedListener((notification) => {
       const { title, body, data } = notification.request.content;
