@@ -133,8 +133,9 @@ export function FormField({
 const styles = StyleSheet.create({
   wrap: { gap: 6, marginBottom: 16 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  label: { fontSize: 13, fontWeight: '600' },
-  counter: { fontSize: 12 },
+  // A long label or large text wraps the label; the counter keeps its whole width.
+  label: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  counter: { fontSize: 12, flexShrink: 0, marginStart: 8 },
   hint: { fontSize: 12, marginTop: -2 },
   input: {
     borderWidth: 1,
