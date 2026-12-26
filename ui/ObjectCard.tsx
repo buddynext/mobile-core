@@ -41,7 +41,7 @@ export interface ObjectCardProps {
   leading?: ReactNode;
   eyebrow?: string;
   /** At most two quiet lines. */
-  meta?: { icon?: LucideIcon; text: string }[];
+  meta?: { icon?: LucideIcon; text: string; /** The icon is a rating star: gold and filled, as in StarRating. */ rating?: boolean }[];
   status?: { text: string; tone?: 'accent' | 'success' | 'warning' | 'danger' };
   /** A price or an age, at the end of the last line. */
   end?: { text: string; tone?: 'success' | 'muted' };
@@ -70,7 +70,7 @@ export function ObjectCard({ title, leading, eyebrow, meta = [], status, end, ac
           </Text>
           {lines.map((line, i) => (
             <View key={i} style={styles.line}>
-              {line.icon ? <line.icon size={14} color={colors.ink3} /> : null}
+              {line.icon ? <line.icon size={14} color={line.rating ? colors.star : colors.ink3} fill={line.rating ? colors.star : 'none'} /> : null}
               <Text style={[styles.meta, { color: colors.ink2 }]} numberOfLines={isLargeText() ? 3 : 1} maxFontSizeMultiplier={ROW_HOST_MAX_SCALE}>
                 {line.text}
               </Text>

@@ -45,6 +45,8 @@ export interface StatusFamily {
   warningBg: string;
   info: string;
   infoBg: string;
+  /** A rating star: gold, never the brown of `warning`. Held to 3:1. */
+  star: string;
 }
 
 export interface Colors extends Neutrals, StatusFamily {
@@ -108,6 +110,7 @@ const LIGHT_STATUS: StatusFamily = {
   warningBg: '#FFFAEB',
   info: '#175CD3',
   infoBg: '#EFF8FF',
+  star: '#C47200',
 };
 
 const DARK_STATUS: StatusFamily = {
@@ -119,6 +122,7 @@ const DARK_STATUS: StatusFamily = {
   warningBg: '#4E1D09',
   info: '#84CAFF',
   infoBg: '#102A56',
+  star: '#FEC84B',
 };
 
 const NEUTRALS: Record<Scheme, Neutrals> = { light: LIGHT, dark: DARK };

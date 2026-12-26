@@ -105,8 +105,14 @@ export function ChoiceField<V extends string>(props: ChoiceFieldProps<V>) {
                   onPress={() => tap(option.value)}
                   style={[styles.option, { borderTopColor: colors.line }, i === 0 && styles.first]}
                 >
+                  {/* A box says that more than one can be picked. */}
+                  {props.multiple ? (
+                    <View style={[styles.box, on ? { borderColor: colors.accent, backgroundColor: colors.accent } : { borderColor: colors.lineStrong }]}>
+                      {on ? <Check size={16} color={colors.accentFg} strokeWidth={3} /> : null}
+                    </View>
+                  ) : null}
                   <Text style={[styles.text, { color: colors.ink }, on && styles.on]}>{option.label}</Text>
-                  {on ? <Check size={20} color={colors.accentInk} strokeWidth={2.5} /> : null}
+                  {on && !props.multiple ? <Check size={20} color={colors.accentInk} strokeWidth={2.5} /> : null}
                 </Pressable>
               );
             })}
@@ -122,4 +128,5 @@ const styles = StyleSheet.create({
   first: { borderTopWidth: 0 },
   text: { flex: 1, fontSize: 16 },
   on: { fontWeight: '600' },
+  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

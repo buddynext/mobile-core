@@ -38,7 +38,7 @@ export function StarRating({ value, onChange, size = 16, label }: StarRatingProp
             onPress={() => onChange(i + 1)}
             style={styles.target}
           >
-            <Star size={32} color={i < value ? colors.warning : colors.lineStrong} fill={i < value ? colors.warning : 'none'} />
+            <Star size={32} color={i < value ? colors.star : colors.lineStrong} fill={i < value ? colors.star : 'none'} />
           </Pressable>
         ))}
       </View>
@@ -51,7 +51,7 @@ export function StarRating({ value, onChange, size = 16, label }: StarRatingProp
         <View key={i}>
           <Star size={size} color={colors.lineStrong} />
           <View style={[styles.filled, { width: size * starFill(value, i) }]}>
-            <Star size={size} color={colors.warning} fill={colors.warning} />
+            <Star size={size} color={colors.star} fill={colors.star} />
           </View>
         </View>
       ))}

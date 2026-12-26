@@ -18,6 +18,7 @@ const ALLOWED: Record<string, string> = {
   'ui/ReactionPicker.tsx#*': 'emoji pinned (allowFontScaling false)',
   'ui/Badge.tsx#badge': 'count pinned (maxFontSizeMultiplier 1)',
   'ui/OptionCard.tsx#check': 'icon-only tick',
+  'ui/ChoiceField.tsx#box': 'checkbox glyph',
   'ui/ScreenHeader.tsx#back': 'icon-only back button',
   'ui/ListSection.tsx#hairline': 'divider',
   'login/LoginScreen.tsx#box': 'checkbox glyph',
