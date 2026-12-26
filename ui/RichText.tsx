@@ -25,7 +25,7 @@ import { Fragment, useMemo, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { useColors } from '../theme/ThemeProvider';
-import { radius, space, type } from '../theme/tokens';
+import { radius, space, text as roles, type } from '../theme/tokens';
 import { openExternal } from '../web/openOnWebsite';
 import { CachedImage } from './CachedImage';
 import { headingMaxScale } from './largeText';
@@ -78,7 +78,8 @@ export interface RichTextProps {
   style?: StyleProp<TextStyle>;
 }
 
-const HEADING = { 1: type.title1, 2: type.title2, 3: type.title3, 4: type.headline, 5: type.callout, 6: type.body } as const;
+// Content sits under a section title, so its headings never outgrow one.
+const HEADING = { 1: roles.sectionTitle, 2: roles.sectionTitle, 3: roles.cardTitle, 4: roles.cardTitle, 5: type.body, 6: type.body } as const;
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 export function RichText({

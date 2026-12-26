@@ -4,6 +4,7 @@
  * the plain `AvailableOnWebsite` text instead of a control that cannot work.
  */
 
+import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react-native';
 
 import { useColors } from '../theme/ThemeProvider';
@@ -18,11 +19,13 @@ export interface WebsiteRowProps {
   path: string;
   /** Row title; defaults to the kit's "Open on the website". */
   title?: string;
+  /** An IconDisc, where the rows around it have one. */
+  leading?: ReactNode;
   /** e2e id for the plain-text fallback (see `AvailableOnWebsite`). */
   testID?: string;
 }
 
-export function WebsiteRow({ siteUrl, path, title, testID }: WebsiteRowProps) {
+export function WebsiteRow({ siteUrl, path, title, leading, testID }: WebsiteRowProps) {
   const colors = useColors();
   const strings = useUiStrings();
   if (!resolveWebsiteUrl(siteUrl, path)) {
@@ -32,6 +35,7 @@ export function WebsiteRow({ siteUrl, path, title, testID }: WebsiteRowProps) {
     <ListRow
       title={title ?? strings.openOnWebsite}
       subtitle={title ? strings.openOnWebsite : undefined}
+      leading={leading}
       accessory={<ExternalLink size={20} color={colors.ink3} />}
       onPress={() => void openOnWebsite(siteUrl, path)}
     />

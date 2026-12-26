@@ -104,10 +104,11 @@ it('draws a pre verbatim in a horizontal scroller', () => {
   expect(flat(text?.props.style)).toMatchObject({ fontFamily: 'Menlo', color: 'ink', writingDirection: 'ltr' });
 });
 
-it('marks h1-h6 as headers, h1 largest', () => {
-  const heads = walk(RichText({ html: '<h1>a</h1><h2>b</h2><h6>c</h6>' })).filter((e) => e.props.accessibilityRole === 'header');
+it('marks h1-h6 as headers, none larger than a section title', () => {
+  const heads = walk(RichText({ html: '<h1>a</h1><h3>b</h3><h6>c</h6>' })).filter((e) => e.props.accessibilityRole === 'header');
   const sizes = heads.map((h) => flat(h.props.style).fontSize as number);
   expect(sizes).toHaveLength(3);
+  expect(sizes[0]).toBe(17);
   expect(sizes[0]).toBeGreaterThan(sizes[1]);
   expect(sizes[1]).toBeGreaterThan(sizes[2]);
 });
