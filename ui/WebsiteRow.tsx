@@ -34,8 +34,9 @@ export function WebsiteRow({ siteUrl, path, title, leading, testID }: WebsiteRow
   return (
     <ListRow
       title={title ?? strings.openOnWebsite}
-      subtitle={title ? strings.openOnWebsite : undefined}
       leading={leading}
+      // The icon says it to the eye.
+      accessibilityLabel={title ? `${title}, ${strings.openOnWebsite}` : undefined}
       accessory={<ExternalLink size={20} color={colors.ink3} />}
       onPress={() => void openOnWebsite(siteUrl, path)}
     />

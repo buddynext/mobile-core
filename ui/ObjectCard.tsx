@@ -70,7 +70,7 @@ export function ObjectCard({ title, leading, eyebrow, meta = [], status, end, ac
           </Text>
           {lines.map((line, i) => (
             <View key={i} style={styles.line}>
-              {line.icon ? <line.icon size={14} color={line.rating ? colors.star : colors.ink3} fill={line.rating ? colors.star : 'none'} /> : null}
+              {line.icon ? <line.icon size={14} color={line.rating ? colors.star : colors.ink3} fill={line.rating ? colors.starFill : 'none'} /> : null}
               <Text style={[styles.meta, { color: colors.ink2 }]} numberOfLines={isLargeText() ? 3 : 1} maxFontSizeMultiplier={ROW_HOST_MAX_SCALE}>
                 {line.text}
               </Text>
