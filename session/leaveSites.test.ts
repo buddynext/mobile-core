@@ -16,3 +16,28 @@ it('removes every saved community, and names only those with a sign-in', async (
   // The device row goes too, in an app that never got as far as starting push.
   expect(signOutCleanups().map(([name]) => name)).toContain('push-token');
 });
+
+it('waits for the start-up load, which would save the member again', async () => {
+  let status = 'unknown';
+  const listeners = new Set<() => void>();
+  const removed: string[] = [];
+  const leaving = leaveSites({
+    siteUrls: ['https://a.example'],
+    session: {
+      getState: () => ({ status }),
+      subscribe: (changed) => {
+        listeners.add(changed);
+        return () => listeners.delete(changed);
+      },
+    },
+    signedIn: async () => true,
+    removeSite: async (url) => void removed.push(url),
+  });
+  await new Promise((done) => setTimeout(done, 0));
+  expect(removed).toEqual([]);
+  status = 'authed';
+  listeners.forEach((changed) => changed());
+  expect(await leaving).toEqual(['https://a.example']);
+  expect(removed).toEqual(['https://a.example']);
+  expect(listeners.size).toBe(0);
+});
