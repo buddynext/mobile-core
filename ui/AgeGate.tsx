@@ -16,7 +16,7 @@ import { answerFromRange, MIN_AGE, oldEnough, phoneKnowsAge, readAnswer, storedA
 import { openAppStorage } from '../offline/runtime';
 import { useColors } from '../theme/ThemeProvider';
 import { text } from '../theme/tokens';
-import { openPage } from '../web/openOnWebsite';
+import { openOnWebsite, openPage } from '../web/openOnWebsite';
 import { Button } from './Button';
 import { birthText } from './dateFieldModel';
 import { IconDisc } from './Fact';
@@ -26,6 +26,8 @@ import { Section } from './ListSection';
 import { getUiLocale, useUiStrings } from './uiStrings';
 
 const KEY = 'age-check';
+/** The communities a refusal signed out of, for the links under it. */
+const LEFT_KEY = 'age-check-left';
 
 export interface AgeGateProps {
   children: ReactNode;
@@ -35,6 +37,8 @@ export interface AgeGateProps {
   privacyUrl?: string | null;
   /** The answer an app kept itself before it used this one. Read once, when there is none here. */
   earlierAnswer?: () => Promise<string | null>;
+  /** Sign out of every community (`leaveSites`), so a refused member gets no more notifications. Resolves which. */
+  leave?: () => Promise<string[]>;
 }
 
 interface AgeRangeModule {
@@ -61,7 +65,10 @@ async function readSaved(earlierAnswer: AgeGateProps['earlierAnswer']): Promise<
   }
 }
 
-export function AgeGate({ children, waiting, privacyUrl, earlierAnswer }: AgeGateProps) {
+/** `https://club.example/community` as `club.example/community`. */
+const siteName = (siteUrl: string) => siteUrl.replace(/^https?:\/\//, '');
+
+export function AgeGate({ children, waiting, privacyUrl, earlierAnswer, leave }: AgeGateProps) {
   const colors = useColors();
   const strings = useUiStrings();
   const insets = useSafeAreaInsets();
@@ -69,6 +76,7 @@ export function AgeGate({ children, waiting, privacyUrl, earlierAnswer }: AgeGat
   const [month, setMonth] = useState('');
   const [year, setYear] = useState('');
   const [asking, setAsking] = useState(false);
+  const [left, setLeft] = useState<string[]>([]);
 
   const record = (answer: AgeAnswer) => {
     setState(answer);
@@ -93,6 +101,25 @@ export function AgeGate({ children, waiting, privacyUrl, earlierAnswer }: AgeGat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // At every start too, not only at the refusal: a sign-out cut short is finished.
+  useEffect(() => {
+    if (state !== 'refused' || !leave) return;
+    let live = true;
+    void (async () => {
+      const storage = openAppStorage();
+      const before = JSON.parse((await storage.getItem(LEFT_KEY)) ?? '[]') as string[];
+      if (live) setLeft(before);
+      const all = [...new Set([...before, ...(await leave())])];
+      if (live) setLeft(all);
+      await storage.setItem(LEFT_KEY, JSON.stringify(all));
+    })().catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // Once per refusal: a new `leave` function is the same sign-out.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
   if (state === 'passed') return <>{children}</>;
   if (state === 'waiting') return <>{waiting ?? <View style={[styles.fill, { backgroundColor: colors.bg }]} />}</>;
 
@@ -109,7 +136,7 @@ export function AgeGate({ children, waiting, privacyUrl, earlierAnswer }: AgeGat
 
   const page =
     state === 'refused'
-      ? { icon: ShieldX, title: strings.ageRefusedTitle, body: '' }
+      ? { icon: ShieldX, title: strings.ageRefusedTitle, body: left.length ? strings.ageSignedOut : '' }
       : { icon: CalendarDays, title: strings.ageTitle, body: state === 'readBack' ? strings.ageReadBack : strings.ageBody };
 
   return (
@@ -127,6 +154,9 @@ export function AgeGate({ children, waiting, privacyUrl, earlierAnswer }: AgeGat
         {state === 'refused' ? (
           <View style={styles.actions}>
             {phoneKnowsAge(Platform.OS, Platform.Version) ? <Button block label={strings.ageCheckAgain} busy={asking} onPress={() => void checkAgain()} /> : null}
+            {left.map((siteUrl) => (
+              <Button key={siteUrl} block variant="secondary" label={strings.ageOpenSite.replace('{site}', siteName(siteUrl))} onPress={() => void openOnWebsite(siteUrl, '/')} />
+            ))}
             {privacyUrl ? <Button block variant="ghost" label={strings.agePrivacy} onPress={() => void openPage(privacyUrl)} /> : null}
           </View>
         ) : null}

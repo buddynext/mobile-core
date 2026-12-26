@@ -66,6 +66,10 @@ export interface UiStrings {
   ageRefusedTitle: string;
   ageCheckAgain: string;
   agePrivacy: string;
+  /** Under the refusal, when the member was signed in. */
+  ageSignedOut: string;
+  /** The button to that community's website. {site}. */
+  ageOpenSite: string;
   gateOfflineTitle: string;
   gateOfflineMessage: string;
   gateWrongSiteTitle: string;
@@ -216,6 +220,8 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   ageRefusedTitle: 'You need to be 16 or older to use this app.',
   ageCheckAgain: 'Check again',
   agePrivacy: 'Privacy policy',
+  ageSignedOut: 'You are signed out on this phone. To delete your account, sign in on the website.',
+  ageOpenSite: 'Open {site}',
   gateOfflineTitle: 'We could not reach this site',
   gateOfflineMessage: 'Check your connection and try again.',
   gateWrongSiteTitle: 'This site is not set up for the {product} app',

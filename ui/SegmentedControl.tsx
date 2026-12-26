@@ -3,9 +3,11 @@
  * Followers / Following, All / Requests). Not navigation: the screen stays, its content swaps.
  * Each segment is a 44pt tab with its selected state announced to screen readers.
  */
+import { centredOffset } from './chipRowModel';
+import { useIsRTL } from './useIsRTL';
 import { isLargeText, SEGMENT_LABEL_MAX_SCALE } from './largeText';
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useColors } from '../theme/ThemeProvider';
 
 export interface Segment<K extends string> {
@@ -30,6 +32,22 @@ export interface SegmentedControlProps<K extends string> {
 export function SegmentedControl<K extends string>({ segments, value, onChange, variant = 'pill', scroll }: SegmentedControlProps<K>) {
   const colors = useColors();
   const underline = variant === 'underline';
+  const isRTL = useIsRTL();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const boxes = useRef(new Map<string, { x: number; width: number }>());
+  const viewport = useRef(0);
+  const content = useRef(0);
+  // The chosen tab is brought into view: chosen at the edge it would stay half off the screen.
+  const reveal = useCallback(
+    (animated: boolean) => {
+      const box = boxes.current.get(value);
+      // Browsers count a right-to-left scroll from the other end, so the bar stays where it is there.
+      if (!scroll || !box || !viewport.current || !content.current || (isRTL && Platform.OS === 'web')) return;
+      scroller.current?.scrollTo({ x: centredOffset(box, viewport.current, content.current), animated });
+    },
+    [scroll, value, isRTL]
+  );
+  useEffect(() => reveal(true), [reveal]);
   const bar = (
     <View
       accessibilityRole="tablist"
@@ -51,6 +69,7 @@ export function SegmentedControl<K extends string>({ segments, value, onChange, 
             accessibilityState={{ selected: on }}
             accessibilityLabel={s.count != null ? `${s.label}, ${s.count}` : s.label}
             onPress={() => !on && onChange(s.key)}
+            onLayout={scroll ? ({ nativeEvent: { layout } }) => void boxes.current.set(s.key, layout) : undefined}
             style={[
               styles.segment,
               scroll && styles.ownWidth,
@@ -70,7 +89,20 @@ export function SegmentedControl<K extends string>({ segments, value, onChange, 
     </View>
   );
   return scroll ? (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.grow}>
+    <ScrollView
+      ref={scroller}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.grow}
+      onLayout={(e) => {
+        viewport.current = e.nativeEvent.layout.width;
+        reveal(false);
+      }}
+      onContentSizeChange={(width) => {
+        content.current = width;
+        reveal(false);
+      }}
+    >
       {bar}
     </ScrollView>
   ) : (

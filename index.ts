@@ -302,6 +302,7 @@ export {
 export type { UnauthorizedHandlerOptions } from './session/unauthorized';
 export { registerSignOutCleanup } from './session/cleanup';
 export type { CleanupContext, SignOutCleanup } from './session/cleanup';
+export { leaveSites } from './session/leaveSites';
 export { signOutSite, switchSite } from './session/signOutSite';
 export type {
   ClearableQueryClient,
