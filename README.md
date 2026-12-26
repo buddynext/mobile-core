@@ -166,7 +166,8 @@ profile (set it per build profile in `eas.json`); unset means `default`.
 
 `formatInSiteZone(utcIso, config.time)` renders in the site's WordPress timezone (or its
 bare `gmt_offset`), `serverNow(server_utc, receivedAt)` and `countdown(target, now)` run on
-the server's clock, and `weekStart(locale)` gives 0 (Sunday), 1 (Monday) or 6 (Saturday).
+the server's clock, and `weekStart(locale)` gives 0 (Sunday), 1 (Monday) or 6 (Saturday). `openNow(week, zones, now)` says whether a place
+is open by its own clock and when that changes; null means it cannot be known, so say nothing.
 
 ## Entity types (1.6.0)
 
