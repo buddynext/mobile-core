@@ -32,7 +32,7 @@ interface ChipRowBase<V extends string> {
   options: ChipOption<V>[];
   /** What the row chooses ("Job type"); read before the pills. */
   accessibilityLabel: string;
-  /** Drawn before the first pill and scrolling with it, e.g. a Filters button. */
+  /** Drawn before the first pill and scrolling with it, e.g. a Filters button. With no `options`, a row of your own buttons. */
   leading?: ReactNode;
   /** Side padding of the parent to cancel. Default 16. */
   inset?: number;
@@ -131,36 +131,39 @@ export function ChipRow<V extends string>(props: ChipRowProps<V>) {
       contentContainerStyle={[styles.content, { paddingHorizontal: edge }]}
     >
       {leading}
-      <View
-        accessibilityRole={props.multiple ? undefined : 'radiogroup'}
-        accessibilityLabel={accessibilityLabel}
-        style={styles.content}
-        onLayout={(e) => {
-          groupX.current = e.nativeEvent.layout.x;
-          reveal(false);
-        }}
-      >
-        {options.map((option) => {
-          const on = chosen.includes(option.value);
-          return (
-            <Pressable
-              key={option.value}
-              accessibilityRole={props.multiple ? 'checkbox' : 'radio'}
-              accessibilityState={{ checked: on }}
-              aria-checked={on}
-              accessibilityLabel={option.count === undefined ? option.label : `${option.label}, ${option.count}`}
-              onPress={() => press(option.value)}
-              onLayout={(e) => {
-                const { x, width } = e.nativeEvent.layout;
-                boxes.current.set(option.value, { x, width });
-              }}
-              style={styles.target}
-            >
-              <ChipPill label={option.label} selected={on} count={option.count} icon={option.icon} />
-            </Pressable>
-          );
-        })}
-      </View>
+      {/* No group when the row only holds the caller's own buttons. */}
+      {options.length > 0 ? (
+        <View
+          accessibilityRole={props.multiple ? undefined : 'radiogroup'}
+          accessibilityLabel={accessibilityLabel}
+          style={styles.content}
+          onLayout={(e) => {
+            groupX.current = e.nativeEvent.layout.x;
+            reveal(false);
+          }}
+        >
+          {options.map((option) => {
+            const on = chosen.includes(option.value);
+            return (
+              <Pressable
+                key={option.value}
+                accessibilityRole={props.multiple ? 'checkbox' : 'radio'}
+                accessibilityState={{ checked: on }}
+                aria-checked={on}
+                accessibilityLabel={option.count === undefined ? option.label : `${option.label}, ${option.count}`}
+                onPress={() => press(option.value)}
+                onLayout={(e) => {
+                  const { x, width } = e.nativeEvent.layout;
+                  boxes.current.set(option.value, { x, width });
+                }}
+                style={styles.target}
+              >
+                <ChipPill label={option.label} selected={on} count={option.count} icon={option.icon} />
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </ScrollView>
     {more ? (
       <View pointerEvents="none" style={styles.fade}>
