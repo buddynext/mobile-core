@@ -13,6 +13,9 @@ export function headingMaxScale(fontSize: number, ceilingPt = 48): number {
   return ceilingPt / fontSize;
 }
 
+/** The line right under a page's title: at the largest sizes it stops before the title does (48pt), so it never outgrows it. Still over 2.5x. */
+export const LEAD_MAX_SCALE = headingMaxScale(15, 40);
+
 /** Row caps: a title may reach 34pt ("Announcements" beside a chevron), a one-line host or URL 28pt, so a site name wraps at word breaks and the host stays readable. */
 export const ROW_TITLE_MAX_SCALE = headingMaxScale(16, 34);
 export const ROW_HOST_MAX_SCALE = headingMaxScale(14, 28);

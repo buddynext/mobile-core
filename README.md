@@ -572,6 +572,7 @@ navigator, so guests and opened links wait behind it. The rule is 16 or older (`
 - The iPhone is asked first, on iOS 26 and newer. It needs `npx expo install expo-age-range`, the entitlement
   `com.apple.developer.declared-age-range: true` in `ios.entitlements`, and a new build. Without them, on an older
   iPhone, on Android and on web, the member is asked for the month and year of birth.
+- When the iPhone does not answer within 10 seconds, the member is asked too. Whichever answer comes first counts.
 - Kept on the phone: `passed`, or `refused` with its day. A refusal ends after 12 months, or when the phone says so.
 - `leave={() => leaveSites({ siteUrls, session, signedIn, removeSite })}`: a refusal signs the phone out of every saved
   community, so notifications stop and stored content is wiped. The refusal then links to each website, where the
