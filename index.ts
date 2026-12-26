@@ -262,6 +262,8 @@ export { DEFAULT_CONTENT_SCHEMES, decodeEntities, firstUrl, htmlToText, linkifyT
 export type { ContentScheme, RichBlock, RichInline, TextSegment } from './ui/richTextModel';
 
 // Site time: the site's zone, the server's clock, the locale's week start.
+export { minutesOfDay, openNow } from './format/openingHours';
+export type { OpeningHoursDay, OpenNow } from './format/openingHours';
 export { countdown, formatInSiteZone, serverNow, weekStart } from './format/siteTime';
 export type { Countdown } from './format/siteTime';
 
