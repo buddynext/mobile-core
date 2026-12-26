@@ -573,7 +573,7 @@ navigator, so guests and opened links wait behind it. The rule is 16 or older (`
   `com.apple.developer.declared-age-range: true` in `ios.entitlements`, and a new build. Without them, on an older
   iPhone, on Android and on web, the member is asked for the month and year of birth.
 - Kept on the phone: `passed`, or `refused` with its day. A refusal ends after 12 months, or when the phone says so.
-- `leave={() => leaveSites({ siteUrls, signedIn, removeSite })}`: a refusal signs the phone out of every saved
+- `leave={() => leaveSites({ siteUrls, session, signedIn, removeSite })}`: a refusal signs the phone out of every saved
   community, so notifications stop and stored content is wiped. The refusal then links to each website, where the
   member can delete the account.
 - Strings to translate: the `age…` keys of `UiStrings`.
