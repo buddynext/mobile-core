@@ -100,6 +100,8 @@ export type { UiStrings } from './uiStrings';
 export type { ButtonVariant } from './buttonStyle';
 
 // 1.6.0: the product gate screen and the website hand-off.
+export { AgeGate } from './AgeGate';
+export type { AgeGateProps } from './AgeGate';
 export { GateScreen } from './GateScreen';
 export type { GateScreenProps } from './GateScreen';
 export { AvailableOnWebsite } from './AvailableOnWebsite';

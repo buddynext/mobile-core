@@ -33,6 +33,9 @@ export interface FactProps {
   accessibilityLabel?: string;
 }
 
+/** One line is 24pt high: the rest of the 44pt target lies outside it, so a list of facts stays even. */
+const TAP_SLOP = { top: (layout.tap - 24) / 2, bottom: (layout.tap - 24) / 2 };
+
 export function Fact({ icon: Icon, text, note, tone, onPress, action, accessibilityLabel }: FactProps) {
   const colors = useColors();
   const tint = tone && tone !== 'accent' ? colors[tone] : onPress || tone ? colors.accentInk : undefined;
@@ -49,7 +52,7 @@ export function Fact({ icon: Icon, text, note, tone, onPress, action, accessibil
     </View>
   );
   const main = onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.tap, note || action ? null : styles.level]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={TAP_SLOP}>
       {body}
     </Pressable>
   ) : (
@@ -70,9 +73,6 @@ const styles = StyleSheet.create({
   disc: { alignItems: 'center', justifyContent: 'center' },
   fact: { flexDirection: 'row', alignItems: 'flex-start', gap: layout.innerGap },
   icon: { width: 24, minHeight: 24, alignItems: 'center', justifyContent: 'center' },
-  tap: { minHeight: layout.tap, justifyContent: 'center' },
-  // One line in a 44pt box: the extra height is not a gap, so a list of facts stays even.
-  level: { marginVertical: -(layout.tap - 24) / 2 },
   // Never beside the words: iOS squeezes them instead of wrapping the row, at large text down to nothing.
   withAction: { gap: layout.titleGap },
   action: { flexDirection: 'row', paddingStart: 24 + layout.innerGap },

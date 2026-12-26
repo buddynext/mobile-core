@@ -564,6 +564,20 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   `<StarRating value={stars} onChange={setStars} label={t('yourRating')} />` is the input, 44pt a star (`/ui`).
   New strings to translate: `clearSearch` and `ratingOutOf` (`{value}`, `{max}`).
 
+## Age check
+
+`<AgeGate waiting={<Splash />} privacyUrl={…}>` (`/ui`) goes around the whole app, inside the theme and outside the
+navigator, so guests and opened links wait behind it. The rule is 16 or older (`gate/ageRule.ts`).
+
+- The iPhone is asked first, on iOS 26 and newer. It needs `npx expo install expo-age-range`, the entitlement
+  `com.apple.developer.declared-age-range: true` in `ios.entitlements`, and a new build. Without them, on an older
+  iPhone, on Android and on web, the member is asked for the month and year of birth.
+- Kept on the phone: `passed`, or `refused` with its day. A refusal ends after 12 months, or when the phone says so.
+- `leave={() => leaveSites({ siteUrls, signedIn, removeSite })}`: a refusal signs the phone out of every saved
+  community, so notifications stop and stored content is wiped. The refusal then links to each website, where the
+  member can delete the account.
+- Strings to translate: the `age…` keys of `UiStrings`.
+
 ## Checking native peers
 
 Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile-core-check-peers && tsc --noEmit`). Run from the app root, it exits non-zero and lists every required peer of the kit that is missing from your `dependencies` or installed outside the kit's range; optional peers are only listed. Required peers are every native module the kit loads at start (`expo-crypto`, `expo-secure-store`, `expo-web-browser`, `react-native-safe-area-context`, `lucide-react-native`); optional ones are loaded lazily or only by an opt-in entry (`/push`, `/i18n`, `/offline`).

@@ -54,6 +54,22 @@ export interface UiStrings {
   /** uploadRefusal: type the site does not accept. Placeholder: {name}. */
   uploadWrongType: string;
   /** App gate (1.6.0). Placeholder {product}: the product name from the brand profile. */
+  /** AgeGate. The question never names the age. */
+  ageTitle: string;
+  ageBody: string;
+  ageMonth: string;
+  ageYear: string;
+  ageYearHint: string;
+  ageContinue: string;
+  ageReadBack: string;
+  ageEdit: string;
+  ageRefusedTitle: string;
+  ageCheckAgain: string;
+  agePrivacy: string;
+  /** Under the refusal, when the member was signed in. */
+  ageSignedOut: string;
+  /** The button to that community's website. {site}. */
+  ageOpenSite: string;
   gateOfflineTitle: string;
   gateOfflineMessage: string;
   gateWrongSiteTitle: string;
@@ -193,6 +209,19 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   notFoundMessage: 'This may have been removed or never existed.',
   uploadTooLarge: '{name} is too large (this community allows up to {size}).',
   uploadWrongType: '{name}: this community does not accept this file type.',
+  ageTitle: 'When were you born?',
+  ageBody: 'We ask everyone once. Your date of birth is not saved and not sent to anyone.',
+  ageMonth: 'Month',
+  ageYear: 'Year',
+  ageYearHint: 'Four digits',
+  ageContinue: 'Continue',
+  ageReadBack: 'Is this right?',
+  ageEdit: 'Change it',
+  ageRefusedTitle: 'You need to be 16 or older to use this app.',
+  ageCheckAgain: 'Check again',
+  agePrivacy: 'Privacy policy',
+  ageSignedOut: 'You are signed out on this phone. To delete your account, sign in on the website.',
+  ageOpenSite: 'Open {site}',
   gateOfflineTitle: 'We could not reach this site',
   gateOfflineMessage: 'Check your connection and try again.',
   gateWrongSiteTitle: 'This site is not set up for the {product} app',
