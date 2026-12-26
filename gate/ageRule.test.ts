@@ -1,4 +1,4 @@
-import { answerFromRange, oldEnough, phoneKnowsAge, readAnswer, storedAnswer, validBirth } from './ageRule';
+import { answerFromRange, oldEnough, PHONE_PATIENCE_MS, phoneKnowsAge, readAnswer, storedAnswer, validBirth, whileSlow } from './ageRule';
 
 const now = new Date(2026, 11, 26, 12);
 
@@ -46,4 +46,25 @@ it('keeps one word, and ends a refusal after 12 months', () => {
   // From an app that asked for a higher age.
   expect(readAnswer('refused')).toBeNull();
   expect(readAnswer(null)).toBeNull();
+});
+
+it('says once that the phone is slow, and still takes a late answer', async () => {
+  jest.useFakeTimers();
+  try {
+    const slow = jest.fn();
+    let answer: (value: string) => void = () => undefined;
+    const asked = whileSlow(new Promise<string>((resolve) => { answer = resolve; }), slow);
+    jest.advanceTimersByTime(PHONE_PATIENCE_MS - 1);
+    expect(slow).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(60_000);
+    expect(slow).toHaveBeenCalledTimes(1);
+    answer('passed');
+    expect(await asked).toBe('passed');
+
+    expect(await whileSlow(Promise.resolve('refused'), slow)).toBe('refused');
+    jest.advanceTimersByTime(60_000);
+    expect(slow).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
 });

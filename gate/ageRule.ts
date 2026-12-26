@@ -33,6 +33,19 @@ export function phoneKnowsAge(os: string, version: string | number): boolean {
   return os === 'ios' && parseInt(String(version), 10) >= 26;
 }
 
+/** The phone may stay silent (its age sheet closed itself on a phone without an account): after this long the member can go on without it. */
+export const PHONE_PATIENCE_MS = 10_000;
+
+/** Waits for `asked`, however long it takes, and calls `onSlow` once when it has not ended after `ms`. */
+export async function whileSlow<T>(asked: Promise<T>, onSlow: () => void, ms = PHONE_PATIENCE_MS): Promise<T> {
+  const timer = setTimeout(onSlow, ms);
+  try {
+    return await asked;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function storedAnswer(answer: AgeAnswer, now: Date = new Date()): string {
   return answer === 'passed' ? answer : `refused:${now.toISOString().slice(0, 10)}`;
 }

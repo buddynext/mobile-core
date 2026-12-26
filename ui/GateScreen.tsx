@@ -13,7 +13,7 @@ import type { ProductGateStatus } from '../gate/productGate';
 import { useColors } from '../theme/ThemeProvider';
 import { Button } from './Button';
 import { IconDisc } from './Fact';
-import { headingMaxScale } from './largeText';
+import { headingMaxScale, LEAD_MAX_SCALE } from './largeText';
 import { useUiStrings } from './uiStrings';
 
 export interface GateScreenProps {
@@ -45,7 +45,7 @@ export function GateScreen({ status, productName, onRetry, onOpenWebsite, otherA
       <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(20)}>
         {copy.title}
       </Text>
-      <Text style={[styles.body, { color: colors.ink3 }]}>{copy.message}</Text>
+      <Text style={[styles.body, { color: colors.ink3 }]} maxFontSizeMultiplier={LEAD_MAX_SCALE}>{copy.message}</Text>
       {copy.retry && onRetry ? (
         <View style={styles.action}>
           <Button label={strings.retry} variant="primary" onPress={onRetry} />

@@ -44,7 +44,7 @@ import { isRenderable } from '../ui/avatarUri';
 import { Button } from '../ui/Button';
 import { CachedImage } from '../ui/CachedImage';
 import { FormField } from '../ui/FormField';
-import { headingMaxScale } from '../ui/largeText';
+import { headingMaxScale, LEAD_MAX_SCALE } from '../ui/largeText';
 import { useUiStrings } from '../ui/uiStrings';
 import { openAppStorage } from '../offline/runtime';
 import {
@@ -401,7 +401,7 @@ function LoginPage({
             <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(24)}>
               {lockedSiteUrl ? (savedSites.find((s) => s.siteUrl === lockedSiteUrl)?.name || siteHost(lockedSiteUrl)) : strings.loginSiteTitle}
             </Text>
-            {lockedSiteUrl ? null : <Text style={[styles.body, { color: colors.ink3 }]}>{strings.loginSiteMessage.replace('{product}', product.name)}</Text>}
+            {lockedSiteUrl ? null : <Text style={[styles.body, { color: colors.ink3 }]} maxFontSizeMultiplier={LEAD_MAX_SCALE}>{strings.loginSiteMessage.replace('{product}', product.name)}</Text>}
             {lockedSiteUrl ? null : (
               <FormField
                 label={strings.loginSiteLabel}

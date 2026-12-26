@@ -3,16 +3,16 @@
  *
  *   <AgeGate waiting={<Splash />}><Stack /></AgeGate>
  *
- * The iPhone is asked first (iOS 26 and newer). When it gives no answer, the member is asked for the month and
+ * The iPhone is asked first (iOS 26 and newer). When it gives no answer, or not within 10 seconds, the member is asked for the month and
  * year of birth, in words that do not name the age. The answer stays on this phone (`gate/ageRule.ts`).
  */
 
 import { CalendarDays, ShieldX } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { answerFromRange, MIN_AGE, oldEnough, phoneKnowsAge, readAnswer, storedAnswer, validBirth, type AgeAnswer } from '../gate/ageRule';
+import { answerFromRange, MIN_AGE, oldEnough, phoneKnowsAge, readAnswer, storedAnswer, validBirth, whileSlow, type AgeAnswer } from '../gate/ageRule';
 import { openAppStorage } from '../offline/runtime';
 import { useColors } from '../theme/ThemeProvider';
 import { text } from '../theme/tokens';
@@ -21,7 +21,7 @@ import { Button } from './Button';
 import { birthText } from './dateFieldModel';
 import { IconDisc } from './Fact';
 import { FormField } from './FormField';
-import { headingMaxScale } from './largeText';
+import { headingMaxScale, LEAD_MAX_SCALE } from './largeText';
 import { Section } from './ListSection';
 import { getUiLocale, useUiStrings } from './uiStrings';
 
@@ -78,7 +78,11 @@ export function AgeGate({ children, waiting, privacyUrl, earlierAnswer, leave }:
   const [asking, setAsking] = useState(false);
   const [left, setLeft] = useState<string[]>([]);
 
+  /** The first answer counts: the phone's may still come while the member fills in ours. */
+  const answered = useRef(false);
+
   const record = (answer: AgeAnswer) => {
+    answered.current = true;
     setState(answer);
     // Not saved: asked again at the next start, which is safe.
     void Promise.resolve().then(() => openAppStorage().setItem(KEY, storedAnswer(answer))).catch(() => undefined);
@@ -88,11 +92,17 @@ export function AgeGate({ children, waiting, privacyUrl, earlierAnswer, leave }:
     let live = true;
     void (async () => {
       const saved = await readSaved(earlierAnswer);
-      const phone = saved ? null : await askPhone();
       if (!live) return;
-      if (saved) setState(saved);
-      else if (phone) record(phone);
-      else setState('question');
+      if (saved) {
+        setState(saved);
+        return;
+      }
+      const ask = () => {
+        if (live) setState((s) => (s === 'waiting' ? 'question' : s));
+      };
+      const phone = await whileSlow(askPhone(), ask);
+      if (!phone) ask();
+      else if (live && !answered.current) record(phone);
     })();
     return () => {
       live = false;
@@ -130,7 +140,7 @@ export function AgeGate({ children, waiting, privacyUrl, earlierAnswer, leave }:
   const checkAgain = async () => {
     setAsking(true);
     // Only the phone can end a refusal early, never a second try at our own question.
-    if ((await askPhone()) === 'passed') record('passed');
+    if ((await whileSlow(askPhone(), () => setAsking(false))) === 'passed') record('passed');
     setAsking(false);
   };
 
@@ -140,15 +150,15 @@ export function AgeGate({ children, waiting, privacyUrl, earlierAnswer, leave }:
       : { icon: CalendarDays, title: strings.ageTitle, body: state === 'readBack' ? strings.ageReadBack : strings.ageBody };
 
   return (
-    // The number pad has no Done key, so Continue stays above it.
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.fill, { backgroundColor: colors.bg }]}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
+    // The number pad has no Done key, so Continue stays above it. The top inset is outside the scroll view, so large text never runs under the clock.
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.fill, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, { paddingTop: 24, paddingBottom: insets.bottom + 24 }]}>
         <View style={styles.head}>
           <IconDisc icon={page.icon} size={64} />
           <Text accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(22)} style={[text.heroTitle, styles.center, { color: colors.ink }]}>
             {page.title}
           </Text>
-          {page.body ? <Text style={[text.body, styles.center, { color: colors.ink2 }]}>{page.body}</Text> : null}
+          {page.body ? <Text maxFontSizeMultiplier={LEAD_MAX_SCALE} style={[text.body, styles.center, { color: colors.ink2 }]}>{page.body}</Text> : null}
         </View>
 
         {state === 'refused' ? (

@@ -9,7 +9,7 @@
 
 import { drawIcon } from './drawIcon';
 import { Button } from './Button';
-import { headingMaxScale } from './largeText';
+import { headingMaxScale, LEAD_MAX_SCALE } from './largeText';
 import { Shimmer, SkeletonBlock } from './skeletons';
 import { useKeyboardVisible } from './useKeyboardVisible';
 import { useUiStrings } from './uiStrings';
@@ -118,7 +118,7 @@ export function EmptyState({ title, message, icon, action }: EmptyStateProps) {
     <StateBody>
       {icon ? <View style={[styles.icon, styles.disc, { backgroundColor: colors.surface, borderColor: colors.line }]}>{drawIcon(icon, { color: colors.accentInk, size: 28 })}</View> : null}
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{title}</Text>
-      {message ? <Text style={[styles.body, { color: colors.ink3 }]}>{message}</Text> : null}
+      {message ? <Text style={[styles.body, { color: colors.ink3 }]} maxFontSizeMultiplier={LEAD_MAX_SCALE}>{message}</Text> : null}
       {action ? (
         <View style={styles.action}>
           <Button label={action.label} variant="primary" onPress={action.onPress} />
@@ -146,7 +146,7 @@ export function ErrorState({ onRetry, onBack, title, message }: ErrorStateProps)
     <StateBody>
       <View style={[styles.icon, styles.disc, { backgroundColor: colors.surface, borderColor: colors.line }]}><CircleAlert color={colors.ink2} size={28} /></View>
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>{title || strings.somethingWrong}</Text>
-      <Text style={[styles.body, { color: colors.ink3 }]}>{message || strings.couldNotLoad}</Text>
+      <Text style={[styles.body, { color: colors.ink3 }]} maxFontSizeMultiplier={LEAD_MAX_SCALE}>{message || strings.couldNotLoad}</Text>
       {onRetry ? (
         <View style={styles.action}>
           {/* Retry text is the button's accentInk by construction — never invisible (F3). */}
@@ -179,7 +179,7 @@ export function OfflineState({ onRetry }: OfflineStateProps = {}) {
       <Text style={[styles.title, { color: colors.ink }]} maxFontSizeMultiplier={headingMaxScale(17)}>
         {onRetry ? strings.offlineEmptyTitle : strings.offlineTitle}
       </Text>
-      <Text style={[styles.body, { color: colors.ink3 }]}>{strings.offlineMessage}</Text>
+      <Text style={[styles.body, { color: colors.ink3 }]} maxFontSizeMultiplier={LEAD_MAX_SCALE}>{strings.offlineMessage}</Text>
       {onRetry ? (
         <View style={styles.action}>
           <Button label={strings.retry} variant="primary" onPress={onRetry} />

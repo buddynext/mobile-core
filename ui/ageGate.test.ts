@@ -11,6 +11,6 @@ it('asks the phone only after the version check, and falls back to the question'
 
 it('ends a refusal early only on the word of the phone', () => {
   const again = src.slice(src.indexOf('const checkAgain'), src.indexOf('const page ='));
-  expect(again).toContain("(await askPhone()) === 'passed'");
+  expect(again).toContain("(await whileSlow(askPhone(), () => setAsking(false))) === 'passed'");
   expect(again).not.toContain("'question'");
 });
