@@ -28,6 +28,11 @@ export function dateText(value: string, locale: string): string {
   return p ? show(locale, { day: 'numeric', month: 'short', year: 'numeric' }, new Date(Date.UTC(p.y, p.m - 1, p.d))) : value;
 }
 
+/** A month of birth in words: "June 1990". */
+export function birthText(year: number, month: number, locale: string): string {
+  return show(locale, { month: 'long', year: 'numeric' }, new Date(Date.UTC(year, month - 1, 1)));
+}
+
 export function monthText(month: number, locale: string): string {
   return show(locale, { month: 'short' }, new Date(Date.UTC(2000, month - 1, 1)));
 }

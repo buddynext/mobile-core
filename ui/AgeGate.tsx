@@ -1,0 +1,164 @@
+/**
+ * AgeGate: 16 or older, before anything else in the app, guests and opened links included.
+ *
+ *   <AgeGate waiting={<Splash />}><Stack /></AgeGate>
+ *
+ * The iPhone is asked first (iOS 26 and newer). When it gives no answer, the member is asked for the month and
+ * year of birth, in words that do not name the age. The answer stays on this phone (`gate/ageRule.ts`).
+ */
+
+import { CalendarDays, ShieldX } from 'lucide-react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { answerFromRange, MIN_AGE, oldEnough, phoneKnowsAge, readAnswer, storedAnswer, validBirth, type AgeAnswer } from '../gate/ageRule';
+import { openAppStorage } from '../offline/runtime';
+import { useColors } from '../theme/ThemeProvider';
+import { text } from '../theme/tokens';
+import { openPage } from '../web/openOnWebsite';
+import { Button } from './Button';
+import { birthText } from './dateFieldModel';
+import { IconDisc } from './Fact';
+import { FormField } from './FormField';
+import { headingMaxScale } from './largeText';
+import { Section } from './ListSection';
+import { getUiLocale, useUiStrings } from './uiStrings';
+
+const KEY = 'age-check';
+
+export interface AgeGateProps {
+  children: ReactNode;
+  /** Shown while the saved answer is read or the phone is asked. */
+  waiting?: ReactNode;
+  /** The app's privacy policy, linked from the refusal. */
+  privacyUrl?: string | null;
+  /** The answer an app kept itself before it used this one. Read once, when there is none here. */
+  earlierAnswer?: () => Promise<string | null>;
+}
+
+interface AgeRangeModule {
+  requestAgeRangeAsync(ages: { threshold1: number }): Promise<{ lowerBound: number | null; upperBound: number | null }>;
+}
+
+/** The phone's own answer, or null: not an iPhone on iOS 26, not shared, or not available. */
+async function askPhone(): Promise<AgeAnswer | null> {
+  if (!phoneKnowsAge(Platform.OS, Platform.Version)) return null;
+  try {
+    // Optional peer: without it the member is asked.
+    const ageRange = require('expo-age-range') as AgeRangeModule;
+    return answerFromRange(await ageRange.requestAgeRangeAsync({ threshold1: MIN_AGE }));
+  } catch {
+    return null;
+  }
+}
+
+async function readSaved(earlierAnswer: AgeGateProps['earlierAnswer']): Promise<AgeAnswer | null> {
+  try {
+    return readAnswer((await openAppStorage().getItem(KEY)) ?? (await earlierAnswer?.()));
+  } catch {
+    return null; // Unreadable: asked again.
+  }
+}
+
+export function AgeGate({ children, waiting = null, privacyUrl, earlierAnswer }: AgeGateProps) {
+  const colors = useColors();
+  const strings = useUiStrings();
+  const insets = useSafeAreaInsets();
+  const [state, setState] = useState<AgeAnswer | 'waiting' | 'question' | 'readBack'>('waiting');
+  const [month, setMonth] = useState('');
+  const [year, setYear] = useState('');
+  const [asking, setAsking] = useState(false);
+
+  const record = (answer: AgeAnswer) => {
+    setState(answer);
+    // Not saved: asked again at the next start, which is safe.
+    void Promise.resolve().then(() => openAppStorage().setItem(KEY, storedAnswer(answer))).catch(() => undefined);
+  };
+
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const saved = await readSaved(earlierAnswer);
+      const phone = saved ? null : await askPhone();
+      if (!live) return;
+      if (saved) setState(saved);
+      else if (phone) record(phone);
+      else setState('question');
+    })();
+    return () => {
+      live = false;
+    };
+    // Once per start: a new `earlierAnswer` function is the same answer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (state === 'passed') return <>{children}</>;
+  if (state === 'waiting') return <>{waiting}</>;
+
+  const m = Number(month);
+  const y = Number(year);
+  const ready = month !== '' && year.length === 4 && validBirth(y, m);
+
+  const checkAgain = async () => {
+    setAsking(true);
+    // Only the phone can end a refusal early, never a second try at our own question.
+    if ((await askPhone()) === 'passed') record('passed');
+    setAsking(false);
+  };
+
+  const page =
+    state === 'refused'
+      ? { icon: ShieldX, title: strings.ageRefusedTitle, body: '' }
+      : { icon: CalendarDays, title: strings.ageTitle, body: state === 'readBack' ? strings.ageReadBack : strings.ageBody };
+
+  return (
+    // The number pad has no Done key, so Continue stays above it.
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.fill, { backgroundColor: colors.bg }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
+        <View style={styles.head}>
+          <IconDisc icon={page.icon} size={64} />
+          <Text accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(22)} style={[text.heroTitle, styles.center, { color: colors.ink }]}>
+            {page.title}
+          </Text>
+          {page.body ? <Text style={[text.body, styles.center, { color: colors.ink2 }]}>{page.body}</Text> : null}
+        </View>
+
+        {state === 'refused' ? (
+          <View style={styles.actions}>
+            {phoneKnowsAge(Platform.OS, Platform.Version) ? <Button block label={strings.ageCheckAgain} busy={asking} onPress={() => void checkAgain()} /> : null}
+            {privacyUrl ? <Button block variant="ghost" label={strings.agePrivacy} onPress={() => void openPage(privacyUrl)} /> : null}
+          </View>
+        ) : null}
+
+        {state === 'readBack' ? (
+          <View style={styles.actions}>
+            <Text style={[text.bigStat, styles.center, styles.birth, { color: colors.ink }]}>{birthText(y, m, getUiLocale() ?? 'en')}</Text>
+            <Button block label={strings.confirm} onPress={() => record(oldEnough(y, m) ? 'passed' : 'refused')} />
+            <Button block variant="ghost" label={strings.ageEdit} onPress={() => setState('question')} />
+          </View>
+        ) : null}
+
+        {state === 'question' ? (
+          <View style={styles.actions}>
+            <Section fields>
+              <FormField label={strings.ageMonth} placeholder="1-12" keyboard="number-pad" value={month} onChangeText={(v) => setMonth(v.replace(/\D/g, '').slice(0, 2))} />
+              <FormField label={strings.ageYear} placeholder={strings.ageYearHint} keyboard="number-pad" value={year} onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))} />
+            </Section>
+            {/* Every answer is read back the same way, so a typo is caught without a hint at the age. */}
+            <Button block label={strings.ageContinue} disabled={!ready} onPress={() => setState('readBack')} />
+          </View>
+        ) : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  page: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, gap: 24, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  head: { alignItems: 'center', gap: 12 },
+  center: { textAlign: 'center' },
+  birth: { marginBottom: 12 },
+  actions: { gap: 12 },
+});

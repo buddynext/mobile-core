@@ -11,7 +11,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 
 /** Loaded with require() inside a function, so a missing one degrades instead of crashing. */
 const LAZY = [
-  'expo-file-system', 'expo-haptics', 'expo-image', 'expo-network', 'expo-cellular', 'expo-modules-core', 'expo-localization',
+  'expo-age-range', 'expo-file-system', 'expo-haptics', 'expo-image', 'expo-network', 'expo-cellular', 'expo-modules-core', 'expo-localization',
   'react-native-mmkv', '@react-native-async-storage/async-storage', '@react-native-community/netinfo',
 ];
 /** Imported statically, but only by an opt-in entry (/push, /i18n, /offline) the app chooses to import. */
