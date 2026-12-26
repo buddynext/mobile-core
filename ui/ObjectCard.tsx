@@ -42,7 +42,7 @@ export interface ObjectCardProps {
   eyebrow?: string;
   /** At most two quiet lines. */
   meta?: { icon?: LucideIcon; text: string; /** The icon is a rating star: gold and filled, as in StarRating. */ rating?: boolean }[];
-  status?: { text: string; tone?: 'accent' | 'success' | 'warning' | 'danger' };
+  status?: { text: string; tone?: 'accent' | 'success' | 'warning' | 'danger' | 'muted' };
   /** A price or an age, at the end of the last line. */
   end?: { text: string; tone?: 'success' | 'muted' };
   /** Its own control in the top corner (44pt). */
@@ -78,7 +78,7 @@ export function ObjectCard({ title, leading, eyebrow, meta = [], status, end, ac
           ))}
           {status || end ? (
             <View style={styles.last}>
-              {status ? <Text style={[styles.strong, { color: status.tone && status.tone !== 'accent' ? colors[status.tone] : colors.accentInk }]}>{status.text}</Text> : null}
+              {status ? <Text style={status.tone === 'muted' ? [styles.meta, { color: colors.ink2 }] : [styles.strong, { color: status.tone && status.tone !== 'accent' ? colors[status.tone] : colors.accentInk }]}>{status.text}</Text> : null}
               {end ? <Text style={[end.tone === 'muted' ? styles.meta : styles.strong, styles.end, { color: end.tone === 'success' ? colors.success : end.tone === 'muted' ? colors.ink3 : colors.ink }]}>{end.text}</Text> : null}
             </View>
           ) : null}
