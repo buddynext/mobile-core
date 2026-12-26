@@ -78,6 +78,7 @@ export function contrastPairs(colors: Colors): ContrastPair[] {
   on('lineStrong', colors.lineStrong, 'ui');
   on('accentBorder', colors.accentBorder, 'ui');
   on('focusRing', colors.focusRing, 'ui');
+  on('star', colors.star, 'ui');
 
   // The label on a filled accent control. Holds whether or not the fill itself passes
   // — accentMeetsAA decides the treatment, not whether the text is legible.
