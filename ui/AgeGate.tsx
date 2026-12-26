@@ -29,7 +29,7 @@ const KEY = 'age-check';
 
 export interface AgeGateProps {
   children: ReactNode;
-  /** Shown while the saved answer is read or the phone is asked. */
+  /** Shown while the saved answer is read or the phone is asked. Default: an empty page. */
   waiting?: ReactNode;
   /** The app's privacy policy, linked from the refusal. */
   privacyUrl?: string | null;
@@ -61,7 +61,7 @@ async function readSaved(earlierAnswer: AgeGateProps['earlierAnswer']): Promise<
   }
 }
 
-export function AgeGate({ children, waiting = null, privacyUrl, earlierAnswer }: AgeGateProps) {
+export function AgeGate({ children, waiting, privacyUrl, earlierAnswer }: AgeGateProps) {
   const colors = useColors();
   const strings = useUiStrings();
   const insets = useSafeAreaInsets();
@@ -94,7 +94,7 @@ export function AgeGate({ children, waiting = null, privacyUrl, earlierAnswer }:
   }, []);
 
   if (state === 'passed') return <>{children}</>;
-  if (state === 'waiting') return <>{waiting}</>;
+  if (state === 'waiting') return <>{waiting ?? <View style={[styles.fill, { backgroundColor: colors.bg }]} />}</>;
 
   const m = Number(month);
   const y = Number(year);
