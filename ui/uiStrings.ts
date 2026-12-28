@@ -60,6 +60,9 @@ export interface UiStrings {
   ageMonth: string;
   ageYear: string;
   ageYearHint: string;
+  ageMonthInvalid: string;
+  ageYearInvalid: string;
+  ageNotYet: string;
   ageContinue: string;
   ageReadBack: string;
   ageEdit: string;
@@ -214,6 +217,9 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   ageMonth: 'Month',
   ageYear: 'Year',
   ageYearHint: 'Four digits',
+  ageMonthInvalid: 'Enter a month from 1 to 12.',
+  ageYearInvalid: 'Enter a year from 1900 to {year}.',
+  ageNotYet: 'That month has not come yet.',
   ageContinue: 'Continue',
   ageReadBack: 'Is this right?',
   ageEdit: 'Change it',

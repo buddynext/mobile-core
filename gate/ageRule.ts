@@ -20,6 +20,19 @@ export function validBirth(year: number, month: number, now: Date = new Date()):
   return Number.isInteger(year) && Number.isInteger(month) && month >= 1 && month <= 12 && year >= 1900 && past;
 }
 
+/**
+ * Which field of a half-typed answer can never become a valid birth, so the form says why Continue stays off.
+ * Null while the answer may still be fine: an empty field, or a year not yet four digits.
+ */
+export function birthProblem(month: string, year: string, now: Date = new Date()): 'month' | 'year' | 'future' | null {
+  const m = Number(month);
+  if (month !== '' && !(m >= 1 && m <= 12)) return 'month';
+  if (year.length !== 4) return null;
+  const y = Number(year);
+  if (y < 1900 || y > now.getFullYear()) return 'year';
+  return month !== '' && !validBirth(y, m, now) ? 'future' : null;
+}
+
 /** What the phone's age range says. Null when it does not settle it, for example after the region changed the ages asked for. */
 export function answerFromRange(range: { lowerBound?: number | null; upperBound?: number | null } | null | undefined): AgeAnswer | null {
   const lower = range?.lowerBound ?? null;

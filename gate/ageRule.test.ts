@@ -1,4 +1,4 @@
-import { answerFromRange, oldEnough, PHONE_PATIENCE_MS, phoneKnowsAge, readAnswer, storedAnswer, validBirth, whileSlow } from './ageRule';
+import { answerFromRange, birthProblem, oldEnough, PHONE_PATIENCE_MS, phoneKnowsAge, readAnswer, storedAnswer, validBirth, whileSlow } from './ageRule';
 
 const now = new Date(2026, 11, 26, 12);
 
@@ -67,4 +67,15 @@ it('says once that the phone is slow, and still takes a late answer', async () =
   } finally {
     jest.useRealTimers();
   }
+});
+
+it('names the field that can never pass, and stays quiet while the answer may still be fine', () => {
+  const now = new Date('2026-06-15T12:00:00Z');
+  expect(birthProblem('13', '1990', now)).toBe('month');
+  expect(birthProblem('0', '', now)).toBe('month');
+  expect(birthProblem('13', '', now)).toBe('month');
+  expect(birthProblem('5', '1899', now)).toBe('year');
+  expect(birthProblem('', '2027', now)).toBe('year');
+  expect(birthProblem('7', '2026', now)).toBe('future');
+  for (const [m, y] of [['', ''], ['1', ''], ['5', '199'], ['5', '1990'], ['6', '2026'], ['', '1990']]) expect(birthProblem(m, y, now)).toBeNull();
 });

@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { answerFromRange, MIN_AGE, oldEnough, phoneKnowsAge, readAnswer, storedAnswer, validBirth, whileSlow, type AgeAnswer } from '../gate/ageRule';
+import { answerFromRange, birthProblem, MIN_AGE, oldEnough, phoneKnowsAge, readAnswer, storedAnswer, validBirth, whileSlow, type AgeAnswer } from '../gate/ageRule';
 import { openAppStorage } from '../offline/runtime';
 import { useColors } from '../theme/ThemeProvider';
 import { text } from '../theme/tokens';
@@ -136,6 +136,10 @@ export function AgeGate({ children, waiting, privacyUrl, earlierAnswer, leave }:
   const m = Number(month);
   const y = Number(year);
   const ready = month !== '' && year.length === 4 && validBirth(y, m);
+  // A disabled Continue alone does not say what is wrong: the field that can never pass says it.
+  const problem = birthProblem(month, year);
+  const monthError = problem === 'month' ? strings.ageMonthInvalid : problem === 'future' ? strings.ageNotYet : undefined;
+  const yearError = problem === 'year' ? strings.ageYearInvalid.replace('{year}', String(new Date().getFullYear())) : undefined;
 
   const checkAgain = async () => {
     setAsking(true);
@@ -182,8 +186,8 @@ export function AgeGate({ children, waiting, privacyUrl, earlierAnswer, leave }:
         {state === 'question' ? (
           <View style={styles.actions}>
             <Section fields>
-              <FormField label={strings.ageMonth} placeholder="1-12" keyboard="number-pad" value={month} onChangeText={(v) => setMonth(v.replace(/\D/g, '').slice(0, 2))} />
-              <FormField label={strings.ageYear} placeholder={strings.ageYearHint} keyboard="number-pad" value={year} onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))} />
+              <FormField label={strings.ageMonth} placeholder="1-12" keyboard="number-pad" value={month} error={monthError} onChangeText={(v) => setMonth(v.replace(/\D/g, '').slice(0, 2))} />
+              <FormField label={strings.ageYear} placeholder={strings.ageYearHint} keyboard="number-pad" value={year} error={yearError} onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))} />
             </Section>
             {/* Every answer is read back the same way, so a typo is caught without a hint at the age. */}
             <Button block label={strings.ageContinue} disabled={!ready} onPress={() => setState('readBack')} />
