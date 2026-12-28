@@ -15,6 +15,9 @@
  *   - a 409 whose error code ends in `_request_in_progress` means the first send with this
  *     key is still saving: retried with backoff and the same key. Any other 409 is a refusal
  *     (`failed`, with the server's message), never counted as sent;
+ *   - what was stored is sent as soon as it is restored (the outbox opens), not only on `enqueue` or `flush`;
+ *   - a web file picked before a page load is gone (`fileGone`, `upload/pickedFile`): a final 410, set aside with a
+ *     message to pick the file again, never retried behind the items that follow;
  *   - a 429 that says how long to wait (`retry_after`) is waited out up to a minute. Longer (a daily limit) is a
  *     refusal: `failed` at once, with the server's message.
  *
@@ -356,6 +359,11 @@ export function createOutbox({
     }
     emit();
   })();
+  // What an earlier session left goes as soon as it is restored: a start that is already online is no
+  // network change, so nothing else would send it until the member wrote again.
+  void ready.then(() => {
+    if (!stopped) void run();
+  });
 
   const outbox: Outbox = {
     ready,

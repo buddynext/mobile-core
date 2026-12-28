@@ -191,6 +191,7 @@ export { getAuthHeader, getCredentialSiteUrl, isSignedIn, sessionStore } from '.
 export { createSerialQueue } from './session/serial';
 export { uploadRefusal, uploadTimeoutMs } from './upload/uploadRules';
 export type { UploadCandidate, UploadRules } from './upload/uploadRules';
+export { FILE_GONE, fileGoneError, isFileGone, pickedFileBlob } from './upload/pickedFile';
 export type { SessionState } from './session/sessionStore';
 
 // App-config slice: the site's `/app/config`, captured when the gate opens. `siteGmtOffsetMinutes`
