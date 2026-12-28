@@ -29,6 +29,10 @@ comes from the site. If a flow is wrong in the plugin, fix the plugin first, the
 
 All in `theme/tokens.ts` and `theme/semantic.ts`. A screen never writes a raw size, weight or colour. The accent and the logo come from the site.
 
+**Typeface:** the phone's own system font everywhere (SF Pro on iPhone, Roboto on Android), so text follows the
+platform's Dynamic Type and accessibility settings. A site does not set the app's font and `/app/config` sends no font
+key; only the accent and the logo are the site's (owner, 2026-12-28).
+
 **Layout** (`layout`)
 
 | Token | Value | Use |
