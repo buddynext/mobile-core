@@ -14,3 +14,8 @@ it('ends a refusal early only on the word of the phone', () => {
   expect(again).toContain("(await whileSlow(askPhone(), () => setAsking(false))) === 'passed'");
   expect(again).not.toContain("'question'");
 });
+
+it('says on the field why Continue stays off', () => {
+  expect(src).toMatch(/strings\.ageMonth}[^>]*error={monthError}/);
+  expect(src).toMatch(/strings\.ageYear}[^>]*error={yearError}/);
+});
