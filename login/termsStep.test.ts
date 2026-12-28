@@ -8,6 +8,17 @@ const S = 'https://site.com';
 const strings = getUiStrings();
 
 describe('legalLinks', () => {
+  it('fills a page the site did not set from the fallback, and never overrides one it did', () => {
+    const fallback = { privacy: 'https://publisher.example/privacy/', guidelines: 'not a url' };
+    expect(legalLinks({ privacy_url: '', terms_url: '' }, fallback)).toEqual({
+      terms: null,
+      privacy: 'https://publisher.example/privacy/',
+      guidelines: null,
+    });
+    expect(legalLinks({ privacy_url: 'https://site.example/p' }, fallback).privacy).toBe('https://site.example/p');
+    expect(legalLinks(undefined, { privacy: 'javascript:alert(1)' }).privacy).toBeNull();
+  });
+
   it('reads the BuddyNext shape', () => {
     expect(
       legalLinks({

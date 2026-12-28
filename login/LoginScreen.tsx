@@ -66,6 +66,7 @@ import {
   termsGate,
   termsStep,
 } from './loginModel';
+import type { LegalLinks } from './loginModel';
 import { SiteSwitcher } from './SiteSwitcher';
 
 type Input = ComponentRef<typeof TextInput>;
@@ -123,6 +124,12 @@ export interface LoginScreenProps {
   onClose?: () => void;
   /** The community the member is on now (Switch community): its saved row carries a check. Defaults to the active site. */
   currentSiteUrl?: string | null;
+  /**
+   * The publisher's own pages, used where the site's `legal` block sets none (1.14.0), so a
+   * community with no privacy page still shows a Privacy Policy before sign-in (Apple 5.1.1(i)).
+   * A `terms` here also turns on the terms step.
+   */
+  legalFallback?: Partial<LegalLinks>;
 }
 
 type Ready = Extract<SiteVerdict, { kind: 'ok' }>;
@@ -166,6 +173,7 @@ function LoginPage({
   onRemoveSite,
   onClose,
   currentSiteUrl,
+  legalFallback,
 }: LoginScreenProps & { ready: Ready | null; setReady: (site: Ready | null) => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -192,7 +200,12 @@ function LoginPage({
   const addressInput = useRef<Input>(null);
   const offline = isNetworkOffline(useNetworkState());
   // The built-in terms step (1.11.1): accepted per site and terms URL, in the app's storage.
-  const legal = useMemo(() => legalLinks(ready?.legal), [ready]);
+  // The publisher's pages fill in once a site is verified; keyed by value, so an inline object prop is fine.
+  const { terms: fbTerms, privacy: fbPrivacy, guidelines: fbGuidelines } = legalFallback ?? {};
+  const legal = useMemo(
+    () => legalLinks(ready?.legal, ready ? { terms: fbTerms ?? undefined, privacy: fbPrivacy ?? undefined, guidelines: fbGuidelines ?? undefined } : {}),
+    [ready, fbTerms, fbPrivacy, fbGuidelines]
+  );
   const [accepted, setAccepted] = useState(false);
   const gate = termsGate(legal, { termsAccepted, hasTermsSlot: termsSlot !== undefined }, accepted);
   const held = signInHeld(gate.termsAccepted);

@@ -203,26 +203,32 @@ export interface LegalLinks {
  * Read the `/app/config` `legal` block. BuddyNext sends `eula_url`, `privacy_url`,
  * `guidelines_url`; WPMediaVerse sends `terms_url`, `privacy_policy_url`,
  * `community_guidelines_url`. An empty string or null means "not set".
+ *
+ * `fallback` fills a page the site did not set (the app publisher's own, e.g. its privacy
+ * policy), checked the same way. A fallback `terms` also turns on the terms step.
  */
-export function legalLinks(legal: unknown): LegalLinks {
+export function legalLinks(legal: unknown, fallback: Partial<Record<keyof LegalLinks, string>> = {}): LegalLinks {
   const block = typeof legal === 'object' && legal !== null ? (legal as Record<string, unknown>) : {};
-  const pick = (...keys: string[]): string | null => {
-    for (const key of keys) {
-      const value = block[key];
-      if (typeof value !== 'string' || value.trim() === '') continue;
-      try {
-        const url = new URL(value.trim());
-        if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
-      } catch {
-        // Not a URL: try the next key.
-      }
+  const web = (value: unknown): string | null => {
+    if (typeof value !== 'string' || value.trim() === '') return null;
+    try {
+      const url = new URL(value.trim());
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+    } catch {
+      return null; // Not a URL.
     }
-    return null;
+  };
+  const pick = (key: keyof LegalLinks, ...keys: string[]): string | null => {
+    for (const k of keys) {
+      const url = web(block[k]);
+      if (url) return url;
+    }
+    return web(fallback[key]);
   };
   return {
-    terms: pick('eula_url', 'terms_url'),
-    privacy: pick('privacy_url', 'privacy_policy_url'),
-    guidelines: pick('guidelines_url', 'community_guidelines_url'),
+    terms: pick('terms', 'eula_url', 'terms_url'),
+    privacy: pick('privacy', 'privacy_url', 'privacy_policy_url'),
+    guidelines: pick('guidelines', 'guidelines_url', 'community_guidelines_url'),
   };
 }
 
