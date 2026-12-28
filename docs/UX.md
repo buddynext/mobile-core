@@ -172,7 +172,8 @@ holds the same way in every plugin and app:
 - *Delete post.* Deleting a post deletes the whole post: every photo or file in it, and its activity item in the
   feed. Deleting a photo or file deletes its activity item too. No orphan media, no empty activity.
 - *Long choice lists.* A filter or form choice with too many options for pills opens a searchable vertical list,
-  never a sideways strip.
+  never a sideways strip. Use the kit's `ChoiceField`: over 12 choices it searches on the phone; pass
+  `onSearch` when the site has more than it sends at once, and `options` become the site's answer.
 
 **Settings order.** Sites, Appearance, Language, Notifications, Privacy and safety (blocked members), About and legal, Account (sign out, delete account). A section with nothing in it is left out.
 

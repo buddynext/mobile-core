@@ -174,6 +174,9 @@ export interface UiStrings {
   mediaViewerImage: string;
   /** ChoiceField and DateField. */
   choose: string;
+  /** ChoiceField: the search box over a long list, and its line when nothing matches. */
+  searchChoices: string;
+  nothingFound: string;
   pickDate: string;
   notSet: string;
   /** useLeaveGuard: the question before unsaved changes are left. */
@@ -300,6 +303,8 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   accessOnHoldMessageNoWebsite: 'The site has paused your access to this. Contact the site owner.',
   mediaViewerImage: 'Image {index} of {count}',
   choose: 'Choose',
+  searchChoices: 'Search',
+  nothingFound: 'Nothing found',
   pickDate: 'Pick a date',
   notSet: 'not set',
   discardTitle: 'Discard your changes?',
