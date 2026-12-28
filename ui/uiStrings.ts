@@ -158,6 +158,8 @@ export interface UiStrings {
   featureUnavailable: string;
   /** Fallback text when an error carries no message at all. */
   unknownError: string;
+  /** pickedFileBlob (web): a queued upload's picked file did not survive a page load. Shown on the failed item. */
+  fileGone: string;
   /** openSystemLink: toast when no app on the device can open a mailto:/tel:/sms:/map/otpauth link. */
   linkCannotOpen: string;
   /** ModuleMissingState: the site lacks a plugin/module this screen needs. {module}: its name, passed by the app. */
@@ -294,6 +296,7 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   shareUnavailable: "This link can't be shared.",
   featureUnavailable: "This part of the site isn't available right now.",
   unknownError: 'Unknown error',
+  fileGone: 'The file is no longer on this page. Discard this and pick it again.',
   linkCannotOpen: 'No app on this device can open this link.',
   moduleMissingTitle: 'This needs {module}',
   moduleMissingMessage: 'This site has not turned on {module} yet. Ask the site owner, or open it on the website.',

@@ -278,6 +278,9 @@ modules, the TanStack persister):
   session, checked again right before each send; pass `context.request` as the axios config so a
   kit client cancels the request if the credential changed before it left (`bindCredential`).
   Sign-out and site switch stop every outbox (`stopAllOutboxes`). `useOutbox(outbox)`.
+  What was stored is sent as soon as the outbox is restored, so an app no longer flushes on open itself.
+  A web upload reads the picked file with `pickedFileBlob(uri)`: a `blob:` link that died with an earlier page
+  throws `fileGoneError()` (410 `file_gone`, `isFileGone`), and the item is set aside with the `fileGone` text.
 - **Drafts.** `createDrafts(storage, siteUrl, memberId)`: `get`, `set`, `remove` per target,
   surviving a restart.
 - **Conditional GET.** `withConditional(client)` sends `If-None-Match` / `If-Modified-Since`
@@ -456,6 +459,12 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 
 ## Kit additions (unreleased)
 
+- **The outbox sends on open.** What an earlier session stored goes as soon as `createOutbox` has restored it, not
+  only on the next write or network change. An app's own `ready.then(() => outbox.flush())` is now redundant and
+  harmless (sends coalesce; nothing goes twice). Nothing to pass.
+- **`pickedFileBlob(uri)`** reads a picked file on the web; one whose `blob:` link died with an earlier page throws
+  `fileGoneError()` (410, `file_gone`, carrying `code`/`status`/`message` and an axios `response`), which the outbox
+  sets aside as failed with `UiStrings.fileGone` ("pick it again") instead of retrying. `isFileGone(error)`.
 - **Sign-out does not wait for the site.** The push device and the app password are removed in the background
   (`report.remote` settles when they are done), so a site that does not answer no longer keeps the member on the
   screen for 8 to 16 seconds. Nothing to pass. A cleanup of your own that only talks to the site can set `remote = true`.

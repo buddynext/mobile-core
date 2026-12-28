@@ -1,5 +1,7 @@
 import { createMemoryStorage } from '../storage/keyValueStorage';
 import { createOutbox, IDEMPOTENCY_HEADER, messageOf, outboxKey, type OutboxHandler } from './outbox';
+import { FILE_GONE, fileGoneError, isFileGone, pickedFileBlob } from '../upload/pickedFile';
+import { getUiStrings } from '../ui/uiStrings';
 
 const SITE = 'https://site.example';
 const KEY = outboxKey(SITE, 'alice');
@@ -248,6 +250,75 @@ describe('createOutbox', () => {
 
   it('keys two members apart', () => {
     expect(outboxKey(SITE, 'alice')).not.toBe(outboxKey(SITE, 'bob'));
+  });
+});
+
+describe('an outbox sends what an earlier session stored as soon as it opens', () => {
+  it('a post left by a closed app or web page goes out without a new write or a network change, once', async () => {
+    const storage = createMemoryStorage();
+    const before = createOutbox({ storage, siteUrl: SITE, memberId: 'alice', isCurrent: () => true, isOnline: () => false, handlers: {}, newKey });
+    await before.enqueue({ kind: 'post', payload: 'left behind' });
+    before.stop();
+
+    const handler = jest.fn(async () => ({}));
+    const after = createOutbox({ storage, siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: { post: handler }, newKey });
+    await after.ready;
+    for (let i = 0; i < 10 && after.pendingCount(); i++) await Promise.resolve();
+    expect(handler.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['left behind']);
+    expect(after.pendingCount()).toBe(0);
+    await after.flush({ resetBackoff: false }); // an app that still flushes on open sends nothing twice
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('a stopped outbox sends nothing on open', async () => {
+    const storage = createMemoryStorage();
+    await storage.setItem(KEY, JSON.stringify([{ id: 'a', kind: 'post', payload: 'x', idempotencyKey: 'ka', status: 'pending', attempts: 0, nextAttemptAt: 0, createdAt: 0, siteUrl: SITE, memberId: 'alice' }]));
+    const handler = jest.fn(async () => ({}));
+    const outbox = createOutbox({ storage, siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: { post: handler }, newKey });
+    outbox.stop();
+    await outbox.ready;
+    await Promise.resolve();
+    expect(handler).not.toHaveBeenCalled();
+  });
+});
+
+describe('a web file that died with an earlier page', () => {
+  afterEach(() => {
+    delete (globalThis as { fetch?: unknown }).fetch;
+  });
+
+  it('is set aside as failed with the pick-again message, and the next item goes', async () => {
+    (globalThis as { fetch?: unknown }).fetch = jest.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    const sent: string[] = [];
+    const outbox = createOutbox({
+      storage: createMemoryStorage(),
+      siteUrl: SITE,
+      memberId: 'alice',
+      isCurrent: () => true,
+      newKey,
+      handlers: {
+        post: async (p: string) => {
+          if (p === 'photo') await pickedFileBlob('blob:http://localhost/dead');
+          sent.push(p);
+        },
+      },
+    });
+    await outbox.enqueue({ kind: 'post', payload: 'photo' });
+    await outbox.enqueue({ kind: 'post', payload: 'text' });
+    await outbox.flush();
+    const [failed] = outbox.getState().items;
+    expect(failed).toMatchObject({ payload: 'photo', status: 'failed', attempts: 1, error: { status: 410, message: getUiStrings().fileGone } });
+    expect(sent).toEqual(['text']);
+  });
+
+  it('reads as the app ApiError shape and is recognised by isFileGone', () => {
+    const e = fileGoneError();
+    expect(e).toMatchObject({ code: FILE_GONE, status: 410, message: getUiStrings().fileGone });
+    expect(isFileGone(e)).toBe(true);
+    expect(isFileGone({ response: { data: { code: FILE_GONE } } })).toBe(true);
+    expect(isFileGone(new Error('Network Error'))).toBe(false);
   });
 });
 
