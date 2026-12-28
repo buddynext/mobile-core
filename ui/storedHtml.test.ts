@@ -15,6 +15,11 @@ describe('stored HTML in an edit box', () => {
     expect(toEditable(null)).toBe('');
   });
 
+  it('shows an "&" before a letter or digit as typed, and keeps a typed entity as text', () => {
+    expect(toEditable('R&amp;D at AT&amp;T, B&amp;9')).toBe('R&D at AT&T, B&9');
+    expect(toEditable('&amp;lt; and &amp;#39; and &amp;amp;')).toBe('&amp;lt; and &amp;#39; and &amp;amp;');
+  });
+
   it.each(['write &lt;b&gt; for bold', '&amp;lt;b&amp;gt;', 'a &lt;!-- b', '&lt;img src="x" alt="y"&gt;'])(
     'never turns encoded text into markup: %s',
     (stored) => expect(toStored(toEditable(stored))).toBe(stored)

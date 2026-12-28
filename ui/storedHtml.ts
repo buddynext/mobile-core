@@ -21,7 +21,7 @@ const KEPT_TAG = new RegExp(String.raw`<(?:!--|/?(?:${KEPT_TAGS})(?:${ATTR})*\s*
 /**
  * Stored HTML as the edit box shows it: tags stay, so a link or <em> survives an edit; the text between them is
  * decoded, except where decoding would make text that reads as a kept tag (a stored "&lt;b&gt;" stays encoded, or the
- * save would turn it into real bold).
+ * save would turn it into real bold) or as an entity (a stored "&amp;lt;" stays, or the save would turn it into "<").
  */
 export function toEditable(html: string | null | undefined): string {
   if (!html) return '';
@@ -35,7 +35,8 @@ export function toEditable(html: string | null | undefined): string {
             .replace(/&lt;/g, '<')
             .replace(/&gt;/g, '>')
             .replace(KEPT_TAG, (tag) => tag.replace(/</g, '&lt;').replace(/>/g, '&gt;'))
-            .replace(/&amp;(?![a-z#0-9])/gi, '&')
+            // "AT&amp;T" shows as typed; only an "&amp;" that would read back as an entity ("&amp;lt;") stays.
+            .replace(/&amp;(?!(?:[a-z][a-z0-9]*|#[0-9]+|#x[0-9a-f]+);)/gi, '&')
     )
     .join('')
     .trim();
