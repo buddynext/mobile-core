@@ -163,6 +163,8 @@ holds the same way in every plugin and app:
   reviews and ratings, media and listings. Nothing is kept anonymised. The plugin does the deleting, after the
   confirmed request; the delete screen says so in the site's own words. The site owner's setting still decides
   deletions the owner files.
+  The deleting runs in the background through Action Scheduler, in small batches with one step queuing the next,
+  so a very active member's account never times out or stops halfway; it resumes where it stopped.
 - *Delete post.* Deleting a post deletes the whole post: every photo or file in it, and its activity item in the
   feed. Deleting a photo or file deletes its activity item too. No orphan media, no empty activity.
 - *Long choice lists.* A filter or form choice with too many options for pills opens a searchable vertical list,
