@@ -157,6 +157,17 @@ Loading uses the template's own skeleton (Hero block, ObjectCard, sheet row) at 
 4. **Mine.** Segments when there is more than one list. Each row shows its state in the site's words and opens the exact item, including one that is closed or ended.
 5. **Me.** Avatar and name, then the member's own things, then one row to Settings in the header.
 
+**One rule in every app (owner, 2026-12-28).** The apps are the front end of WordPress plugins, so each rule below
+holds the same way in every plugin and app:
+- *Delete account.* When members delete their own account, everything they posted goes with it: posts, replies,
+  reviews and ratings, media and listings. Nothing is kept anonymised. The plugin does the deleting, after the
+  confirmed request; the delete screen says so in the site's own words. The site owner's setting still decides
+  deletions the owner files.
+- *Delete post.* Deleting a post deletes the whole post: every photo or file in it, and its activity item in the
+  feed. Deleting a photo or file deletes its activity item too. No orphan media, no empty activity.
+- *Long choice lists.* A filter or form choice with too many options for pills opens a searchable vertical list,
+  never a sideways strip.
+
 **Settings order.** Sites, Appearance, Language, Notifications, Privacy and safety (blocked members), About and legal, Account (sign out, delete account). A section with nothing in it is left out.
 
 ## 6. Behaviour every app shares
