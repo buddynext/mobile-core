@@ -8,7 +8,7 @@
  *   <ChoiceField label="Location" options={found} onSearch={setQuery} searchNote={loading ? 'Loading' : undefined} ... />
  */
 import { Button } from './Button';
-import { fitsAsPills, matchChoices, SEARCH_FROM } from './choiceFieldModel';
+import { fitsAsPills, matchChoices, pickedText, rememberLabels, SEARCH_FROM, withPicked } from './choiceFieldModel';
 import { ChipRow } from './ChipRow';
 import { FormSheet } from './FormSheet';
 import { FieldFrame, PickerRow } from './PickerRow';
@@ -16,7 +16,7 @@ import { SearchField } from './SearchField';
 import { useUiStrings } from './uiStrings';
 import { useColors } from '../theme/ThemeProvider';
 import { Check, ChevronDown } from 'lucide-react-native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 export interface Choice<V extends string = string> {
@@ -51,20 +51,27 @@ export function ChoiceField<V extends string>(props: ChoiceFieldProps<V>) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const picked = props.multiple ? props.value : props.value == null ? [] : [props.value];
+  // A site search sends other choices than before: the picked ones keep their names from when they were shown.
+  const labels = rememberLabels(useRef(new Map<V, string>()).current, options);
 
   const pills = !onSearch && fitsAsPills(options);
   const searchable = onSearch !== undefined || options.length > SEARCH_FROM;
-  const listed = onSearch ? options : matchChoices(options, query);
+  const listed = withPicked(onSearch ? options : matchChoices(options, query), picked, labels, !!props.multiple);
   const typed = (next: string) => {
     setQuery(next);
     onSearch?.(next.trim());
+  };
+  // Closing forgets the search, so the list opens on every choice again.
+  const close = () => {
+    setOpen(false);
+    if (query) typed('');
   };
   const tap = (value: V) => {
     if (props.multiple) {
       props.onChange(picked.includes(value) ? picked.filter((v) => v !== value) : [...picked, value]);
     } else {
       props.onChange(value);
-      setOpen(false);
+      close();
     }
   };
   const clear = () => {
@@ -72,7 +79,7 @@ export function ChoiceField<V extends string>(props: ChoiceFieldProps<V>) {
       props.onChange([]);
     } else {
       props.onChange(null);
-      setOpen(false);
+      close();
     }
   };
 
@@ -87,7 +94,7 @@ export function ChoiceField<V extends string>(props: ChoiceFieldProps<V>) {
       ) : (
         <PickerRow
           label={label}
-          shown={options.filter((o) => picked.includes(o.value)).map((o) => o.label).join(', ')}
+          shown={pickedText(picked, labels)}
           placeholder={placeholder ?? strings.choose}
           hint={hint}
           error={error}
@@ -98,12 +105,12 @@ export function ChoiceField<V extends string>(props: ChoiceFieldProps<V>) {
       {pills ? null : (
         <FormSheet
           visible={open}
-          onClose={() => setOpen(false)}
+          onClose={close}
           title={label}
           footer={
             props.multiple || (clearable && picked.length > 0) ? (
               <>
-                {props.multiple ? <Button label={strings.done} onPress={() => setOpen(false)} block /> : null}
+                {props.multiple ? <Button label={strings.done} onPress={close} block /> : null}
                 {clearable && picked.length > 0 ? <Button label={strings.clear} variant="ghost" onPress={clear} block /> : null}
               </>
             ) : undefined

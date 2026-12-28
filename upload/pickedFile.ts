@@ -18,11 +18,15 @@ export function isFileGone(error: unknown): boolean {
   return e?.code === FILE_GONE || e?.response?.data?.code === FILE_GONE;
 }
 
-/** The picked file's bytes (web), or `fileGoneError()` when its link died with an earlier page. */
+/**
+ * The picked file's bytes (web), or `fileGoneError()` when its blob: link died with an earlier page. Any
+ * other failure (a file:// or http link, a network error) is thrown as it is, so it is retried, not set aside.
+ */
 export async function pickedFileBlob(uri: string): Promise<Blob> {
   try {
     return await (await fetch(uri)).blob();
-  } catch {
-    throw fileGoneError();
+  } catch (error) {
+    if (uri.startsWith('blob:')) throw fileGoneError();
+    throw error;
   }
 }

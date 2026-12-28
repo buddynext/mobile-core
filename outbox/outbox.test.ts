@@ -313,6 +313,15 @@ describe('a web file that died with an earlier page', () => {
     expect(sent).toEqual(['text']);
   });
 
+  it('only a dead blob: link is file gone; any other read failure is thrown as it is', async () => {
+    const offline = new TypeError('Network request failed');
+    (globalThis as { fetch?: unknown }).fetch = jest.fn(async () => {
+      throw offline;
+    });
+    await expect(pickedFileBlob('file:///data/photo.jpg')).rejects.toBe(offline);
+    await expect(pickedFileBlob('blob:http://localhost/dead')).rejects.toMatchObject({ code: FILE_GONE });
+  });
+
   it('reads as the app ApiError shape and is recognised by isFileGone', () => {
     const e = fileGoneError();
     expect(e).toMatchObject({ code: FILE_GONE, status: 410, message: getUiStrings().fileGone });
