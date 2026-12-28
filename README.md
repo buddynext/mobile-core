@@ -466,6 +466,9 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
   `EmptyState`. Nothing to pass; a screen test that mocks lucide needs `CircleAlert` and `WifiOff`.
 - **Sign-in shows the privacy and guidelines links** on a site without a terms page, under the sign-in buttons.
   An app that passes `termsSlot` or `termsAccepted` still shows its own.
+- **`LoginScreen` `legalFallback`** (`{ privacy?, guidelines?, terms? }`): the publisher's own pages, shown where the
+  site's `legal` block sets none, so a community without a privacy page still shows a Privacy Policy before sign-in
+  (Apple 5.1.1(i)). The site's own page always wins; a fallback `terms` also turns on the terms step.
 - **Sign-in wears the site's colour** (`branding.accent_color`) from the moment the site is known. A site with
   no colour keeps the app's own. `<AccentTheme accent>` (`/theme/ThemeProvider`) does the same for any screen.
 
