@@ -165,10 +165,13 @@ holds the same way in every plugin and app:
   deletions the owner files.
   The deleting runs in the background through Action Scheduler, in small batches with one step queuing the next,
   so a very active member's account never times out or stops halfway; it resumes where it stopped.
-  A wait guards against mistakes: after the member confirms by email, deleting starts 7 days later (the site owner
+  Two steps, no typed DELETE: Delete account shows the warning (what goes, what is kept, the date), then asks for
+  the account password. The right password starts the wait at once. "I don't know my password" asks the site to
+  email a confirmation link instead, and opening it starts the wait; while that link is unopened, Settings still
+  offers the password beside Cancel. A wait guards against mistakes: deleting starts 7 days later (the site owner
   can change the wait with a filter). Until then the account is paused, so it can't post and is hidden from
-  others; the confirmation email and the app's Settings show the date and a Cancel deletion button. Cancelling
-  restores everything.
+  others; the member gets one email with the date and a Cancel link, and the app's Settings shows the date and
+  Cancel deletion. Cancelling restores everything and sends one email saying so.
 - *Delete post.* Deleting a post deletes the whole post: every photo or file in it, and its activity item in the
   feed. Deleting a photo or file deletes its activity item too. No orphan media, no empty activity.
 - *Long choice lists.* A filter or form choice with too many options for pills opens a searchable vertical list,
