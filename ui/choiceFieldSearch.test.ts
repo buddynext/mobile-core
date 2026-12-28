@@ -30,7 +30,8 @@ it('a picked choice keeps its name and stays untickable when a site search sends
   expect(withPicked(found, ['nyc'], labels, true)).toEqual([{ value: 'nyc', label: 'New York' }, ...found]);
   expect(withPicked(found, ['par'], labels, true)).toEqual(found);
   expect(withPicked(found, ['nyc'], labels, false)).toEqual(found);
-  expect(pickedText(['never-seen'], labels)).toBe('never-seen');
+  expect(pickedText(['never-seen'], labels)).toBe('');
+  expect(pickedText(['never-seen', 'nyc'], labels)).toBe('New York');
 });
 
 it('closing the list forgets the search, also the site search', () => {

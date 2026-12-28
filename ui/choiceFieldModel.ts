@@ -38,7 +38,11 @@ export function withPicked<V extends string>(listed: { value: V; label: string }
   return [...missing.map((value) => ({ value, label: labels.get(value) ?? value })), ...listed];
 }
 
-/** What the closed row shows: the picked choices' names, in the order they were picked. */
+/**
+ * What the closed row shows: the picked choices' names, in the order they were picked. A value the field never
+ * showed has no name to show (a slug or id means nothing to the member), so it is left out and, alone, the
+ * placeholder shows.
+ */
 export function pickedText<V extends string>(picked: V[], labels: Map<V, string>): string {
-  return picked.map((v) => labels.get(v) ?? v).join(', ');
+  return picked.filter((v) => labels.has(v)).map((v) => labels.get(v)).join(', ');
 }
