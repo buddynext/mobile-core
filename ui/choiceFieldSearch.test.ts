@@ -1,7 +1,7 @@
 /** Owner, 2026-12-28: a choice with too many options for pills opens a searchable vertical list, never a sideways strip. */
 import fs from 'fs';
 import path from 'path';
-import { matchChoices, SEARCH_FROM } from './choiceFieldModel';
+import { matchChoices, pickedText, rememberLabels, SEARCH_FROM, withPicked } from './choiceFieldModel';
 
 const of = (...labels: string[]) => labels.map((label) => ({ label }));
 
@@ -20,4 +20,22 @@ it('a long or site-searched list is a vertical list with a search box, never a c
   expect(src).toMatch(/searchable = onSearch !== undefined \|\| options\.length > SEARCH_FROM/);
   expect(src).toMatch(/<SearchField[^>]*onChangeText=\{typed\}/);
   expect(src).toMatch(/listed\.map\(/);
+});
+
+it('a picked choice keeps its name and stays untickable when a site search sends other choices', () => {
+  const labels = rememberLabels(new Map<string, string>(), [{ value: 'nyc', label: 'New York' }]);
+  const found = [{ value: 'par', label: 'Paris' }];
+  rememberLabels(labels, found);
+  expect(pickedText(['nyc'], labels)).toBe('New York');
+  expect(withPicked(found, ['nyc'], labels, true)).toEqual([{ value: 'nyc', label: 'New York' }, ...found]);
+  expect(withPicked(found, ['par'], labels, true)).toEqual(found);
+  expect(withPicked(found, ['nyc'], labels, false)).toEqual(found);
+  expect(pickedText(['never-seen'], labels)).toBe('never-seen');
+});
+
+it('closing the list forgets the search, also the site search', () => {
+  const src = fs.readFileSync(path.join(__dirname, 'ChoiceField.tsx'), 'utf8');
+  expect(src).toMatch(/const close = \(\) => \{\s*setOpen\(false\);\s*if \(query\) typed\(''\);/);
+  expect(src).not.toMatch(/setOpen\(false\)\} block/);
+  expect(src).toMatch(/onClose=\{close\}/);
 });

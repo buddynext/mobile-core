@@ -18,3 +18,27 @@ export function matchChoices<T extends { label: string }>(options: T[], query: s
     return words.every((w) => label.includes(w));
   });
 }
+
+/**
+ * Remember the label of every choice the field has shown, so a picked value keeps its name after a site
+ * search sends other choices. Returns the same map.
+ */
+export function rememberLabels<V extends string>(labels: Map<V, string>, options: { value: V; label: string }[]): Map<V, string> {
+  for (const o of options) labels.set(o.value, o.label);
+  return labels;
+}
+
+/**
+ * The rows the list shows: picked choices missing from what is listed first (multiple: so they can be
+ * unticked), then the listed ones. A label never seen falls back to the value.
+ */
+export function withPicked<V extends string>(listed: { value: V; label: string }[], picked: V[], labels: Map<V, string>, multiple: boolean): { value: V; label: string }[] {
+  if (!multiple) return listed;
+  const missing = picked.filter((v) => !listed.some((o) => o.value === v));
+  return [...missing.map((value) => ({ value, label: labels.get(value) ?? value })), ...listed];
+}
+
+/** What the closed row shows: the picked choices' names, in the order they were picked. */
+export function pickedText<V extends string>(picked: V[], labels: Map<V, string>): string {
+  return picked.map((v) => labels.get(v) ?? v).join(', ');
+}
