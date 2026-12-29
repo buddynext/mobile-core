@@ -94,6 +94,7 @@ export interface UiStrings {
   loginSiteInvalid: string;
   /** An address that does not resolve or is not a community this app can open. {host}: what the member typed. */
   loginSiteNotFound: string;
+  loginSiteUnreachable: string;
   loginSavedSites: string;
   /** Screen-reader suffix on the saved site the member is on now. */
   loginCurrentSite: string;
@@ -253,6 +254,7 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   loginSiteContinue: 'Continue',
   loginSiteInvalid: 'Enter a site address such as example.com.',
   loginSiteNotFound: "We couldn't find a community at {host}. Check the address.",
+  loginSiteUnreachable: "We couldn't reach {host}. Check the address and your connection, then try again.",
   loginSavedSites: 'Your sites',
   loginCurrentSite: 'current site',
   loginRemoveSite: 'Remove {site}',

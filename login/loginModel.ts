@@ -360,13 +360,14 @@ export function siteHost(siteUrl: string): string {
 export function siteErrorMessage(
   verdict: { kind: 'wrong-site' } | { kind: 'unreachable'; serverError?: boolean } | { kind: 'app-off'; message: string | null },
   context: { typed: boolean; offline: boolean; host: string; product: string },
-  strings: Pick<UiStrings, 'loginSiteNotFound' | 'gateOfflineMessage' | 'gateWrongSiteTitle' | 'gateDisabledMessage'>
+  strings: Pick<UiStrings, 'loginSiteNotFound' | 'loginSiteUnreachable' | 'gateOfflineMessage' | 'gateWrongSiteTitle' | 'gateDisabledMessage'>
 ): string {
   const fill = (s: string) => s.replace('{product}', context.product);
   const notFound = strings.loginSiteNotFound.replace('{host}', context.host);
   switch (verdict.kind) {
     case 'unreachable':
-      return context.typed && !context.offline && !verdict.serverError ? notFound : strings.gateOfflineMessage;
+      // No answer (DNS, timeout, refused, 5xx) is not "no community here": that needs a site that answered.
+      return context.typed && !context.offline ? strings.loginSiteUnreachable.replace('{host}', context.host) : strings.gateOfflineMessage;
     case 'wrong-site':
       return context.typed ? notFound : fill(strings.gateWrongSiteTitle);
     case 'app-off':

@@ -20,14 +20,19 @@ describe('credentialErrors', () => {
 describe('siteErrorMessage', () => {
   const notFound = "We couldn't find a community at clubb.example. Check the address.";
 
-  it('a typed address that does not resolve, or is not a community, names the host', () => {
-    expect(siteErrorMessage({ kind: 'unreachable' }, ctx(), strings)).toBe(notFound);
+  const unreachable = "We couldn't reach clubb.example. Check the address and your connection, then try again.";
+
+  it('a typed site that answered but is not a community says so', () => {
     expect(siteErrorMessage({ kind: 'wrong-site' }, ctx(), strings)).toBe(notFound);
   });
 
-  it('stays a connection message when the device is offline or the host answered with a 5xx', () => {
+  it('a typed site that never answered (DNS, timeout, 5xx) says it could not be reached, not that it is not a community', () => {
+    expect(siteErrorMessage({ kind: 'unreachable' }, ctx(), strings)).toBe(unreachable);
+    expect(siteErrorMessage({ kind: 'unreachable', serverError: true }, ctx(), strings)).toBe(unreachable);
+  });
+
+  it('stays a connection message when the device is offline', () => {
     expect(siteErrorMessage({ kind: 'unreachable' }, ctx({ offline: true }), strings)).toBe(strings.gateOfflineMessage);
-    expect(siteErrorMessage({ kind: 'unreachable', serverError: true }, ctx(), strings)).toBe(strings.gateOfflineMessage);
   });
 
   it('a saved or locked site that stops answering is never blamed on its address', () => {
