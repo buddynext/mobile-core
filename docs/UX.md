@@ -115,12 +115,12 @@ A missing part is added to the kit, never copied into an app. "App" below means 
 | `DateBlock` (app) | | event cards and event Hero |
 | `PostCard`, `RsvpPanel`, `ListingReviews` (app) | | feed, event, listing |
 
-Also shared: `ScreenHeader`, `Button`, `FormField`, `Chip`, `SegmentedControl`, `OptionCard`, `Sheet`, `FormSheet`, `ConfirmSheet`,
+Also shared: `ScreenHeader`, `SiteLogo`, `SiteBrandTitle`, `AppBrandMark`, `Button`, `FormField`, `Chip`, `SegmentedControl`, `OptionCard`, `Sheet`, `FormSheet`, `ConfirmSheet`,
 `Toast`, `AsyncBoundary`, `ListRow`, `Avatar`, `RichText`, `OfflineBar`, `WebsiteRow`, `AvailableOnWebsite`.
 
 ## 4. Page templates, top to bottom
 
-1. **Tab root**: ScreenHeader large (title, up to 3 actions) / SearchField / ChipRow / content / tab bar.
+1. **Tab root**: ScreenHeader large (title, up to 3 actions) / SearchField / ChipRow / content / tab bar. The first tab's title is the site's identity (`brand`, see "Site identity" below); the other tabs keep their own titles.
 2. **Card list** (courses, events, jobs, listings, saved, my lists, explore): header / SearchField / ChipRow or SegmentedControl / ObjectCard or PostCard list, gutter 16, gap 12 / EmptyState.
 3. **Row list** (people, inbox, notifications, discussions, members): header / SearchField / ChipRow / optional ListSection of action rows / SectionTitle (count or day) / rows through `inSheet` / EmptyState.
 4. **Detail** (event, job, listing, course, album, badge, ticket, membership): header with the plain noun, save, share, menu / Hero / StatStrip when there are numbers / the main action card when it has states (event reply) / Section "Details" of Facts / Section "About" (RichText, 6 lines then Read more) / module sections (ListSection) / ActionBar.
@@ -131,6 +131,20 @@ Also shared: `ScreenHeader`, `Button`, `FormField`, `Chip`, `SegmentedControl`, 
 9. **Reader** (post, discussion, article): white page / author row / title / body in `reading` / action row / hairline / SectionTitle "Comments 12" / comment rows / reply bar.
 10. **Player** (lesson, quiz, story): media edge to edge / position line and ProgressBar / title and body / ActionBar (previous, main, next).
 11. **Status** (empty, no access, two-factor off, verify email, on hold, not found): centred IconDisc 64, heroTitle, body text, one Button, other choices as text links.
+
+### Site identity (owner, 2026-12-29)
+
+The same in every app, from WordPress Site Identity, read with `siteBrandFrom(branding, siteName)` from the `/app/config`
+`branding` block (`site_icon_url`, `logo_light_url`, `logo_dark_url`; an older plugin sends only `logo_url`, read as the light logo).
+
+- **First tab**: `ScreenHeader large brand={…}`: the square site icon (32) and the site name, actions at the end. No icon: the
+  logo for the scheme, fitted to its shape. Neither: the name alone. A picture that fails to load leaves the name. A long name ends in "…".
+- **Sign-in**: `SiteLogo`, centred, max 200x56, its box fitted to the logo's shape. Light mode: the light logo. Dark mode: the
+  dark logo; with none, the light logo on a `logoTile` that hugs it.
+- **Before a site is known** (the age question, "Connect to your community"): `AppBrandMark`, the app's own brand-kit icon (56)
+  and name, from the app's profile (`LoginProduct.brandIcon`, `AgeGate brand`). A white-label profile passes its own; a build
+  locked to one site shows that site's logo once it has been seen.
+- An app never draws a logo itself: no fixed logo box, no white `View` behind a logo.
 
 Loading uses the template's own skeleton (Hero block, ObjectCard, sheet row) at final height. Every empty page has an icon and one next step.
 

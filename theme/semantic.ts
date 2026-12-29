@@ -68,6 +68,8 @@ export interface Colors extends Neutrals, StatusFamily {
   /** The media viewer's stage and the ink on it: black and white in both schemes (photos read best on black). */
   stage: string;
   stageInk: string;
+  /** The light tile a site logo stands on in dark mode (logos are drawn for a light page). White in both schemes. */
+  logoTile: string;
 }
 
 /**
@@ -175,6 +177,7 @@ export function buildTheme(accent: string, scheme: Scheme): Theme {
       dangerFill: toHex(whiteLabelFill(parseHex(status.danger)!)),
       stage: '#000000',
       stageInk: '#FFFFFF',
+      logoTile: '#FFFFFF',
     },
     diagnostics: {
       requestedAccent: accent,

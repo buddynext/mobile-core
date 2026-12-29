@@ -23,6 +23,7 @@ import { IconDisc } from './Fact';
 import { FormField } from './FormField';
 import { headingMaxScale, LEAD_MAX_SCALE } from './largeText';
 import { Section } from './ListSection';
+import { AppBrandMark, type AppBrand } from './SiteLogo';
 import { getUiLocale, useUiStrings } from './uiStrings';
 
 const KEY = 'age-check';
@@ -39,6 +40,8 @@ export interface AgeGateProps {
   earlierAnswer?: () => Promise<string | null>;
   /** Sign out of every community (`leaveSites`), so a refused member gets no more notifications. Resolves which. */
   leave?: () => Promise<string[]>;
+  /** The app's own icon and name (its brand profile), above the question: no site is known yet. */
+  brand?: AppBrand;
 }
 
 interface AgeRangeModule {
@@ -68,7 +71,7 @@ async function readSaved(earlierAnswer: AgeGateProps['earlierAnswer']): Promise<
 /** `https://club.example/community` as `club.example/community`. */
 const siteName = (siteUrl: string) => siteUrl.replace(/^https?:\/\//, '');
 
-export function AgeGate({ children, waiting, privacyUrl, earlierAnswer, leave }: AgeGateProps) {
+export function AgeGate({ children, waiting, privacyUrl, earlierAnswer, leave, brand }: AgeGateProps) {
   const colors = useColors();
   const strings = useUiStrings();
   const insets = useSafeAreaInsets();
@@ -158,7 +161,8 @@ export function AgeGate({ children, waiting, privacyUrl, earlierAnswer, leave }:
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.fill, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, { paddingTop: 24, paddingBottom: insets.bottom + 24 }]}>
         <View style={styles.head}>
-          <IconDisc icon={page.icon} size={64} />
+          {/* No site is known yet: the app's own mark stands where the sign-in logo will. A refusal keeps its shield. */}
+          {brand && state !== 'refused' ? <AppBrandMark brand={brand} /> : <IconDisc icon={page.icon} size={64} />}
           <Text accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(22)} style={[text.heroTitle, styles.center, { color: colors.ink }]}>
             {page.title}
           </Text>

@@ -23,6 +23,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ImageSourcePropType,
   type TextInput,
 } from 'react-native';
 import Constants from 'expo-constants';
@@ -40,10 +41,9 @@ import { createMemoryStorage } from '../storage/keyValueStorage';
 import { verifySite, type SiteVerdict } from '../sites/verifySite';
 import { isNetworkOffline } from '../net/networkState';
 import { useNetworkState } from '../net/useNetworkState';
-import { AccentTheme, useColors, useTheme } from '../theme/ThemeProvider';
-import { isRenderable } from '../ui/avatarUri';
+import { AccentTheme, useColors } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
-import { CachedImage } from '../ui/CachedImage';
+import { AppBrandMark, SiteLogo } from '../ui/SiteLogo';
 import { FormField } from '../ui/FormField';
 import { GateScreen } from '../ui/GateScreen';
 import { headingMaxScale, LEAD_MAX_SCALE } from '../ui/largeText';
@@ -84,6 +84,11 @@ export interface LoginProduct extends ProductProfile {
   loginPath?: string;
   /** SecureStore prefix for the per-install id. Defaults to "bn". */
   storagePrefix?: string;
+  /**
+   * The app's own icon (its brand kit, `require('../assets/...')`), shown with `appName` before
+   * any site is known. A white-label profile passes its own.
+   */
+  brandIcon?: ImageSourcePropType;
 }
 
 export interface LoginScreenProps {
@@ -139,19 +144,6 @@ type Ready = Extract<SiteVerdict, { kind: 'ok' }>;
 
 /** This build's version, the one the gate compares with the site's `min_app_version`. */
 const APP_VERSION = Constants.expoConfig?.version;
-
-/** The site's logo above "Sign in to …". Fitted, not cropped: logos are often wide. The name under it says the same, so it is decorative. */
-function SiteLogo({ uri }: { uri?: string }) {
-  const { scheme } = useTheme().theme;
-  const [failed, setFailed] = useState(false);
-  if (failed || !isRenderable(uri)) return null;
-  return (
-    // Logos are drawn for a light page: in dark mode this one stands on a light tile.
-    <View style={[styles.logo, scheme === 'dark' && styles.logoTile]}>
-      <CachedImage uri={uri} width={200} height={56} contentFit="contain" decorative onError={() => setFailed(true)} />
-    </View>
-  );
-}
 
 /** Once the site is known the page wears its colour, as the app does after sign-in. */
 export function LoginScreen(props: LoginScreenProps) {
@@ -439,6 +431,12 @@ function LoginPage({
 
         {!ready && !checking && (!lockedSiteUrl || siteError) ? (
           <View style={styles.block}>
+            {/* No site yet: the app's own mark. A locked build shows its site's logo once it has been seen. */}
+            {lockedSiteUrl ? (
+              <SiteLogo uri={savedSites.find((s) => s.siteUrl === lockedSiteUrl)?.logo} align="center" />
+            ) : product.brandIcon ? (
+              <AppBrandMark brand={{ name: product.appName ?? product.name, icon: product.brandIcon }} />
+            ) : null}
             <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(24)}>
               {lockedSiteUrl ? (savedSites.find((s) => s.siteUrl === lockedSiteUrl)?.name || siteHost(lockedSiteUrl)) : strings.loginSiteTitle}
             </Text>
@@ -481,7 +479,7 @@ function LoginPage({
 
         {ready && doors ? (
           <View style={styles.block}>
-            <SiteLogo key={ready.logo} uri={ready.logo} />
+            <SiteLogo key={ready.logo} uri={ready.logo} darkUri={ready.logoDark} align="center" />
             <Text style={[styles.title, lockedSiteUrl && styles.titleAlone, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(24)}>
               {strings.loginTitle.replace('{site}', ready.name)}
             </Text>
@@ -619,8 +617,6 @@ const styles = StyleSheet.create({
   // From the top, not centred: an error or notice must not move the fields.
   content: { flexGrow: 1, padding: 24, paddingVertical: 48 },
   block: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 12 },
-  logo: { alignSelf: 'center', marginBottom: 12 },
-  logoTile: { backgroundColor: '#FFFFFF', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
   title: { fontSize: 24, fontWeight: '700', textAlign: 'center' },
   // Without the "Change site" line under it, the title would sit on the first button.
   titleAlone: { marginBottom: 12 },
