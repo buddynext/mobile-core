@@ -563,9 +563,10 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 - **Sign-in screen.** Field errors show under their field with a danger outline and focus the
   first bad field (`FormField inputRef`); the Show toggle, Forgot password, Create account and
   the Terms/Privacy links are 44pt targets; the "accept the terms" reason sits under the
-  disabled Sign in button. A typed address that does not resolve or is not a community reads
-  "We couldn't find a community at <host>. Check the address." (`loginSiteNotFound`); offline
-  and 5xx stay connection errors. Opened from inside the app as Switch community, pass
+  disabled Sign in button. A typed address that answers but is not a community reads
+  "We couldn't find a community at <host>. Check the address." (`loginSiteNotFound`); one that
+  never answers (DNS, timeout, refused, 5xx) reads "We couldn't reach <host>..." (`loginSiteUnreachable`);
+  offline and a saved site stay connection errors. Opened from inside the app as Switch community, pass
   `onClose` (a ✕) and `currentSiteUrl`: the saved sites show each site's name and logo from
   its config (refreshed on every visit), the host only when it differs, and a check on the current one.
 - **SearchField.** `<SearchField value={text} onChangeText={setText} placeholder={t('searchJobs')} />` (`/ui`):
