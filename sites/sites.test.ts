@@ -70,6 +70,17 @@ describe('verifySite', () => {
     ).toEqual({ kind: 'app-off', message: 'Licence lapsed.' });
   });
 
+  it('app-too-old before the doors when this build is under the site minimum; a typo or no version fails open', async () => {
+    const site = (min: string) => answer(200, { app_enabled: true, min_app_version: min });
+    expect(await verifySite('https://site.com', profile, { ...site('99.0.0'), appVersion: '1.4.0' })).toEqual({
+      kind: 'app-too-old',
+      minAppVersion: '99.0.0',
+    });
+    expect((await verifySite('https://site.com', profile, { ...site('1.2.0'), appVersion: '1.4.0' })).kind).toBe('ok');
+    expect((await verifySite('https://site.com', profile, { ...site('latest'), appVersion: '1.4.0' })).kind).toBe('ok');
+    expect((await verifySite('https://site.com', profile, site('99.0.0'))).kind).toBe('ok');
+  });
+
   it('unreachable when offline or a 5xx', async () => {
     expect(await verifySite('https://site.com', profile, answer(0, null, true))).toEqual({ kind: 'unreachable' });
     expect(await verifySite('https://site.com', profile, answer(503, {}))).toEqual({ kind: 'unreachable', serverError: true });

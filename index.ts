@@ -290,7 +290,7 @@ export type { LegalLinks, LoginDoors, PasswordErrorKind, TermsGate } from './log
 export { createSiteStore } from './sites/siteStore';
 export type { SavedSite, SiteState, SiteStore, SiteStoreOptions } from './sites/siteStore';
 export { verifySite } from './sites/verifySite';
-export type { SiteVerdict } from './sites/verifySite';
+export type { SiteVerdict, VerifySiteOptions } from './sites/verifySite';
 export { createGatedStorage, createMemoryStorage } from './storage/keyValueStorage';
 export type { KeyValueStorage } from './storage/keyValueStorage';
 export { isSiteCacheKey } from './api/siteKey';
