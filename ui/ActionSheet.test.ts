@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 // Node env has no native runtime: stub the primitives as plain strings and the hooks as constants.
 jest.mock('react-native', () => ({
+  Platform: { OS: 'ios' },
   Modal: 'Modal',
   Pressable: 'Pressable',
   Text: 'Text',

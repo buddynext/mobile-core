@@ -14,6 +14,7 @@ import { thrownMessage } from './describeApiError';
 import { headingMaxScale } from './largeText';
 import { useColors } from '../theme/ThemeProvider';
 import { useUiStrings } from './uiStrings';
+import { webColumn } from './WebFrame';
 
 export interface PromptSheetProps {
   visible: boolean;
@@ -76,7 +77,7 @@ export function PromptSheet({
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
         {/* padding on both platforms: SDK 58 Android draws edge to edge, so the window no longer resizes for the keyboard. */}
-        <KeyboardAvoidingView behavior="padding">
+        <KeyboardAvoidingView behavior="padding" style={webColumn}>
           <View
             accessibilityViewIsModal
             style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.line, paddingBottom: insets.bottom + 16 }]}

@@ -13,3 +13,17 @@ it('is one 440px column on web and nothing on native', () => {
 it('is exported from the ui entry', () => {
   expect(read('index.ts')).toMatch(/export \{ WebFrame \} from '\.\/WebFrame'/);
 });
+
+// Modal renders into document.body on web, outside WebFrame: each bottom sheet takes the column width itself
+// (a sheet was as wide as a 1280px window, Learnomy card 10642693000).
+it.each([
+  ['FormSheet.tsx', /style=\{\[styles\.limit, webColumn\]\}/],
+  ['ActionSheet.tsx', /style=\{\[styles\.sheet, webColumn, /],
+  ['PromptSheet.tsx', /<KeyboardAvoidingView behavior="padding" style=\{webColumn\}>/],
+])('%s is as wide as the web column', (file, sheet) => {
+  expect(read(file)).toMatch(sheet);
+});
+
+it('the column is one rule, null on native', () => {
+  expect(read('WebFrame.tsx')).toMatch(/export const webColumn = Platform\.OS === 'web' \? \(\{ width: '100%', maxWidth: 440, alignSelf: 'center' \} as const\) : null;/);
+});
