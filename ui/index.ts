@@ -48,7 +48,7 @@ export { ConfirmSheetProvider, useConfirm } from './ConfirmSheet';
 export type { ConfirmOptions } from './ConfirmSheet';
 export { ToastProvider, showToast, useToast, useToastClearance } from './Toast';
 export { SheetHosts } from './SheetHosts';
-export { WebFrame } from './WebFrame';
+export { WebFrame, webColumn } from './WebFrame';
 export { ActionSheet } from './ActionSheet';
 export type { ActionSheetProps, SheetAction } from './ActionSheet';
 export { CachedImage } from './CachedImage';

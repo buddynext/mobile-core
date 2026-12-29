@@ -10,8 +10,9 @@ it('is one 440px column on web and nothing on native', () => {
   expect(src.match(/maxWidth: 440/g)?.length).toBe(1);
 });
 
-it('is exported from the ui entry', () => {
-  expect(read('index.ts')).toMatch(/export \{ WebFrame \} from '\.\/WebFrame'/);
+// webColumn too: an app's own sheet (a Modal of its own) takes the same column width.
+it('is exported from the ui entry, with the column rule', () => {
+  expect(read('index.ts')).toMatch(/export \{ WebFrame, webColumn \} from '\.\/WebFrame'/);
 });
 
 // Modal renders into document.body on web, outside WebFrame: each bottom sheet takes the column width itself
