@@ -216,7 +216,7 @@ import { LoginScreen } from '@buddynext/mobile-core/login';
   stay BuddyNext's.
 - The site address field starts empty, and `siteUrlFromInput` keeps the last URL when a paste
   is appended to old text. `createSiteStore({ storage })` keeps saved sites (deduped by site
-  key) and the active one; `verifySite` answers `ok`, `wrong-site`, `unreachable` or `app-off`.
+  key) and the active one; `verifySite` answers `ok`, `wrong-site`, `unreachable`, `app-too-old` (given `appVersion`; the login screen passes the build's) or `app-off`.
 - `createClientRegistry({ getSiteUrl, getAuthHeader, onUnauthorized })`: the site is read per
   request, so one registry follows a site switch, and a 401 on a request that carried the
   credential calls `onUnauthorized` once (never for a 403, a public call, or a call with
@@ -593,7 +593,7 @@ navigator, so guests and opened links wait behind it. The rule is 16 or older (`
 
 ## Checking native peers
 
-Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile-core-check-peers && tsc --noEmit`). Run from the app root, it exits non-zero and lists every required peer of the kit that is missing from your `dependencies` or installed outside the kit's range; optional peers are only listed. Required peers are every native module the kit loads at start (`expo-crypto`, `expo-secure-store`, `expo-web-browser`, `react-native-safe-area-context`, `lucide-react-native`); optional ones are loaded lazily or only by an opt-in entry (`/push`, `/i18n`, `/offline`).
+Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile-core-check-peers && tsc --noEmit`). Run from the app root, it exits non-zero and lists every required peer of the kit that is missing from your `dependencies` or installed outside the kit's range; optional peers are only listed. Required peers are every native module the kit loads at start (`expo-constants`, `expo-crypto`, `expo-secure-store`, `expo-web-browser`, `react-native-safe-area-context`, `lucide-react-native`); optional ones are loaded lazily or only by an opt-in entry (`/push`, `/i18n`, `/offline`).
 
 ## Changelog
 

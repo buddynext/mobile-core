@@ -25,6 +25,7 @@ import {
   View,
   type TextInput,
 } from 'react-native';
+import Constants from 'expo-constants';
 import { Check, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
@@ -44,6 +45,7 @@ import { isRenderable } from '../ui/avatarUri';
 import { Button } from '../ui/Button';
 import { CachedImage } from '../ui/CachedImage';
 import { FormField } from '../ui/FormField';
+import { GateScreen } from '../ui/GateScreen';
 import { headingMaxScale, LEAD_MAX_SCALE } from '../ui/largeText';
 import { useUiStrings } from '../ui/uiStrings';
 import { openAppStorage } from '../offline/runtime';
@@ -134,6 +136,9 @@ export interface LoginScreenProps {
 
 type Ready = Extract<SiteVerdict, { kind: 'ok' }>;
 
+/** This build's version, the one the gate compares with the site's `min_app_version`. */
+const APP_VERSION = Constants.expoConfig?.version;
+
 /** The site's logo above "Sign in to …". Fitted, not cropped: logos are often wide. The name under it says the same, so it is decorative. */
 function SiteLogo({ uri }: { uri?: string }) {
   const { scheme } = useTheme().theme;
@@ -187,6 +192,8 @@ function LoginPage({
   const activeSiteUrl = useStore(sites ?? FALLBACK_STORE, (s) => s.activeSiteUrl);
 
   const [checking, setChecking] = useState(false);
+  // The site's minimum app version when this build is older: the update screen instead of the doors.
+  const [tooOld, setTooOld] = useState<string | null>(null);
   const [siteError, setSiteError] = useState<string | null>(null);
   const [address, setAddress] = useState('');
   const [user, setUser] = useState('');
@@ -232,8 +239,12 @@ function LoginPage({
   const openSite = async (siteUrl: string, remember: boolean) => {
     setChecking(true);
     setSiteError(null);
-    const verdict = await verifySite(siteUrl, product);
+    const verdict = await verifySite(siteUrl, product, { appVersion: APP_VERSION });
     setChecking(false);
+    if (verdict.kind === 'app-too-old') {
+      setTooOld(verdict.minAppVersion);
+      return;
+    }
     if (verdict.kind !== 'ok') {
       // `remember` = an address the member just typed: a miss there is most likely the address.
       setSiteError(siteErrorMessage(verdict, { typed: remember, offline, host: siteHost(siteUrl), product: product.name }, strings));
@@ -385,6 +396,21 @@ function LoginPage({
         ))}
       </View>
     ) : null;
+
+  if (tooOld !== null) {
+    const away = lockedSiteUrl
+      ? onClose && { label: strings.close, onPress: onClose }
+      : {
+          label: strings.loginChangeSite,
+          onPress: () => {
+            setTooOld(null);
+            void changeSite();
+          },
+        };
+    return (
+      <GateScreen status={{ ok: false, reason: 'app-too-old', minAppVersion: tooOld }} productName={product.name} otherAction={away || undefined} />
+    );
+  }
 
   return (
     <KeyboardAvoidingView style={[styles.fill, { backgroundColor: colors.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

@@ -67,7 +67,7 @@ describe('peer dependency contract', () => {
   it('every other peer is required: nothing optional is imported on the start path', () => {
     const required = Object.keys(pkg.peerDependencies).filter((p) => !optional.includes(p));
     expect(required.sort()).toEqual(
-      ['expo-crypto', 'expo-secure-store', 'expo-web-browser', 'lucide-react-native', 'react', 'react-native', 'react-native-safe-area-context'],
+      ['expo-constants', 'expo-crypto', 'expo-secure-store', 'expo-web-browser', 'lucide-react-native', 'react', 'react-native', 'react-native-safe-area-context'],
     );
   });
 });
