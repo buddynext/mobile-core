@@ -31,6 +31,7 @@ const ALLOWED: Record<string, string> = {
   'ui/Fact.tsx#*': 'icon disc, no text inside',
   'ui/ProgressBar.tsx#*': 'the bar itself, its label is outside',
   'ui/ObjectCard.tsx#*': 'picture or icon tile, no text inside',
+  'ui/SiteLogo.tsx#*': 'logo and icon images, no text inside',
   'ui/states.tsx#icon': 'icon disc, no text inside',
 };
 

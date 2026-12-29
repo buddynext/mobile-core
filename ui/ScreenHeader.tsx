@@ -12,6 +12,8 @@ import { ChevronLeft, X } from 'lucide-react-native';
 import { DirectionalIcon } from './DirectionalIcon';
 import { BAR_TITLE_MAX_SCALE, headingMaxScale, isLargeText } from './largeText';
 import { resolveButtonTreatment } from './buttonStyle';
+import { SiteBrandTitle } from './SiteLogo';
+import type { SiteBrand } from './siteLogoModel';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,9 +43,14 @@ export interface ScreenHeaderProps {
   subtitle?: string;
   /** Compact only: makes the title block a button, e.g. open the other member's profile. */
   onTitlePress?: () => void;
+  /**
+   * The first tab of every app: the site's identity (its square icon and name, else its logo,
+   * else its name) in place of `leading` and the large title. Read it with `siteBrandFrom`.
+   */
+  brand?: SiteBrand;
 }
 
-export function ScreenHeader({ title, onBack, onClose, large = false, right, leading, subtitle, onTitlePress }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack, onClose, large = false, right, leading, subtitle, onTitlePress, brand }: ScreenHeaderProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const strings = useUiStrings();
@@ -64,8 +71,8 @@ export function ScreenHeader({ title, onBack, onClose, large = false, right, lea
     return (
       <View style={[styles.wrap, { paddingTop: insets.top, backgroundColor: colors.bg, borderBottomColor: 'transparent' }]}>
         <View style={[styles.largeRow, styles.rootRow]}>
-          {leading}
-          {largeTitle}
+          {brand ? <SiteBrandTitle brand={brand} /> : leading}
+          {brand ? null : largeTitle}
           <View style={styles.spacer} />
           {right ? <View style={styles.rightSlot}>{right}</View> : null}
         </View>

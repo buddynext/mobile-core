@@ -56,6 +56,10 @@ export interface AppBranding {
   app_name: string;
   accent_color: string;
   logo_url: string;
+  /** Site Identity (2026-12): the square site icon, the custom logo, and the theme's dark logo. Absent on older plugins; read with `siteBrandFrom`. */
+  site_icon_url?: string;
+  logo_light_url?: string;
+  logo_dark_url?: string;
   login_bg_url: string;
   /** Scheme SEED for members who never chose (scheme.ts: seeds, never overrides). */
   color_scheme_default: 'auto' | 'light' | 'dark';

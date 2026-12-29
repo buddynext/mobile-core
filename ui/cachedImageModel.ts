@@ -29,7 +29,20 @@ export type CachedImageProps = ImageBox & {
   borderRadius?: number;
   /** Load failed (404, bad file): lets a caller fall back, e.g. Avatar to initials. */
   onError?: () => void;
+  /** Loaded, with the picture's own pixel size: lets a caller size its box to the shape (SiteLogo). */
+  onLoad?: (size: { width: number; height: number }) => void;
 };
+
+type LoadEvent = { source?: { width?: number; height?: number }; nativeEvent?: { source?: { width?: number; height?: number } } };
+
+/** expo-image hands `{ source }`, react-native's Image `{ nativeEvent: { source } }`: one size either way. */
+function loadHandler(onLoad: NonNullable<CachedImageProps['onLoad']>) {
+  return (e: LoadEvent) => {
+    // A platform that reports no size still says "loaded" (0 x 0), so the caller never waits forever.
+    const source = e?.source ?? e?.nativeEvent?.source;
+    onLoad({ width: source?.width ?? 0, height: source?.height ?? 0 });
+  };
+}
 
 export function boxStyle(p: CachedImageProps): Record<string, number | string> {
   const style: Record<string, number | string> = {};
@@ -67,6 +80,7 @@ export function toExpoImageProps(p: CachedImageProps) {
     ...(p.placeholder !== undefined ? { placeholder: p.placeholder } : {}),
     ...(p.recyclingKey ? { recyclingKey: p.recyclingKey } : {}),
     ...(p.onError ? { onError: p.onError } : {}),
+    ...(p.onLoad ? { onLoad: loadHandler(p.onLoad) } : {}),
     ...a11y(p),
   };
 }
@@ -86,6 +100,7 @@ export function toNativeImageProps(p: CachedImageProps) {
     style: boxStyle(p),
     resizeMode: RESIZE[p.contentFit ?? 'cover'],
     ...(p.onError ? { onError: p.onError } : {}),
+    ...(p.onLoad ? { onLoad: loadHandler(p.onLoad) } : {}),
     ...a11y(p),
   };
 }

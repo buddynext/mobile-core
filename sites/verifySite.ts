@@ -12,7 +12,7 @@ import { normalizeSiteUrl } from '../api/siteKey';
 import { decodeEntities } from '../ui/richTextModel';
 
 export type SiteVerdict =
-  | { kind: 'ok'; siteUrl: string; name: string; logo?: string; accent?: string; auth: AuthConfig; legal: unknown }
+  | { kind: 'ok'; siteUrl: string; name: string; logo?: string; logoDark?: string; accent?: string; auth: AuthConfig; legal: unknown }
   /** The site answered, but not with this product's app config. */
   | { kind: 'wrong-site' }
   /** Offline, timeout, a host that does not resolve, or a server error (`serverError`): try again. */
@@ -81,7 +81,9 @@ async function verifyAt(
     siteUrl: site,
     // WordPress stores a site title escaped ("Tom &amp; Jerry").
     name: decodeEntities(text(branding.app_name) ?? text(branding.site_name) ?? text(config.raw.site_name) ?? text(config.raw.name) ?? site.replace(/^https?:\/\//, '')),
-    logo: text(branding.logo_url) ?? text(branding.logo),
+    // The light logo (`logo_light_url`, or `logo_url` from a plugin older than the site-identity fields) and the theme's dark one.
+    logo: text(branding.logo_light_url) ?? text(branding.logo_url) ?? text(branding.logo),
+    logoDark: text(branding.logo_dark_url),
     accent: text(branding.accent_color) ?? text(branding.accent),
     auth: sanitizeAuthBlock(config.raw),
     // The site's `legal` block, raw; the login screen normalises it with `legalLinks` (1.11.1).

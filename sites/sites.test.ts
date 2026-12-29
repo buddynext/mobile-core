@@ -59,6 +59,14 @@ describe('verifySite', () => {
     expect(verdict.kind === 'ok' && verdict.auth.password).toBe(true);
   });
 
+  it('ok: the Site Identity light and dark logos win over the older logo_url', async () => {
+    const verdict = await verifySite('https://site.com/', profile, answer(200, {
+      app_enabled: true,
+      branding: { app_name: 'Club', logo_url: 'https://site.com/old.png', logo_light_url: 'https://site.com/light.png', logo_dark_url: 'https://site.com/dark.png' },
+    }));
+    expect(verdict).toMatchObject({ kind: 'ok', logo: 'https://site.com/light.png', logoDark: 'https://site.com/dark.png' });
+  });
+
   it('wrong-site for a site without the plugin', async () => {
     expect(await verifySite('https://site.com', profile, answer(404, { code: 'rest_no_route' }))).toEqual({ kind: 'wrong-site' });
     expect(await verifySite('https://site.com', profile, answer(200, '<html>'))).toEqual({ kind: 'wrong-site' });

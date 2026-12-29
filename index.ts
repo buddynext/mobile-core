@@ -103,6 +103,8 @@ export { describeApiError, errorStatus, isNotFound, serverMessage } from './ui/d
 export type { ErrorCopy } from './ui/describeApiError';
 export type { BackRouter } from './ui/navigation';
 export type { AsyncInputs, AsyncState } from './ui/asyncState';
+export { brandHeaderParts, fitLogo, pickLogo, siteBrandFrom } from './ui/siteLogoModel';
+export type { SiteBrand } from './ui/siteLogoModel';
 
 // ── Formatting (pure) ──────────────────────────────────────────────────────────────
 export { parseTimestamp, relativeTime } from './format/relativeTime';

@@ -22,7 +22,7 @@ export function Thumb({ uri: given, icon: Icon, size = 88, round, logo }: { uri?
   const corner = round ? size / 2 : size >= 88 ? radius.md : radius.sm;
   if (uri && logo) {
     return (
-      <View style={[styles.tile, styles.logo, { width: size, height: size, borderRadius: corner, borderColor: colors.line }]}>
+      <View style={[styles.tile, styles.logo, { width: size, height: size, borderRadius: corner, borderColor: colors.line, backgroundColor: colors.logoTile }]}>
         <CachedImage uri={uri} width={size - 8} height={size - 8} contentFit="contain" decorative recyclingKey={uri} onError={onError} />
       </View>
     );
@@ -107,7 +107,7 @@ export const cardPage = { paddingHorizontal: layout.gutter, paddingTop: layout.i
 const styles = StyleSheet.create({
   tile: { alignItems: 'center', justifyContent: 'center' },
   // Logos are drawn for white paper, so the tile stays white in dark mode too.
-  logo: { backgroundColor: '#ffffff', borderWidth: StyleSheet.hairlineWidth },
+  logo: { borderWidth: StyleSheet.hairlineWidth },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   row: { flexDirection: 'row', gap: layout.innerGap, padding: 12 },
   words: { flex: 1, minWidth: 0, gap: 4 },
