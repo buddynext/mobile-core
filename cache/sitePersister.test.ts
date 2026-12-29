@@ -195,6 +195,37 @@ describe('startSitePersistence: site switching (1.10.8)', () => {
     await wait(20);
     expect(JSON.stringify(disk.snapshot())).not.toContain('after-signout');
   });
+
+  it('never saves a waiting write, and drops writes an older copy kept, so the scope queue cannot stick', async () => {
+    const storage = createMemoryStorage();
+    const client = new QueryClient();
+    const stop = await startSitePersistence({ queryClient: client, storage, siteUrl: SITE, memberId: 'ann', buster: 'v1', throttleTime: 1 });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const save = (v: string) =>
+      client.getMutationCache().build(client, { mutationKey: ['save'], scope: { id: 'save' }, mutationFn: async () => { await gate; return v; } }).execute(v);
+    const first = save('one');
+    const second = save('two'); // waits behind `first` in the scope queue
+    await client.fetchQuery({ queryKey: ['bn', 'feed'], queryFn: async () => 'feed' });
+    await wait(20);
+    const raw = storage.snapshot()[persistKey(SITE, 'ann')]!;
+    expect(JSON.parse(raw).clientState.mutations).toEqual([]);
+    release();
+    await Promise.all([first, second]);
+    stop();
+
+    // A copy written by an older kit still holds a waiting write: restoring must not bring it back.
+    const old = JSON.parse(raw);
+    old.clientState.mutations = [{ mutationKey: ['save'], scope: { id: 'save' }, state: { context: undefined, data: undefined, error: null, failureCount: 0, failureReason: null, isPaused: true, status: 'pending', variables: 'stuck', submittedAt: 1 } }];
+    await storage.setItem(persistKey(SITE, 'ann'), JSON.stringify(old));
+    const next = new QueryClient();
+    const stop2 = await startSitePersistence({ queryClient: next, storage, siteUrl: SITE, memberId: 'ann', buster: 'v1' });
+    expect(next.getMutationCache().getAll()).toHaveLength(0);
+    expect(next.getQueryData(['bn', 'feed'])).toBe('feed');
+    const later = next.getMutationCache().build(next, { scope: { id: 'save' }, mutationFn: async () => 'works' });
+    await expect(later.execute(undefined)).resolves.toBe('works');
+    stop2();
+  });
 });
 
 describe('excludeQueryRoots', () => {

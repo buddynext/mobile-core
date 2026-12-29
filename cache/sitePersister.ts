@@ -128,7 +128,8 @@ export async function startSitePersistence({
     ...persister,
     restoreClient: async () => {
       const restored = await persister.restoreClient();
-      handed = isCurrent() ? restored : undefined;
+      // Saved writes come back without their mutationFn and block their scope for good; the app's outbox keeps writes.
+      handed = isCurrent() && restored ? { ...restored, clientState: { ...restored.clientState, mutations: [] } } : undefined;
       return handed;
     },
   };
@@ -149,6 +150,7 @@ export async function startSitePersistence({
     persister,
     buster,
     dehydrateOptions: {
+      shouldDehydrateMutation: () => false,
       shouldDehydrateQuery: (query) => hasSavableData(query) && kitShouldPersist(query.queryKey) && shouldPersistQuery(query.queryKey),
     },
   });
