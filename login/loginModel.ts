@@ -40,7 +40,8 @@ export function isSecureForPassword(siteUrl: string, dev = false): boolean {
 /**
  * Which doors to show. App Store rule 4.8: an iOS app that offers third-party sign-in must
  * also offer Sign in with Apple, so on iOS a provider list without Apple is dropped and the
- * member gets the password form and the website door (where every provider still works).
+ * member gets the password form and the website door. The site's sign-in page follows the
+ * same rule inside an app's sign-in: third-party buttons only beside Apple.
  */
 export function selectDoors(auth: AuthConfig, platform: string, siteUrl: string, allowInsecure = false): LoginDoors {
   let providers = auth.providers;
