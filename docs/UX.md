@@ -136,14 +136,19 @@ Also shared: `ScreenHeader`, `SiteLogo`, `SiteBrandTitle`, `AppBrandMark`, `Butt
 
 The same in every app, from WordPress Site Identity, read with `siteBrandFrom(branding, siteName)` from the `/app/config`
 `branding` block (`site_icon_url`, `logo_light_url`, `logo_dark_url`; an older plugin sends only `logo_url`, read as the light logo).
+The light logo is the owner's own app logo when one is set (plugin setting or white label), else the theme's Custom Logo; with
+the owner's own, `logo_dark_url` is empty, so dark mode uses the tile.
 
 - **First tab**: `ScreenHeader large brand={…}`: the square site icon (32) and the site name, actions at the end. No icon: the
-  logo for the scheme, fitted to its shape. Neither: the name alone. A picture that fails to load leaves the name. A long name ends in "…".
+  logo for the scheme, fitted to its shape (max 140 wide, room for three actions on a 360pt phone); a squarish logo
+  (narrower than 3:2, a mark that does not spell the name) gets the name beside it. Neither: the name alone. The name shows
+  while a logo loads, and a picture that fails leaves the name. A long name ends in "…".
 - **Sign-in**: `SiteLogo`, centred, max 200x56, its box fitted to the logo's shape. Light mode: the light logo. Dark mode: the
-  dark logo; with none, the light logo on a `logoTile` that hugs it.
+  dark logo; with none, or when it fails to load, the light logo on a `logoTile` that hugs it.
 - **Before a site is known** (the age question, "Connect to your community"): `AppBrandMark`, the app's own brand-kit icon (56)
   and name, from the app's profile (`LoginProduct.brandIcon`, `AgeGate brand`). A white-label profile passes its own; a build
-  locked to one site shows that site's logo once it has been seen.
+  locked to one site shows that site's logo once it has been seen, and the app's mark until then.
+- **Site switcher**: each saved site's square icon, else its logo, else its initials.
 - An app never draws a logo itself: no fixed logo box, no white `View` behind a logo.
 
 Loading uses the template's own skeleton (Hero block, ObjectCard, sheet row) at final height. Every empty page has an icon and one next step.
