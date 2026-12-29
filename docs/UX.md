@@ -194,6 +194,7 @@ holds the same way in every plugin and app:
 - **A site that will not open here is never a dead end.** The kit's `GateScreen` everywhere: the reason, Open on the website when the app is off, and a way to another site (or Sign out when the app is locked to one).
 - **Text from the site shows as written.** Titles and names pass through `decodeEntities` once, where the answer arrives, never screen by screen. `withPlainNames`, a response interceptor in the API client, does every name.
 - **Nothing traps the member.** Back always leads somewhere (`backOrHome`), an error offers Retry, a removed item says so and offers a way on. A menu for an item appears only once that item has loaded. Leaving an account or a community closes every page of it (`restartAt`), so swiping back never shows the old one.
+- **On a desktop browser the app is one 440px column.** The root wraps `ToastProvider` and the sheet host in the kit `WebFrame` (inside the `ThemeProvider`), so a toast or a sheet is as wide as the column, never the window.
 - **Confirm** through `ConfirmSheet`, never `Alert`, which does nothing on the web build. An app with screens that open as sheets wraps its screens in `SheetHosts`, or an iPhone shows neither the question nor a toast over them.
 
 ## 7. Browsing without signing in
