@@ -53,6 +53,7 @@ import {
   accountLinks,
   credentialErrors,
   legalLinks,
+  signInLegalLinks,
   passwordErrorKind,
   passwordErrorMessage,
   platformLabel,
@@ -129,7 +130,7 @@ export interface LoginScreenProps {
   /**
    * The publisher's own pages, used where the site's `legal` block sets none (1.14.0), so a
    * community with no privacy page still shows a Privacy Policy before sign-in (Apple 5.1.1(i)).
-   * A `terms` here also turns on the terms step.
+   * A `terms` here replaces Apple's standard EULA, the terms step's last fallback.
    */
   legalFallback?: Partial<LegalLinks>;
 }
@@ -208,9 +209,10 @@ function LoginPage({
   const offline = isNetworkOffline(useNetworkState());
   // The built-in terms step (1.11.1): accepted per site and terms URL, in the app's storage.
   // The publisher's pages fill in once a site is verified; keyed by value, so an inline object prop is fine.
+  // With no terms from the site or the app, the step asks for Apple's standard EULA, so it always shows.
   const { terms: fbTerms, privacy: fbPrivacy, guidelines: fbGuidelines } = legalFallback ?? {};
   const legal = useMemo(
-    () => legalLinks(ready?.legal, ready ? { terms: fbTerms ?? undefined, privacy: fbPrivacy ?? undefined, guidelines: fbGuidelines ?? undefined } : {}),
+    () => (ready ? signInLegalLinks(ready.legal, { terms: fbTerms, privacy: fbPrivacy, guidelines: fbGuidelines }) : legalLinks(undefined)),
     [ready, fbTerms, fbPrivacy, fbGuidelines]
   );
   const [accepted, setAccepted] = useState(false);
@@ -379,7 +381,7 @@ function LoginPage({
   // The site's own account pages open in the in-app browser; the app never asks for a URL.
   const openAccountPage = (url: string) => openPage(url).catch(() => undefined);
   const step = termsStep(legal, strings);
-  // Inside the terms step, or alone under the doors when the site has pages but no terms to accept.
+  // Inside the terms step.
   const legalRow =
     step.links.length > 0 ? (
       <View style={styles.legalLinks}>
@@ -500,7 +502,8 @@ function LoginPage({
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: accepted }}
                   aria-checked={accepted}
-                  accessibilityLabel={step.agree}
+                  // The box agrees to the conduct line and the terms together; a screen reader hears both.
+                  accessibilityLabel={`${step.conduct} ${step.agree}`}
                   style={styles.check}
                 >
                   <View
@@ -591,7 +594,6 @@ function LoginPage({
               ) : null}
             </View>
             {doors.password ? null : accountLinksRow}
-            {gate.linksOnly ? legalRow : null}
             {footerSlot ? footerSlot(ready.siteUrl, ready.auth) : null}
           </View>
         ) : null}

@@ -123,9 +123,12 @@ export interface UiStrings {
   loginTokenCannotMint: string;
   loginInsecureSite: string;
   loginTermsRequired: string;
-  /** Built-in terms step (1.11.1): the line above the checkbox (Apple guideline 1.2). */
+  /**
+   * Built-in terms step (1.11.1): the line above the checkbox (Apple guideline 1.2). It must say plainly there is
+   * no tolerance for objectionable content or abusive members: the fallback terms (Apple's EULA) do not.
+   */
   loginTermsConduct: string;
-  /** Built-in terms step (1.11.1): the checkbox label. */
+  /** Built-in terms step (1.11.1): the checkbox label; it agrees to the line above and the terms together. */
   loginTermsAgree: string;
   loginTermsLink: string;
   loginPrivacyLink: string;
@@ -270,8 +273,9 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   loginPasswordMissing: 'Enter your password.',
   loginWrong: 'That email, username or password is not right.',
   loginTermsRequired: 'Accept the terms to sign in',
-  loginTermsConduct: 'This community has no tolerance for objectionable content or abusive behaviour.',
-  loginTermsAgree: 'I agree to the Terms of Use',
+  loginTermsConduct:
+    'There is no tolerance for objectionable content or abusive members. You can report content and block members, and the community removes what breaks its rules.',
+  loginTermsAgree: 'I agree to these rules and the Terms of Use',
   loginTermsLink: 'Terms of Use',
   loginPrivacyLink: 'Privacy Policy',
   loginGuidelinesLink: 'Community guidelines',
