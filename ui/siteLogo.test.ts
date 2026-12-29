@@ -40,7 +40,7 @@ function render(el: ReactNode): ReactNode {
   return { ...e, props: { ...e.props, children: render(e.props.children as ReactNode), fallback: render(e.props.fallback as ReactNode) } } as El;
 }
 const flat = (style: unknown): Record<string, unknown> => (Array.isArray(style) ? Object.assign({}, ...style.flat(3).filter(Boolean)) : (style as Record<string, unknown>) ?? {});
-const loaded = (width: number, height: number, uri = 'https://s.test/logo.png') => [undefined, { uri, size: { width, height } }];
+const loaded = (width: number, height: number, uri = 'https://s.test/logo.png') => [[], { uri, size: { width, height } }];
 
 beforeEach(() => {
   scheme = 'light';
@@ -62,7 +62,7 @@ describe('SiteLogo', () => {
     scheme = 'dark';
     state = loaded(512, 512);
     const view = render(SiteLogo({ uri: 'https://s.test/logo.png' })) as El;
-    expect(flat(view.props.style)).toMatchObject({ backgroundColor: '#FFFFFF', opacity: 1 });
+    expect(flat(view.props.style)).toMatchObject({ backgroundColor: '#FFFFFF' });
     const img = find(view, 'CachedImage')[0]!;
     expect(img.props).toMatchObject({ width: 56, height: 56, contentFit: 'contain' });
   });
@@ -90,10 +90,26 @@ describe('SiteLogo', () => {
   });
 
   it('a logo that failed to load leaves the fallback', () => {
-    state = ['https://s.test/logo.png', undefined];
+    state = [['https://s.test/logo.png'], undefined];
     const out = render(SiteLogo({ uri: 'https://s.test/logo.png', fallback: 'Site name' }));
     expect(JSON.stringify(out)).toContain('Site name');
     expect(find(out, 'CachedImage')).toHaveLength(0);
+  });
+
+  it('a dark logo that failed to load falls back to the light logo on its tile', () => {
+    scheme = 'dark';
+    state = [['https://s.test/dark.png'], { uri: 'https://s.test/logo.png', size: { width: 400, height: 100 } }];
+    const view = render(SiteLogo({ uri: 'https://s.test/logo.png', darkUri: 'https://s.test/dark.png' })) as El;
+    expect(find(view, 'CachedImage')[0]!.props.uri).toBe('https://s.test/logo.png');
+    expect(flat(view.props.style)).toMatchObject({ backgroundColor: '#FFFFFF' });
+  });
+
+  it('while the logo loads the fallback shows, and the hidden image takes no room', () => {
+    state = [[], undefined];
+    const out = render(SiteLogo({ uri: 'https://s.test/logo.png', fallback: 'Site name' }));
+    expect(JSON.stringify(out)).toContain('Site name');
+    const box = find(out, 'View')[0]!;
+    expect(flat(box.props.style)).toMatchObject({ position: 'absolute', opacity: 0 });
   });
 });
 
@@ -146,10 +162,27 @@ describe('first-tab header', () => {
   });
 
   it('a logo that failed to load (no icon) still leaves the name', () => {
-    state = [undefined, 'https://s.test/l.png', undefined]; // SiteBrandTitle's icon state, then SiteLogo's failed + size
+    state = [undefined, ['https://s.test/l.png'], undefined]; // SiteBrandTitle's icon state, then SiteLogo's failed + size
     const out = render(SiteBrandTitle({ brand: { ...brand, iconUrl: undefined } }));
     expect(find(out, 'CachedImage')).toHaveLength(0);
     expect(find(out, 'Text')[0]!.props.children).toBe(brand.name);
+  });
+});
+
+describe('first-tab header with no icon', () => {
+  const noIcon = { name: 'Town Club', logoUrl: 'https://s.test/l.png' };
+  it('a wordmark carries the name, within 140 wide so the actions keep their room', () => {
+    state = [undefined, [], { uri: 'https://s.test/l.png', size: { width: 800, height: 100 } }];
+    const out = render(SiteBrandTitle({ brand: noIcon }));
+    expect(find(out, 'CachedImage')[0]!.props).toMatchObject({ width: 140, height: 18 });
+    expect(find(out, 'Text')).toHaveLength(0);
+  });
+
+  it('a squarish logo (an older plugin sends the site icon as logo_url) gets the name beside it', () => {
+    state = [undefined, [], { uri: 'https://s.test/l.png', size: { width: 512, height: 512 } }];
+    const out = render(SiteBrandTitle({ brand: noIcon }));
+    expect(find(out, 'CachedImage')[0]!.props).toMatchObject({ width: 32, height: 32 });
+    expect(find(out, 'Text')[0]!.props.children).toBe('Town Club');
   });
 });
 

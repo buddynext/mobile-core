@@ -14,6 +14,10 @@ export interface SavedSite {
   siteUrl: string;
   name: string;
   logo?: string;
+  /** The theme's dark-mode logo. */
+  logoDark?: string;
+  /** The square site icon: the switcher's picture. */
+  icon?: string;
   accent?: string;
   /** Epoch ms. */
   lastUsed: number;

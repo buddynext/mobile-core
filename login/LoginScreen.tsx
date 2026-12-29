@@ -182,6 +182,9 @@ function LoginPage({
     [product.scheme, appName, product.storagePrefix]
   );
   const savedSites = useStore(sites ?? FALLBACK_STORE, (s) => s.sites);
+  const lockedSite = lockedSiteUrl ? savedSites.find((s) => s.siteUrl === lockedSiteUrl) : undefined;
+  // Before any site is known: the app's own mark (a locked build: until its site has been seen).
+  const appMark = product.brandIcon ? <AppBrandMark brand={{ name: product.appName ?? product.name, icon: product.brandIcon }} /> : null;
   const activeSiteUrl = useStore(sites ?? FALLBACK_STORE, (s) => s.activeSiteUrl);
 
   const [checking, setChecking] = useState(false);
@@ -247,7 +250,7 @@ function LoginPage({
     }
     // Save a typed site, and refresh a saved one's name and logo from its current config.
     if (sites && (remember || sites.getState().sites.some((s) => s.siteUrl === verdict.siteUrl))) {
-      await sites.getState().addSite({ siteUrl: verdict.siteUrl, name: verdict.name, logo: verdict.logo, accent: verdict.accent });
+      await sites.getState().addSite({ siteUrl: verdict.siteUrl, name: verdict.name, logo: verdict.logo, logoDark: verdict.logoDark, icon: verdict.icon, accent: verdict.accent });
     }
     setError(null);
     setReady(verdict);
@@ -433,12 +436,12 @@ function LoginPage({
           <View style={styles.block}>
             {/* No site yet: the app's own mark. A locked build shows its site's logo once it has been seen. */}
             {lockedSiteUrl ? (
-              <SiteLogo uri={savedSites.find((s) => s.siteUrl === lockedSiteUrl)?.logo} align="center" />
-            ) : product.brandIcon ? (
-              <AppBrandMark brand={{ name: product.appName ?? product.name, icon: product.brandIcon }} />
-            ) : null}
+              <SiteLogo uri={lockedSite?.logo} darkUri={lockedSite?.logoDark} align="center" fallback={appMark} />
+            ) : (
+              appMark
+            )}
             <Text style={[styles.title, { color: colors.ink }]} accessibilityRole="header" maxFontSizeMultiplier={headingMaxScale(24)}>
-              {lockedSiteUrl ? (savedSites.find((s) => s.siteUrl === lockedSiteUrl)?.name || siteHost(lockedSiteUrl)) : strings.loginSiteTitle}
+              {lockedSiteUrl ? (lockedSite?.name || siteHost(lockedSiteUrl)) : strings.loginSiteTitle}
             </Text>
             {lockedSiteUrl ? null : <Text style={[styles.body, { color: colors.ink3 }]} maxFontSizeMultiplier={LEAD_MAX_SCALE}>{strings.loginSiteMessage.replace('{product}', product.name)}</Text>}
             {lockedSiteUrl ? null : (

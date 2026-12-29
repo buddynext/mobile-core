@@ -44,7 +44,7 @@ export interface SiteBrand {
   iconUrl?: string;
   /** The logo drawn for a light page (`logo_light_url`, or the older `logo_url`). */
   logoUrl?: string;
-  /** The theme's dark-mode logo (`logo_dark_url`). */
+  /** The dark-mode logo (`logo_dark_url`). */
   logoDarkUrl?: string;
 }
 
