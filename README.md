@@ -473,11 +473,14 @@ export const { i18n, t, useT, applyOverlay, resetOverlays, flatCatalog } = creat
 - **ChipRow shows the chosen pill in full** when something is drawn before the pills (`leading`). Nothing to pass.
 - **Error and offline pages have an icon** (`ErrorState`: a warning circle, `OfflineState`: wifi off), like
   `EmptyState`. Nothing to pass; a screen test that mocks lucide needs `CircleAlert` and `WifiOff`.
-- **Sign-in shows the privacy and guidelines links** on a site without a terms page, under the sign-in buttons.
-  An app that passes `termsSlot` or `termsAccepted` still shows its own.
+- **Sign-in always shows the agree step** (Apple 1.2): the site's terms, else the app's `legalFallback.terms`, else
+  Apple's standard EULA (`APPLE_STANDARD_EULA`). The checkbox agrees to the conduct line (`loginTermsConduct`: no
+  tolerance for objectionable content or abusive members, report and block) and the terms together; Apple's EULA
+  does not say this, so an app that overrides the line must keep it saying so. An app that passes `termsSlot` or
+  `termsAccepted` still shows its own.
 - **`LoginScreen` `legalFallback`** (`{ privacy?, guidelines?, terms? }`): the publisher's own pages, shown where the
   site's `legal` block sets none, so a community without a privacy page still shows a Privacy Policy before sign-in
-  (Apple 5.1.1(i)). The site's own page always wins; a fallback `terms` also turns on the terms step.
+  (Apple 5.1.1(i)). The site's own page always wins; a fallback `terms` replaces Apple's EULA.
 - **Sign-in wears the site's colour** (`branding.accent_color`) from the moment the site is known. A site with
   no colour keeps the app's own. `<AccentTheme accent>` (`/theme/ThemeProvider`) does the same for any screen.
 

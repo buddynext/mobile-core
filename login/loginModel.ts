@@ -232,6 +232,25 @@ export function legalLinks(legal: unknown, fallback: Partial<Record<keyof LegalL
   };
 }
 
+/**
+ * Apple's standard EULA: the terms a member agrees to at sign-in when neither the site nor the app sets its own
+ * (Apple guideline 1.2 asks for agreed terms before any user content). The conduct line beside it carries the
+ * no-tolerance wording, which this EULA does not.
+ */
+export const APPLE_STANDARD_EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+
+/**
+ * The sign-in screen's links: the site's own pages first, then the app's `fallback`, and for terms Apple's
+ * standard EULA last, so the agree step always shows.
+ */
+export function signInLegalLinks(legal: unknown, fallback: Partial<Record<keyof LegalLinks, string | null>> = {}): LegalLinks {
+  return legalLinks(legal, {
+    terms: fallback.terms ?? APPLE_STANDARD_EULA,
+    privacy: fallback.privacy ?? undefined,
+    guidelines: fallback.guidelines ?? undefined,
+  });
+}
+
 /** What the screen does about terms: show the kit's own step, and the value fed to `signInHeld`. */
 export interface TermsGate {
   builtIn: boolean;
