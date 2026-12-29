@@ -200,6 +200,8 @@ holds the same way in every plugin and app:
 
 Career Board, Listora and Eventonomy open for everyone (owner, 2026-12-22): finding a job, a listing or an event is what these plugins are for.
 
+An app may also open for guests when the plugin's own site setting allows it (owner, 2026-12-29). Learnomy: when the academy is not private (`private_academy` false in `/app/config`), guests browse the catalog and course pages; sign-in is asked only to enroll or learn. A private academy asks for sign-in first.
+
 - After the site is connected, the app opens on the Find tab. Sign-in is offered, never forced.
 - Guests can use Find, search, filters, map, Detail, reviews, share and the external links the site sends.
 - Sign-in is asked at the moment it is needed: save, apply, register, review, contact when the site requires it, report, and the Mine and Alerts screens. A sheet says why in one line. After sign-in the member returns to the same item and the action continues.
