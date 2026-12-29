@@ -66,14 +66,14 @@ describe('termsGate', () => {
 
   it('holds sign-in until accepted when the site sets terms, then releases it', () => {
     const held = termsGate({ terms: 'https://site.com/t' }, noApp, false);
-    expect(held).toEqual({ builtIn: true, linksOnly: false, termsAccepted: false });
+    expect(held).toEqual({ builtIn: true, termsAccepted: false });
     expect(signInHeld(held.termsAccepted)).toBe(true);
     expect(signInHeld(termsGate({ terms: 'https://site.com/t' }, noApp, true).termsAccepted)).toBe(false);
   });
 
-  it('holds nothing when the site sets no terms, and still shows its privacy and guidelines links', () => {
+  it('holds nothing with no terms (before a site is verified)', () => {
     const gate = termsGate({ terms: null }, noApp, false);
-    expect(gate).toEqual({ builtIn: false, linksOnly: true, termsAccepted: undefined });
+    expect(gate).toEqual({ builtIn: false, termsAccepted: undefined });
     expect(signInHeld(gate.termsAccepted)).toBe(false);
     const links = termsStep({ terms: null, privacy: 'https://site.com/p', guidelines: 'https://site.com/g' }, strings).links;
     expect(links.map((l) => l.key)).toEqual(['privacy', 'guidelines']);
@@ -81,9 +81,9 @@ describe('termsGate', () => {
 
   it('lets an app that passes termsAccepted or termsSlot own the step', () => {
     const terms = { terms: 'https://site.com/t' };
-    expect(termsGate(terms, { termsAccepted: true, hasTermsSlot: false }, false)).toEqual({ builtIn: false, linksOnly: false, termsAccepted: true });
-    expect(termsGate(terms, { termsAccepted: false, hasTermsSlot: true }, true)).toEqual({ builtIn: false, linksOnly: false, termsAccepted: false });
-    expect(termsGate(terms, { hasTermsSlot: true }, false)).toEqual({ builtIn: false, linksOnly: false, termsAccepted: undefined });
+    expect(termsGate(terms, { termsAccepted: true, hasTermsSlot: false }, false)).toEqual({ builtIn: false, termsAccepted: true });
+    expect(termsGate(terms, { termsAccepted: false, hasTermsSlot: true }, true)).toEqual({ builtIn: false, termsAccepted: false });
+    expect(termsGate(terms, { hasTermsSlot: true }, false)).toEqual({ builtIn: false, termsAccepted: undefined });
   });
 });
 
@@ -150,6 +150,9 @@ describe('the agree step always shows at sign-in (Apple 1.2)', () => {
     expect(gate.builtIn).toBe(true);
     expect(signInHeld(gate.termsAccepted)).toBe(true);
     expect(signInLegalLinks(undefined).terms).toBe(APPLE_STANDARD_EULA);
+    // An app fallback that is not a usable URL still ends on Apple's EULA.
+    expect(signInLegalLinks({}, { terms: '' }).terms).toBe(APPLE_STANDARD_EULA);
+    expect(signInLegalLinks({}, { terms: 'mailto:a@b.c' }).terms).toBe(APPLE_STANDARD_EULA);
   });
 
   it("keeps the site's own terms first, then the app's", () => {

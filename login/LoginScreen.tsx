@@ -381,7 +381,7 @@ function LoginPage({
   // The site's own account pages open in the in-app browser; the app never asks for a URL.
   const openAccountPage = (url: string) => openPage(url).catch(() => undefined);
   const step = termsStep(legal, strings);
-  // Inside the terms step, or alone under the doors when the site has pages but no terms to accept.
+  // Inside the terms step.
   const legalRow =
     step.links.length > 0 ? (
       <View style={styles.legalLinks}>
@@ -594,7 +594,6 @@ function LoginPage({
               ) : null}
             </View>
             {doors.password ? null : accountLinksRow}
-            {gate.linksOnly ? legalRow : null}
             {footerSlot ? footerSlot(ready.siteUrl, ready.auth) : null}
           </View>
         ) : null}

@@ -244,24 +244,24 @@ export const APPLE_STANDARD_EULA = 'https://www.apple.com/legal/internet-service
  * standard EULA last, so the agree step always shows.
  */
 export function signInLegalLinks(legal: unknown, fallback: Partial<Record<keyof LegalLinks, string | null>> = {}): LegalLinks {
-  return legalLinks(legal, {
-    terms: fallback.terms ?? APPLE_STANDARD_EULA,
+  const links = legalLinks(legal, {
+    terms: fallback.terms ?? undefined,
     privacy: fallback.privacy ?? undefined,
     guidelines: fallback.guidelines ?? undefined,
   });
+  // Also when the app's fallback is not a usable URL (e.g. an empty env value).
+  return links.terms ? links : { ...links, terms: APPLE_STANDARD_EULA };
 }
 
 /** What the screen does about terms: show the kit's own step, and the value fed to `signInHeld`. */
 export interface TermsGate {
   builtIn: boolean;
-  /** No terms to accept, and the app shows none of its own: the privacy and guidelines links stand alone. */
-  linksOnly: boolean;
   termsAccepted: boolean | undefined;
 }
 
 /**
  * An app that passes `termsAccepted` or `termsSlot` owns the step (1.10.10 behaviour). Else
- * the kit shows its own step when the site set a terms URL, held until `accepted`.
+ * the kit shows its own step (terms always set once a site is verified: `signInLegalLinks`), held until `accepted`.
  */
 export function termsGate(
   links: Pick<LegalLinks, 'terms'>,
@@ -269,12 +269,12 @@ export function termsGate(
   accepted: boolean
 ): TermsGate {
   if (app.termsAccepted !== undefined || app.hasTermsSlot) {
-    return { builtIn: false, linksOnly: false, termsAccepted: app.termsAccepted };
+    return { builtIn: false, termsAccepted: app.termsAccepted };
   }
   if (!links.terms) {
-    return { builtIn: false, linksOnly: true, termsAccepted: undefined };
+    return { builtIn: false, termsAccepted: undefined };
   }
-  return { builtIn: true, linksOnly: false, termsAccepted: accepted };
+  return { builtIn: true, termsAccepted: accepted };
 }
 
 /** The built-in step's copy and links, in render order. */
