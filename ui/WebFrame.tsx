@@ -9,21 +9,28 @@ import { Platform, View } from 'react-native';
 
 import { useColors } from '../theme/ThemeProvider';
 
+/**
+ * The phone column on web: WebFrame's own width, and the width of a bottom sheet. React Native's Modal
+ * renders into document.body on web, outside WebFrame, so a sheet takes this itself. Null on native.
+ */
+export const webColumn = Platform.OS === 'web' ? ({ width: '100%', maxWidth: 440, alignSelf: 'center' } as const) : null;
+
 export function WebFrame({ children }: { children: ReactNode }) {
   const colors = useColors();
   if (Platform.OS !== 'web') return <>{children}</>;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surfaceSunken, alignItems: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: colors.surfaceSunken }}>
       <View
-        style={{
-          flex: 1,
-          width: '100%',
-          maxWidth: 440,
-          backgroundColor: colors.bg,
-          borderStartWidth: 1,
-          borderEndWidth: 1,
-          borderColor: colors.line,
-        }}
+        style={[
+          webColumn,
+          {
+            flex: 1,
+            backgroundColor: colors.bg,
+            borderStartWidth: 1,
+            borderEndWidth: 1,
+            borderColor: colors.line,
+          },
+        ]}
       >
         {children}
       </View>

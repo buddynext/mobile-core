@@ -7,7 +7,7 @@ import { scrollToShow } from './formSheetModel';
 const src = fs.readFileSync(path.join(__dirname, 'FormSheet.tsx'), 'utf8');
 
 it('limits the height on the keyboard view, and lets the sheet and body shrink inside it', () => {
-  expect(src).toMatch(/<KeyboardAvoidingView behavior="padding" style=\{styles\.limit\}>/);
+  expect(src).toMatch(/<KeyboardAvoidingView behavior="padding" style=\{\[styles\.limit, webColumn\]\}>/);
   expect(src).toMatch(/limit: \{ maxHeight: '90%' \}/);
   expect(src).toMatch(/sheet: \{ flexShrink: 1/);
   expect(src).toMatch(/body: \{ flexShrink: 1 \}/);

@@ -15,6 +15,7 @@ import { SheetHandle } from './ActionSheet';
 import { scrollToShow } from './formSheetModel';
 import { headingMaxScale, isLargeText } from './largeText';
 import { useUiStrings } from './uiStrings';
+import { webColumn } from './WebFrame';
 
 export interface FormSheetProps {
   visible: boolean;
@@ -84,7 +85,7 @@ export function FormSheet({ visible, onClose, title, subtitle, children, footer,
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessible={false} importantForAccessibility="no" />
         {/* The height limit sits here because this view's parent has a real height. One level down, 90% of
             the sheet's own content is no limit, and a long form is cut off instead of scrolling. */}
-        <KeyboardAvoidingView behavior="padding" style={styles.limit}>
+        <KeyboardAvoidingView behavior="padding" style={[styles.limit, webColumn]}>
           <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16 }]}>
             <SheetHandle />
             <View style={styles.header}>

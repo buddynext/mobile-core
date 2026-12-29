@@ -21,6 +21,7 @@ import { useColors, useTheme } from '../theme/ThemeProvider';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { webColumn } from './WebFrame';
 
 export interface SheetAction {
   label: string;
@@ -77,7 +78,7 @@ export function ActionSheet({ visible, onClose, title, message, header, actions,
         {/* Dismiss layer behind the sheet, hidden from screen readers; see ConfirmSheet. */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
         <View
-          style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 8 }]}
+          style={[styles.sheet, webColumn, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 8 }]}
           accessibilityViewIsModal
         >
           <SheetHandle />
