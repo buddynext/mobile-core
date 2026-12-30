@@ -90,13 +90,14 @@ export function createSiteStore({ storage, key = 'kit.sites', now = Date.now }: 
         if (get().hydrated) {
           return Promise.resolve();
         }
-        loading ??= storage.getItem(key).then(
-          (raw) => set({ ...parse(raw), hydrated: true }),
-          (error: unknown) => {
-            loading = null; // A failed read is tried again next time.
-            throw error;
-          }
-        );
+        // Shared only while in flight: once settled, a store set back to not hydrated (an app restart in tests, a
+        // failed read) reads storage again.
+        loading ??= storage
+          .getItem(key)
+          .then((raw) => set({ ...parse(raw), hydrated: true }))
+          .finally(() => {
+            loading = null;
+          });
         return loading;
       },
       addSite: async (site) => {

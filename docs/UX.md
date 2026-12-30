@@ -155,7 +155,7 @@ on sign-in alike: `siteBrandFrom` applies it, and the header's `title` is `brand
   come from `brandExpoConfig` (an app with its own app.config calls `withNativeMarks` last). While fonts, the session,
   the config or the age answer load, the app shows `BootScreen brand={APP_BRAND}`: the app's mark and a spinner. Never
   a bare name, a bare spinner or a blank screen.
-- **Site switcher**: each saved site's square icon, else its logo, else its initials.
+- **Site switcher**: each saved site's icon, else its initials, never the logo.
 - An app never draws a logo itself: no fixed logo box, no white `View` behind a logo.
 
 Loading uses the template's own skeleton (Hero block, ObjectCard, sheet row) at final height. Every empty page has an icon and one next step.

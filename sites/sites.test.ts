@@ -87,6 +87,15 @@ describe('createSiteStore', () => {
     expect(activating.getState().sites.map((s) => s.name)).toEqual(['A', 'B']);
   });
 
+  it('reads storage again when the store is set back to not hydrated', async () => {
+    const storage = createMemoryStorage();
+    const store = createSiteStore({ storage });
+    await store.getState().addSite({ siteUrl: 'https://a.com', name: 'A' });
+    store.setState({ sites: [], activeSiteUrl: null, hydrated: false });
+    await store.getState().hydrate();
+    expect(store.getState().sites.map((s) => s.name)).toEqual(['A']);
+  });
+
   it('reads corrupt storage as no sites', async () => {
     const store = createSiteStore({ storage: createMemoryStorage({ 'kit.sites': '{oops' }) });
     await store.getState().hydrate();
