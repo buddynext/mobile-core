@@ -79,18 +79,28 @@ export function createSiteStore({ storage, key = 'kit.sites', now = Date.now }: 
       await storage.setItem(key, JSON.stringify({ sites, activeSiteUrl }));
     };
     const same = (a: string, b: string) => siteKey(a) === siteKey(b);
+    // One read from storage, shared by every caller. Every write awaits it first, so a write made before the app's
+    // start-up read (or racing it) never saves from the empty list and drops the other saved sites.
+    let loading: Promise<void> | null = null;
     return {
       sites: [],
       activeSiteUrl: null,
       hydrated: false,
-      hydrate: async () => {
+      hydrate: () => {
         if (get().hydrated) {
-          return;
+          return Promise.resolve();
         }
-        const stored = parse(await storage.getItem(key));
-        set({ ...stored, hydrated: true });
+        loading ??= storage.getItem(key).then(
+          (raw) => set({ ...parse(raw), hydrated: true }),
+          (error: unknown) => {
+            loading = null; // A failed read is tried again next time.
+            throw error;
+          }
+        );
+        return loading;
       },
       addSite: async (site) => {
+        await get().hydrate();
         const siteUrl = normalizeSiteUrl(site.siteUrl);
         const entry: SavedSite = { ...site, siteUrl, lastUsed: now() };
         const rest = get().sites.filter((s) => !same(s.siteUrl, siteUrl));
@@ -116,6 +126,7 @@ export function createSiteStore({ storage, key = 'kit.sites', now = Date.now }: 
         );
       },
       setActive: async (siteUrl) => {
+        await get().hydrate();
         if (siteUrl === null) {
           await save(get().sites, null);
           return;
@@ -127,6 +138,7 @@ export function createSiteStore({ storage, key = 'kit.sites', now = Date.now }: 
         await save(sites, match ? match.siteUrl : normalizeSiteUrl(siteUrl));
       },
       removeSite: async (siteUrl) => {
+        await get().hydrate();
         const sites = get().sites.filter((s) => !same(s.siteUrl, siteUrl));
         const active = get().activeSiteUrl;
         await save(sites, active && same(active, siteUrl) ? null : active);

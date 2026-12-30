@@ -67,6 +67,26 @@ describe('createSiteStore', () => {
     ]);
   });
 
+  it('a write before the start-up read keeps every saved site (no save from the empty list)', async () => {
+    const storage = createMemoryStorage();
+    const before = createSiteStore({ storage });
+    await before.getState().addSite({ siteUrl: 'https://a.com', name: 'A' });
+    await before.getState().addSite({ siteUrl: 'https://b.com', name: 'B' });
+
+    // The app reopens and adds a site before anything called hydrate().
+    const reopened = createSiteStore({ storage });
+    await reopened.getState().addSite({ siteUrl: 'https://c.com', name: 'C' });
+    expect(reopened.getState().sites.map((s) => s.name)).toEqual(['C', 'B', 'A']);
+
+    const removing = createSiteStore({ storage });
+    await removing.getState().removeSite('https://c.com');
+    expect(removing.getState().sites.map((s) => s.name)).toEqual(['B', 'A']);
+
+    const activating = createSiteStore({ storage });
+    await activating.getState().setActive('https://a.com');
+    expect(activating.getState().sites.map((s) => s.name)).toEqual(['A', 'B']);
+  });
+
   it('reads corrupt storage as no sites', async () => {
     const store = createSiteStore({ storage: createMemoryStorage({ 'kit.sites': '{oops' }) });
     await store.getState().hydrate();
