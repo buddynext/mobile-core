@@ -48,8 +48,8 @@ export interface AuthConfig {
   register: boolean;
   /**
    * The password door (1.7.0): the site mints an app password from the WordPress password.
-   * Off when the site says `password: false` or cannot mint app passwords, and off for an
-   * older plugin with no auth block.
+   * On unless the site sends `password: false`, reports no app passwords
+   * (`app_passwords_available: false`), or sends no auth block at all. A missing `password` key means on.
    */
   password: boolean;
   /** The DISCOVERED bridge entry URL; '' when the site has no bridge. */

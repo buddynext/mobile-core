@@ -60,6 +60,20 @@ export function selectDoors(auth: AuthConfig, platform: string, siteUrl: string,
 }
 
 /**
+ * How "Continue on the website" shows (owner, 2026-12-30): beside a working password form it is
+ * a small text link under the form; with no form it is the main button. `null`: no website door.
+ */
+export function websiteDoorKind(doors: LoginDoors): 'link' | 'button' | null {
+  if (!doors.website) return null;
+  return doors.password ? 'link' : 'button';
+}
+
+/** The "or" line between the password form and the buttons under it: only when social buttons sit there. */
+export function showOrDivider(doors: LoginDoors): boolean {
+  return doors.password && doors.providers.length > 0;
+}
+
+/**
  * The account links under the password form (1.8.0): "Create account" only when the site has
  * registration open, "Forgot password?" whenever the password door shows. Each opens the
  * site's own page: the URL the site sent when it is on the same site (scheme, host and path
