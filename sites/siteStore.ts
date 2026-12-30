@@ -9,6 +9,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { normalizeSiteUrl, siteKey } from '../api/siteKey';
 import type { KeyValueStorage } from '../storage/keyValueStorage';
+import { savedSiteBrand } from './verifySite';
 
 export interface SavedSite {
   siteUrl: string;
@@ -31,6 +32,13 @@ export interface SiteState {
   hydrate(): Promise<void>;
   /** Add or update a site (by site key) and make it active. */
   addSite(site: Omit<SavedSite, 'lastUsed'>): Promise<void>;
+  /**
+   * Bring a saved site's name, logos and icon up to date from its app-config (`config.raw`), so
+   * the switcher shows what the header shows after the owner changes them. Call it whenever the
+   * app reads a site's config. A site that is not saved, or an answer that is not an object (an
+   * error page), is left alone; order and active site stay.
+   */
+  refreshSite(siteUrl: string, raw: unknown): Promise<void>;
   /** Make a saved site active. */
   setActive(siteUrl: string | null): Promise<void>;
   /** Forget a site. When it was active, no site is active. */
@@ -87,6 +95,25 @@ export function createSiteStore({ storage, key = 'kit.sites', now = Date.now }: 
         const entry: SavedSite = { ...site, siteUrl, lastUsed: now() };
         const rest = get().sites.filter((s) => !same(s.siteUrl, siteUrl));
         await save([entry, ...rest], siteUrl);
+      },
+      refreshSite: async (siteUrl, raw) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          return;
+        }
+        await get().hydrate();
+        const match = get().sites.find((s) => same(s.siteUrl, siteUrl));
+        if (!match) {
+          return;
+        }
+        const { name, logo, logoDark, icon } = savedSiteBrand(raw as Record<string, unknown>);
+        const next: SavedSite = { ...match, name: name ?? match.name, logo, logoDark, icon };
+        if ((['name', 'logo', 'logoDark', 'icon'] as const).every((k) => next[k] === match[k])) {
+          return;
+        }
+        await save(
+          get().sites.map((s) => (s === match ? next : s)),
+          get().activeSiteUrl
+        );
       },
       setActive: async (siteUrl) => {
         if (siteUrl === null) {

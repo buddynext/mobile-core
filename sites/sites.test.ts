@@ -32,6 +32,41 @@ describe('createSiteStore', () => {
     expect(reloaded.getState().hydrated).toBe(true);
   });
 
+  it("refreshes a saved site's name and icon from its app-config, and saves it", async () => {
+    const storage = createMemoryStorage();
+    const store = createSiteStore({ storage });
+    await store.getState().addSite({ siteUrl: 'https://a.com', name: 'a.com' });
+    await store.getState().addSite({ siteUrl: 'https://b.com', name: 'B' });
+
+    // The owner sets an app name and a Site Icon after the site was added.
+    await store.getState().refreshSite('https://a.com/', {
+      branding: { app_name: 'Tom &amp; Jerry', site_icon_url: 'https://a.com/icon.png' },
+    });
+    const a = store.getState().sites.find((s) => s.siteUrl === 'https://a.com');
+    expect(a).toMatchObject({ name: 'Tom & Jerry', icon: 'https://a.com/icon.png' });
+    // Order and the active site do not move.
+    expect(store.getState().sites.map((s) => s.siteUrl)).toEqual(['https://b.com', 'https://a.com']);
+    expect(store.getState().activeSiteUrl).toBe('https://b.com');
+
+    // Saved, and read back by a fresh store that was never hydrated.
+    const reloaded = createSiteStore({ storage });
+    await reloaded.getState().refreshSite('https://b.com', { branding: { site_name: 'Bee' } });
+    expect(reloaded.getState().sites.map((s) => [s.name, s.icon])).toEqual([
+      ['Bee', undefined],
+      ['Tom & Jerry', 'https://a.com/icon.png'],
+    ]);
+
+    // A config that names nothing keeps the name; a removed icon goes; an unsaved site is ignored.
+    await reloaded.getState().refreshSite('https://a.com', {});
+    await reloaded.getState().refreshSite('https://c.com', { branding: { app_name: 'C' } });
+    await reloaded.getState().refreshSite('https://b.com', '<html>error</html>');
+    await reloaded.getState().refreshSite('https://b.com', null);
+    expect(reloaded.getState().sites.map((s) => [s.name, s.icon])).toEqual([
+      ['Bee', undefined],
+      ['Tom & Jerry', undefined],
+    ]);
+  });
+
   it('reads corrupt storage as no sites', async () => {
     const store = createSiteStore({ storage: createMemoryStorage({ 'kit.sites': '{oops' }) });
     await store.getState().hydrate();

@@ -27,6 +27,24 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
+/**
+ * The name and pictures a saved site shows, from its app-config: the owner's app name, else the
+ * Site Title; the light and dark logos and the square icon. `name` is absent when the config
+ * names nothing, so a caller keeps what it had.
+ */
+export function savedSiteBrand(raw: Record<string, unknown>): { name?: string; logo?: string; logoDark?: string; icon?: string } {
+  const branding = (raw.branding ?? {}) as Record<string, unknown>;
+  const brand = siteBrandFrom(branding, '');
+  const name = text(branding.app_name) ?? text(branding.site_name) ?? text(raw.site_name) ?? text(raw.name);
+  return {
+    // WordPress stores a site title escaped ("Tom &amp; Jerry").
+    name: name === undefined ? undefined : decodeEntities(name),
+    logo: brand.logoUrl,
+    logoDark: brand.logoDarkUrl,
+    icon: brand.iconUrl,
+  };
+}
+
 /** Long enough for a slow phone network, short enough not to stall a site that has no https. */
 const HTTPS_TRY_MS = 5_000;
 
@@ -77,16 +95,15 @@ async function verifyAt(
   }
   const site = normalizeSiteUrl(siteUrl);
   const branding = (config.raw.branding ?? {}) as Record<string, unknown>;
-  const brand = siteBrandFrom(branding, '');
+  const brand = savedSiteBrand(config.raw);
   return {
     kind: 'ok',
     siteUrl: site,
-    // WordPress stores a site title escaped ("Tom &amp; Jerry").
-    name: decodeEntities(text(branding.app_name) ?? text(branding.site_name) ?? text(config.raw.site_name) ?? text(config.raw.name) ?? site.replace(/^https?:\/\//, '')),
+    name: brand.name ?? site.replace(/^https?:\/\//, ''),
     // The light logo (`logo_light_url`, or `logo_url` from an older plugin), the dark one and the square icon.
-    logo: brand.logoUrl,
-    logoDark: brand.logoDarkUrl,
-    icon: brand.iconUrl,
+    logo: brand.logo,
+    logoDark: brand.logoDark,
+    icon: brand.icon,
     accent: text(branding.accent_color) ?? text(branding.accent),
     auth: sanitizeAuthBlock(config.raw),
     // The site's `legal` block, raw; the login screen normalises it with `legalLinks` (1.11.1).
