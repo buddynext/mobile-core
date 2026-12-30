@@ -429,7 +429,11 @@ function LoginPage({
         ) : null}
 
         {checking && !ready ? (
-          <ActivityIndicator color={colors.accentBorder} style={styles.spinner} accessibilityLabel={strings.loading} />
+          // A slow site: the app's own mark (icon and name) over the spinner, never a blank page.
+          <View style={styles.block} testID="login-checking">
+            {appMark}
+            <ActivityIndicator color={colors.accentBorder} style={styles.spinner} accessibilityLabel={strings.loading} />
+          </View>
         ) : null}
 
         {!ready && !checking && (!lockedSiteUrl || siteError) ? (
