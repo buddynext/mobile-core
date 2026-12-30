@@ -59,6 +59,8 @@ describe('createSiteStore', () => {
     // A config that names nothing keeps the name; a removed icon goes; an unsaved site is ignored.
     await reloaded.getState().refreshSite('https://a.com', {});
     await reloaded.getState().refreshSite('https://c.com', { branding: { app_name: 'C' } });
+    await reloaded.getState().refreshSite('https://b.com', '<html>error</html>');
+    await reloaded.getState().refreshSite('https://b.com', null);
     expect(reloaded.getState().sites.map((s) => [s.name, s.icon])).toEqual([
       ['Bee', undefined],
       ['Tom & Jerry', undefined],

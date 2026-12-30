@@ -35,9 +35,10 @@ export interface SiteState {
   /**
    * Bring a saved site's name, logos and icon up to date from its app-config (`config.raw`), so
    * the switcher shows what the header shows after the owner changes them. Call it whenever the
-   * app reads a site's config. A site that is not saved is left alone; order and active site stay.
+   * app reads a site's config. A site that is not saved, or an answer that is not an object (an
+   * error page), is left alone; order and active site stay.
    */
-  refreshSite(siteUrl: string, raw: Record<string, unknown>): Promise<void>;
+  refreshSite(siteUrl: string, raw: unknown): Promise<void>;
   /** Make a saved site active. */
   setActive(siteUrl: string | null): Promise<void>;
   /** Forget a site. When it was active, no site is active. */
@@ -96,12 +97,15 @@ export function createSiteStore({ storage, key = 'kit.sites', now = Date.now }: 
         await save([entry, ...rest], siteUrl);
       },
       refreshSite: async (siteUrl, raw) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          return;
+        }
         await get().hydrate();
         const match = get().sites.find((s) => same(s.siteUrl, siteUrl));
         if (!match) {
           return;
         }
-        const { name, logo, logoDark, icon } = savedSiteBrand(raw);
+        const { name, logo, logoDark, icon } = savedSiteBrand(raw as Record<string, unknown>);
         const next: SavedSite = { ...match, name: name ?? match.name, logo, logoDark, icon };
         if ((['name', 'logo', 'logoDark', 'icon'] as const).every((k) => next[k] === match[k])) {
           return;
