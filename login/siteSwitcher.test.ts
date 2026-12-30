@@ -35,11 +35,17 @@ const sites = [
 describe('SiteSwitcher', () => {
   const rows = (current?: string) => find(SiteSwitcher({ sites, onSelect: () => {}, onRemove: () => {}, currentSiteUrl: current }), 'ListRow');
 
-  it('shows the site name with its logo, and the host only when it differs from the name', () => {
+  it('shows the site name, and the host only when it differs from the name', () => {
     const [bn, old] = rows();
     expect(bn!.props).toMatchObject({ title: 'BuddyNext Community', subtitle: 'buddynext.local' });
-    expect(find(bn, 'Avatar')[0]!.props).toMatchObject({ uri: 'https://buddynext.local/logo.png', name: 'BuddyNext Community' });
     expect(old!.props.subtitle).toBeUndefined();
+  });
+
+  it('draws the square Site Icon, else the initials, never the wide logo', () => {
+    const [bn] = rows();
+    expect(find(bn, 'Avatar')[0]!.props).toMatchObject({ uri: null, name: 'BuddyNext Community' });
+    const [withIcon] = find(SiteSwitcher({ sites: [{ ...sites[0]!, icon: 'https://buddynext.local/icon.png' }], onSelect: () => {} }), 'ListRow');
+    expect(find(withIcon, 'Avatar')[0]!.props).toMatchObject({ uri: 'https://buddynext.local/icon.png' });
   });
 
   it('checks the current site only, and says so to a screen reader', () => {
