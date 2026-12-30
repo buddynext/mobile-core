@@ -39,7 +39,7 @@ Measure with a release build, never Expo Go or dev mode.
 
 - One query layer: TanStack Query, with the persisted cache keyed per site (`persistKey(SITE_URL)`).
 - Every screen paints from cache first and refreshes in the background (stale-while-revalidate). A spinner covering content the app already has is a bug.
-- Refresh happens on screen focus, on pull to refresh, when the app returns to the foreground, and when a push arrives. Background timers and polling are not allowed. Live updates come from push or the site's realtime server when it offers one.
+- Refresh happens on screen focus, on pull to refresh, when the app returns to the foreground, and when a push arrives. Background timers and polling are not allowed. Live updates come from push or the site's realtime server when it offers one. One exception: an open conversation may check for new messages, typing and read receipts every 15 seconds, only while its screen is focused and the app is in the foreground. Push and the realtime server still deliver new messages at once; the timer stops when the member leaves the screen or the app.
 - After any write, the app updates every cached copy of that entity (feed, detail, profile, space) through the shared entity patch, so the same post never shows two different like counts.
 - The cache has a size cap and eviction. Switching sites never shows the other site's data. Signing out clears that site's cache and credential.
 - Prefetch the likely next screen (the first detail rows, the next page) on idle and only on Wi-Fi or good cellular.
