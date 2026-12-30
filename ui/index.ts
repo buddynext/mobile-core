@@ -78,6 +78,7 @@ export { Avatar } from './Avatar';
 export type { AvatarProps } from './Avatar';
 export { HeaderAction, ScreenHeader } from './ScreenHeader';
 export type { HeaderActionProps, ScreenHeaderProps } from './ScreenHeader';
+export { BootScreen } from './BootScreen';
 export { AppBrandMark, SiteBrandTitle, SiteLogo } from './SiteLogo';
 export type { AppBrand, SiteLogoProps } from './SiteLogo';
 export { brandHeaderParts, fitLogo, pickLogo, siteBrandFrom } from './siteLogoModel';

@@ -43,6 +43,12 @@ export function resolveBrand<T extends BrandProfile>(
   env: Record<string, string | undefined>,
   profiles: Record<string, T>
 ): T;
+/**
+ * The splash (mark 200 wide; dark mode: the same mark on the dark page colour) and Android's notification icon (the
+ * adaptive monochrome mark, tinted `accent`), made the same in every app. brandExpoConfig applies it; an app with its
+ * own app.config calls it last.
+ */
+export function withNativeMarks<C extends object>(config: C, accent?: string): C;
 export function brandExpoConfig<C extends object>(
   brand: BrandProfile,
   base: C

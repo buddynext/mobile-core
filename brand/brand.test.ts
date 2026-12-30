@@ -95,16 +95,37 @@ describe('brandExpoConfig', () => {
     expect(out.android.adaptiveIcon).toEqual({ foregroundImage: './brand/acme/fg.png', backgroundColor: '#0E7490' });
     expect((out as { plugins: unknown[] }).plugins).toEqual([
       'expo-router',
-      ['expo-splash-screen', { image: './brand/acme/splash.png', resizeMode: 'contain', imageWidth: 200, backgroundColor: '#0E7490' }],
+      ['expo-splash-screen', { image: './brand/acme/splash.png', resizeMode: 'contain', imageWidth: 200, backgroundColor: '#0E7490', dark: { image: './brand/acme/splash.png', backgroundColor: '#0B0F19' } }],
     ]);
     expect(base.plugins[1]).toEqual(['expo-splash-screen', { image: './assets/splash.png', resizeMode: 'contain', imageWidth: 200 }]);
   });
 
   it('adds a splash entry when app.json has none, and leaves icon and plugins alone when unset', () => {
     const withSplash = brandExpoConfig({ ...DEFAULT, splash: { image: './s.png' } }, { plugins: ['expo-router'] }) as { plugins: unknown[] };
-    expect(withSplash.plugins).toEqual(['expo-router', ['expo-splash-screen', { resizeMode: 'contain', image: './s.png' }]]);
+    expect(withSplash.plugins).toEqual([
+      'expo-router',
+      ['expo-splash-screen', { resizeMode: 'contain', image: './s.png', imageWidth: 200, backgroundColor: '#FFFFFF', dark: { image: './s.png', backgroundColor: '#0B0F19' } }],
+    ]);
     const base = { icon: './assets/icon.png', plugins: ['expo-router'] };
     expect(brandExpoConfig(DEFAULT, base)).toMatchObject(base);
+  });
+
+  it('shows the mark the same way everywhere: splash 200 wide, dark mode on the dark page, notifications in the monochrome mark', () => {
+    const base = {
+      android: { adaptiveIcon: { foregroundImage: './assets/fg.png', monochromeImage: './assets/mono.png' } },
+      plugins: [
+        ['expo-splash-screen', { image: './assets/splash.png', resizeMode: 'contain', dark: { image: './assets/old-dark.png', backgroundColor: '#1A0A2E' } }],
+        'expo-notifications',
+      ],
+    };
+    const out = brandExpoConfig({ ...DEFAULT, accent: '#4D7C0F' }, base) as { plugins: unknown[] };
+    expect(out.plugins).toEqual([
+      ['expo-splash-screen', { image: './assets/splash.png', resizeMode: 'contain', imageWidth: 200, backgroundColor: '#FFFFFF', dark: { image: './assets/splash.png', backgroundColor: '#0B0F19' } }],
+      ['expo-notifications', { icon: './assets/mono.png', color: '#4D7C0F' }],
+    ]);
+    // A white-label brand's own monochrome mark replaces the default one in the notification icon too.
+    const wl = brandExpoConfig({ ...WHITE_LABEL, adaptiveIcon: { foregroundImage: './brand/acme/fg.png', monochromeImage: './brand/acme/mono.png' } }, base) as { plugins: unknown[] };
+    expect(wl.plugins[1]).toEqual(['expo-notifications', { icon: './brand/acme/mono.png', ...(WHITE_LABEL.accent ? { color: WHITE_LABEL.accent } : {}) }]);
   });
 
   it("puts the brand's name in every permission text, and nowhere else", () => {
