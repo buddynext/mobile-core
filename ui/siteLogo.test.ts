@@ -135,6 +135,11 @@ describe('site brand from the config', () => {
     expect(siteBrandFrom({ logo_url: 'old.png' }, 'Club')).toEqual({ name: 'Club', iconUrl: undefined, logoUrl: 'old.png', logoDarkUrl: undefined });
     expect(siteBrandFrom(undefined, 'Club')).toMatchObject({ name: 'Club', logoUrl: undefined });
   });
+  it('the name: the app name the owner set wins, else the Site Title (as on sign-in)', () => {
+    expect(siteBrandFrom({ app_name: 'Tom &amp; Jerry' }, 'Site Title').name).toBe('Tom & Jerry');
+    expect(siteBrandFrom({ app_name: '  ' }, 'Site Title').name).toBe('Site Title');
+    expect(siteBrandFrom({}, 'Site Title').name).toBe('Site Title');
+  });
 });
 
 describe('first-tab header', () => {
