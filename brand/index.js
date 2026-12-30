@@ -80,6 +80,32 @@ function withSplash(plugins, splash) {
   return found ? next : [...next, [NAME, { resizeMode: 'contain', ...opts }]];
 }
 
+/** Dark mode's page colour (theme/semantic.ts `bg`): the splash in dark mode sits on it, as the app does next. */
+const DARK_BG = '#0B0F19';
+
+/**
+ * The native places that show the app's mark, the same in every app (owner, 2026-12-30): the splash shows the mark
+ * 200 wide on white, and in dark mode the same mark on the dark page colour; Android's notification icon is the
+ * monochrome mark, tinted with the accent. Reads what the config already holds (app.json or a brand profile), so a
+ * white-label build's own marks follow everywhere and no default-brand picture is left behind.
+ */
+function withNativeMarks(config, accent) {
+  const NAMES = ['expo-splash-screen', 'expo-notifications'];
+  const list = Array.isArray(config.plugins) ? config.plugins : [];
+  const mono = config.android && config.android.adaptiveIcon && config.android.adaptiveIcon.monochromeImage;
+  const plugins = list.map((entry) => {
+    const name = Array.isArray(entry) ? entry[0] : entry;
+    if (!NAMES.includes(name)) return entry;
+    const opts = Array.isArray(entry) && entry[1] ? entry[1] : {};
+    if (name === 'expo-splash-screen') {
+      if (!opts.image) return entry;
+      return [name, { ...opts, imageWidth: opts.imageWidth || 200, backgroundColor: opts.backgroundColor || '#FFFFFF', dark: { image: opts.image, backgroundColor: DARK_BG } }];
+    }
+    return [name, { ...opts, ...(mono ? { icon: mono } : {}), ...(accent ? { color: accent } : {}) }];
+  });
+  return { ...config, plugins };
+}
+
 /** The reasons the phone shows for a permission name the app: put this brand's name in them. */
 function withName(value, from, to) {
   if (!from || from === to || !value || typeof value !== 'object') return value;
@@ -168,7 +194,7 @@ function brandExpoConfig(brand, base) {
   if (brand.adaptiveIcon) {
     android.adaptiveIcon = { ...brand.adaptiveIcon };
   }
-  return {
+  return withNativeMarks({
     ...config,
     name: brand.name,
     slug: brand.slug,
@@ -178,7 +204,7 @@ function brandExpoConfig(brand, base) {
     android,
     ...(brand.splash ? { plugins: withSplash(plugins, brand.splash) } : plugins ? { plugins } : {}),
     extra: { ...(config.extra || {}), brand: brand.id },
-  };
+  }, brand.accent);
 }
 
-module.exports = { defineBrand, resolveBrand, brandExpoConfig };
+module.exports = { defineBrand, resolveBrand, brandExpoConfig, withNativeMarks };

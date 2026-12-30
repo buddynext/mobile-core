@@ -150,6 +150,11 @@ on sign-in alike: `siteBrandFrom` applies it, and the header's `title` is `brand
 - **Before a site is known** (the age question, "Connect to your community"): `AppBrandMark`, the app's own brand-kit icon (56)
   and name, from the app's profile (`LoginProduct.brandIcon`, `AgeGate brand`). A white-label profile passes its own; a build
   locked to one site shows that site's logo once it has been seen, and the app's mark until then.
+- **Starting up** (owner, 2026-12-30): the native splash is the app's mark, 200 wide, on white, and in dark mode the
+  same mark on the dark page colour; Android's notification icon is the monochrome mark tinted with the accent. Both
+  come from `brandExpoConfig` (an app with its own app.config calls `withNativeMarks` last). While fonts, the session,
+  the config or the age answer load, the app shows `BootScreen brand={APP_BRAND}`: the app's mark and a spinner. Never
+  a bare name, a bare spinner or a blank screen.
 - **Site switcher**: each saved site's square icon, else its logo, else its initials.
 - An app never draws a logo itself: no fixed logo box, no white `View` behind a logo.
 
