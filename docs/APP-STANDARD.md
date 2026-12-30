@@ -89,6 +89,7 @@ Default, loading (a skeleton matching the final layout), empty (what this is and
 
 - One design system from the kit: spacing scale, type scale, radius, elevation, icons. A screen never invents its own values.
 - Text never truncates mid-word without an ellipsis and never overflows its container at any supported text size. Long names, empty bios and zero counts are designed, not left to chance.
+- Sign-in has one main button. Beside the password form, "Continue on the website" is a small link under it; without the form it is the main button (kit `WebsiteDoor`, `docs/UX.md` section 6).
 - Copy is short and human, in the member's terms, with no plugin or developer words.
 - Each section matches its board in the app's UX design artifact (`docs/app-plan/design/`). A difference is either fixed or recorded in the design README as an accepted change.
 

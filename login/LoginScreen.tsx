@@ -48,6 +48,7 @@ import { FormField } from '../ui/FormField';
 import { GateScreen } from '../ui/GateScreen';
 import { headingMaxScale, LEAD_MAX_SCALE } from '../ui/largeText';
 import { useUiStrings } from '../ui/uiStrings';
+import { WebsiteDoor } from './WebsiteDoor';
 import { openAppStorage } from '../offline/runtime';
 import {
   accountLinks,
@@ -58,6 +59,7 @@ import {
   passwordErrorMessage,
   platformLabel,
   providerLabel,
+  showOrDivider,
   readTermsAccepted,
   rememberTermsAccepted,
   selectDoors,
@@ -375,6 +377,9 @@ function LoginPage({
     ) : null;
   // The site's own account pages open in the in-app browser; the app never asks for a URL.
   const openAccountPage = (url: string) => openPage(url).catch(() => undefined);
+  const websiteDoor = doors ? (
+    <WebsiteDoor doors={doors} label={strings.loginWebsite} disabled={busy || held} onPress={() => void signInOnWebsite()} />
+  ) : null;
   const step = termsStep(legal, strings);
   // Inside the terms step.
   const legalRow =
@@ -573,31 +578,28 @@ function LoginPage({
               </Text>
             ) : null}
 
-            {doors.password && doors.website ? <Text style={[styles.or, { color: colors.ink3 }]}>{strings.loginOr}</Text> : null}
+            {/* Beside the password form, the website door is a small link right under the form or its error. */}
+            {doors.password ? websiteDoor : null}
 
-            <View style={styles.form}>
-              {/* Without a password form, the reason sits with the website buttons it disables. */}
-              {held && !doors.password ? <HeldReason text={strings.loginTermsRequired} color={colors.ink2} /> : null}
-              {doors.providers.map((provider) => (
-                <Button
-                  key={provider.id}
-                  label={providerLabel(provider, strings)}
-                  variant="secondary"
-                  block
-                  disabled={busy || held}
-                  onPress={() => void signInOnWebsite(provider.id)}
-                />
-              ))}
-              {doors.website ? (
-                <Button
-                  label={strings.loginWebsite}
-                  variant={doors.password ? 'secondary' : 'primary'}
-                  block
-                  disabled={busy || held}
-                  onPress={() => void signInOnWebsite()}
-                />
-              ) : null}
-            </View>
+            {showOrDivider(doors) ? <Text style={[styles.or, { color: colors.ink3 }]}>{strings.loginOr}</Text> : null}
+
+            {doors.providers.length > 0 || !doors.password ? (
+              <View style={styles.form}>
+                {/* Without a password form, the reason sits with the website buttons it disables. */}
+                {held && !doors.password ? <HeldReason text={strings.loginTermsRequired} color={colors.ink2} /> : null}
+                {doors.providers.map((provider) => (
+                  <Button
+                    key={provider.id}
+                    label={providerLabel(provider, strings)}
+                    variant="secondary"
+                    block
+                    disabled={busy || held}
+                    onPress={() => void signInOnWebsite(provider.id)}
+                  />
+                ))}
+                {doors.password ? null : websiteDoor}
+              </View>
+            ) : null}
             {doors.password ? null : accountLinksRow}
             {footerSlot ? footerSlot(ready.siteUrl, ready.auth) : null}
           </View>
