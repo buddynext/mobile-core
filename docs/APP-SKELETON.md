@@ -77,6 +77,7 @@ Each extension point is documented in the kit README with a short example.
   - releasing.
 - TypeScript is strict. Public kit APIs have types and a one-line purpose, and the kit's `index.ts` is the only public surface (enforced by `boundary.test.ts`).
 - Every app has the same scripts: start, typecheck, lint, test, and a check that runs all three.
+- Every app's `npm run check` runs the kit's two source gates first: `mobile-core-check-peers` (native peers) and `mobile-core-check-standard` (the APP-STANDARD rules a source read can prove: kit error boundary, persistent hydrated saved sites, no `Alert`, `shouldRetryQuery`, no polling timers, `expo.updates.url`). Exceptions live in `.app-standard-allow` with a reason; see the kit README.
 - One naming scheme: files in kebab-case, components in PascalCase, hooks as `useX`, and query keys from the kit helpers.
 - Tests:
   - kit logic has unit tests;
@@ -99,6 +100,7 @@ A repo meets this skeleton when:
 - its layout matches section 2;
 - its brand profile builds the store app;
 - a second test profile builds with a different name, icon, accent and locked site, with no code change;
-- ARCHITECTURE.md and DEVELOPER.md exist and are correct.
+- ARCHITECTURE.md and DEVELOPER.md exist and are correct;
+- `npm run check` runs `mobile-core-check-peers` and `mobile-core-check-standard`, and both pass.
 
 Checking this is part of W0 for each app.

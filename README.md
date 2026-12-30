@@ -599,6 +599,10 @@ navigator, so guests and opened links wait behind it. The rule is 16 or older (`
 
 Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile-core-check-peers && tsc --noEmit`). Run from the app root, it exits non-zero and lists every required peer of the kit that is missing from your `dependencies` or installed outside the kit's range; optional peers are only listed. Required peers are every native module the kit loads at start (`expo-constants`, `expo-crypto`, `expo-secure-store`, `expo-web-browser`, `react-native-safe-area-context`, `lucide-react-native`); optional ones are loaded lazily or only by an opt-in entry (`/push`, `/i18n`, `/offline`).
 
+## Checking the app standard
+
+Add `mobile-core-check-standard` to your app's `npm run check` too (`mobile-core-check-peers && mobile-core-check-standard && tsc --noEmit`). Run from the app root (the folder with `app.json`), it reads the app's source and fails, naming the file and line, on: a root layout without the kit's `ErrorBoundary` or `RouteErrorBoundary`; saved sites not from `createSiteStore({ storage })` or never hydrated; any `Alert` from `react-native`; a QueryClient without `retry: shouldRetryQuery` or a query that sets more retries; any `setInterval` or `refetchInterval`; and an `app.json` without `expo.updates.url` set to `https://u.expo.dev/<extra.eas.projectId>`. A genuine exception (a clock tick, the 15 s conversation check of `docs/APP-STANDARD.md` rule 4) goes in `.app-standard-allow` at the app root, one line each: `<rule> <path>  # reason`.
+
 ## Changelog
 
 = 1.13.2 =
