@@ -101,7 +101,9 @@ function withNativeMarks(config, accent) {
       if (!opts.image) return entry;
       return [name, { ...opts, imageWidth: opts.imageWidth || 200, backgroundColor: opts.backgroundColor || '#FFFFFF', dark: { image: opts.image, backgroundColor: DARK_BG } }];
     }
-    return [name, { ...opts, ...(mono ? { icon: mono } : {}), ...(accent ? { color: accent } : {}) }];
+    // No monochrome mark: no icon, so a white-label build never keeps app.json's default one.
+    const { icon: _default, ...rest } = opts;
+    return [name, { ...rest, ...(mono ? { icon: mono } : {}), ...(accent ? { color: accent } : {}) }];
   });
   return { ...config, plugins };
 }

@@ -126,6 +126,12 @@ describe('brandExpoConfig', () => {
     // A white-label brand's own monochrome mark replaces the default one in the notification icon too.
     const wl = brandExpoConfig({ ...WHITE_LABEL, adaptiveIcon: { foregroundImage: './brand/acme/fg.png', monochromeImage: './brand/acme/mono.png' } }, base) as { plugins: unknown[] };
     expect(wl.plugins[1]).toEqual(['expo-notifications', { icon: './brand/acme/mono.png', ...(WHITE_LABEL.accent ? { color: WHITE_LABEL.accent } : {}) }]);
+    // A white-label brand with no monochrome mark drops the default notification icon rather than keep it.
+    const bare = brandExpoConfig(
+      { ...WHITE_LABEL, adaptiveIcon: { foregroundImage: './brand/acme/fg.png' } },
+      { ...base, plugins: [['expo-notifications', { icon: './assets/mono.png' }]] }
+    ) as { plugins: [string, Record<string, unknown>][] };
+    expect(bare.plugins[0][1].icon).toBeUndefined();
   });
 
   it("puts the brand's name in every permission text, and nowhere else", () => {
