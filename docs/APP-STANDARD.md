@@ -51,7 +51,7 @@ Measure with a release build, never Expo Go or dev mode.
 - Timeouts, retries with backoff for idempotent reads, and no automatic retry of non-idempotent writes, which go to the outbox.
 - Every app's QueryClient uses `retry: shouldRetryQuery`: one retry at most, only for network errors, timeouts, 408, 429 and 5xx; a definite 4xx answer (401, 403, 404, 409, 422 ...) is never repeated.
 - Requests are cancelled when the member leaves the screen.
-- Errors map through `describeApiError` to words the member can act on. Raw server text and codes are never shown.
+- Errors map through `describeApiError`. Our plugin's own user-facing message (its code and message) is shown as sent. Anything else (HTML, stack traces, network or unknown errors) is never shown raw; the app shows its friendly fallback. Local words only for what the server cannot know (offline, empty).
 
 ## 6. Offline
 
@@ -118,3 +118,14 @@ The app cannot be fast on its own. Each plugin used by an app provides:
 - the push contract.
 
 Every gap here becomes a plugin card on that plugin's board, labelled `app`, and is built on its development branch.
+
+## 14. The app is the plugin's front end
+
+Folded in from Jetonomy's mobile app standard (2026-12-30); this file is now the one rule book for every app. The app renders and calls; it invents nothing.
+
+- **The plugin owns every rule, word, permission, limit and calculation.** The app reads them: `viewer_can_*` flags on content, `capabilities` on `/users/me`, labels, report reasons and limits on `/app/config`. A missing door is added to the plugin, never guessed in the app.
+- **No selling in the app.** No in-app purchase, pricing, plans, licence or upgrade wording, and no payment dependency. A paid or locked feature shows "Available on the website" as plain text (section 7). Each app's gate fails on payment code or selling words.
+- **Admin stays on the website.** The app has member screens only. Moderation, space or course administration, site admin, and creating or editing site settings (badges, categories, fields, moderation rules, space settings) are website work. Each app's coverage gate fails when the app calls those routes.
+- **Sign-in is the kit's LoginScreen; sign-up is WordPress core's.** The screen offers only the doors the site's `/app/config` `auth` block lists. Every door ends in an Application Password stored by the kit per site, and the kit SiteStore is the only saved-sites list. The community terms are agreed before any door. Registration opens core's own page in the browser when `auth.register` is true. The app has no sign-up form and no credential storage of its own.
+- **Per-identity state resets together.** Query cache, optimistic slices and push registration clear in one place when the signed-in site or member changes. Only a 401 signs a member out (section 10).
+- **The minimum plugin version is declared.** A control that depends on a server flag is hidden when the flag is absent; no client fallback re-derives the rule.
