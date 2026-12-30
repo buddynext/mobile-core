@@ -47,7 +47,8 @@ export function SiteSwitcher({ sites, onSelect, onRemove, title, currentSiteUrl 
             title={site.name}
             subtitle={subtitle}
             subtitleSingleLine
-            leading={<Avatar uri={site.icon ?? site.logo} name={site.name} size={40} />}
+            // The square Site Icon, else the initials: a wide logo cropped into a circle reads as nothing.
+            leading={<Avatar uri={site.icon || null} name={site.name} size={40} />}
             onPress={() => onSelect(site.siteUrl)}
             accessibilityLabel={[site.name, subtitle, current ? strings.loginCurrentSite : undefined].filter(Boolean).join(', ')}
             trailing={
