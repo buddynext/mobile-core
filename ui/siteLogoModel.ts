@@ -1,6 +1,7 @@
 /** SiteLogo's pure decisions (no react-native import, so node jest can test them). */
 
 import { isRenderable } from './avatarUri';
+import { decodeEntities } from './richTextModel';
 
 export interface LogoSize {
   width: number;
@@ -53,13 +54,16 @@ function str(value: unknown): string | undefined {
 }
 
 /**
- * Read an `/app/config` `branding` block. A plugin older than the site-identity fields sends
- * only `logo_url`: that is the light logo, so its header still shows the logo, then the name.
+ * Read an `/app/config` `branding` block. The name is the app name the owner set (`app_name`),
+ * else `siteTitle` (WordPress Site Title), the same order as sign-in. A plugin older than the
+ * site-identity fields sends only `logo_url`: that is the light logo.
  */
-export function siteBrandFrom(branding: unknown, name: string): SiteBrand {
+export function siteBrandFrom(branding: unknown, siteTitle: string): SiteBrand {
   const b = (branding && typeof branding === 'object' ? branding : {}) as Record<string, unknown>;
+  const appName = str(b.app_name);
   return {
-    name,
+    // WordPress stores names escaped ("Tom &amp; Jerry").
+    name: appName ? decodeEntities(appName) : siteTitle,
     iconUrl: str(b.site_icon_url),
     logoUrl: str(b.logo_light_url) ?? str(b.logo_url) ?? str(b.logo),
     logoDarkUrl: str(b.logo_dark_url),

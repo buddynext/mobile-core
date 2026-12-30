@@ -134,10 +134,12 @@ Also shared: `ScreenHeader`, `SiteLogo`, `SiteBrandTitle`, `AppBrandMark`, `Butt
 
 ### Site identity (owner, 2026-12-29)
 
-The same in every app, from WordPress Site Identity, read with `siteBrandFrom(branding, siteName)` from the `/app/config`
+The same in every app, from WordPress Site Identity, read with `siteBrandFrom(branding, siteTitle)` from the `/app/config`
 `branding` block (`site_icon_url`, `logo_light_url`, `logo_dark_url`; an older plugin sends only `logo_url`, read as the light logo).
 The light logo is the owner's own app logo when one is set (plugin setting or white label), else the theme's Custom Logo; with
 the owner's own, `logo_dark_url` is empty, so dark mode uses the tile.
+The name (owner, 2026-12-30) is the app name the owner set (`app_name`), else the WordPress Site Title, on the first tab and
+on sign-in alike: `siteBrandFrom` applies it, and the header's `title` is `brand.name`.
 
 - **First tab**: `ScreenHeader large brand={…}`: the square site icon (32) and the site name, actions at the end. No icon: the
   logo for the scheme, fitted to its shape (max 140 wide, room for three actions on a 360pt phone); a squarish logo
