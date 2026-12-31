@@ -118,6 +118,17 @@ describe('createOutbox', () => {
     expect(outbox.pendingCount()).toBe(0);
   });
 
+  it('a write whose direct send timed out is replayed with that send\'s key, so the site returns the first record', async () => {
+    const keys: string[] = [];
+    const handler: OutboxHandler = async (_payload, { idempotencyKey, headers }) => {
+      keys.push(idempotencyKey, headers['Idempotency-Key']!);
+    };
+    const outbox = createOutbox({ storage: createMemoryStorage(), siteUrl: SITE, memberId: 'alice', isCurrent: () => true, handlers: { c: handler }, newKey });
+    await outbox.enqueue({ kind: 'c', payload: 'x', idempotencyKey: 'direct-send-key' });
+    await outbox.flush();
+    expect(keys).toEqual(['direct-send-key', 'direct-send-key']);
+  });
+
   const conflict = (code: string, message: string) =>
     Object.assign(new Error(message), { response: { status: 409, data: { code, message } } });
 
