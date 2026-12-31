@@ -4,7 +4,8 @@
  *
  *   - persisted per site and member, so a kill or restart loses nothing; an item that was
  *     mid-send when the app died is sent again with the SAME idempotency key;
- *   - each item carries an `Idempotency-Key` header. A plugin that knows it returns the
+ *   - each item carries an `Idempotency-Key` header: the one its direct send already used when the app tried
+ *     the write first (`enqueue({ idempotencyKey })`), else a new one. A plugin that knows it returns the
  *     first result (a 2xx replay) for a repeat, so a retry is never posted twice; a plugin that
  *     does not ignores the header, which is harmless;
  *   - ordered: the head item blocks the ones behind it while it retries, so a reply never
@@ -97,7 +98,11 @@ export interface OutboxOptions {
 export interface Outbox {
   /** Resolves once the stored queue is restored. */
   ready: Promise<void>;
-  enqueue<P>(item: { kind: string; payload: P }): Promise<OutboxItem<P>>;
+  /**
+   * Queue a write. `idempotencyKey`: the key a direct send of this same write already went out with (it timed
+   * out or lost the line), so the site that saved it then answers the replay with that first record.
+   */
+  enqueue<P>(item: { kind: string; payload: P; idempotencyKey?: string }): Promise<OutboxItem<P>>;
   /** Send what is due now; after reconnecting, call it to skip the remaining backoff. */
   flush(options?: { resetBackoff?: boolean }): Promise<void>;
   retry(id: string): Promise<void>;
@@ -367,13 +372,13 @@ export function createOutbox({
 
   const outbox: Outbox = {
     ready,
-    async enqueue({ kind, payload }) {
+    async enqueue({ kind, payload, idempotencyKey }) {
       await ready;
       const item = {
         id: newKey(),
         kind,
         payload,
-        idempotencyKey: newKey(),
+        idempotencyKey: idempotencyKey || newKey(),
         status: 'pending' as const,
         attempts: 0,
         nextAttemptAt: 0,
