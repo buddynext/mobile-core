@@ -138,6 +138,17 @@ export function passwordErrorKind(code: string, status: number | null): Password
   return 'other';
 }
 
+/** The site refused the password only because the account's email is not confirmed yet (`wcb_email_unverified`, ...). */
+export function isEmailUnverified(code: string): boolean {
+  return /_email_unverified$/.test(code);
+}
+
+/** Where a new confirmation link goes: what was typed when it is an email, else null (the screen asks for one). */
+export function resendAddress(typed: string): string | null {
+  const value = typed.trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : null;
+}
+
 /**
  * The message for a failure. The site's own message wins for refusals only it can explain
  * (a ban, a pending approval, a blocked network); the kit's copy is used where the site's

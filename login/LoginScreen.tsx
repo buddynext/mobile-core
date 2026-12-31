@@ -35,6 +35,7 @@ import type { AppCredential } from '../auth/appPassword';
 import { openPage } from '../web/openOnWebsite';
 import type { AuthConfig } from '../auth/authConfig';
 import { createAppSession } from '../auth/appSession';
+import { resendConfirmationLink } from '../auth/passwordLogin';
 import type { ProductProfile } from '../config/productConfig';
 import { createSiteStore, type SiteStore } from '../sites/siteStore';
 import { createMemoryStorage } from '../storage/keyValueStorage';
@@ -53,6 +54,8 @@ import { openAppStorage } from '../offline/runtime';
 import {
   accountLinks,
   credentialErrors,
+  isEmailUnverified,
+  resendAddress,
   legalLinks,
   signInLegalLinks,
   passwordErrorKind,
@@ -84,6 +87,12 @@ export interface LoginProduct extends ProductProfile {
   appName?: string;
   /** Password route under the namespace. Defaults to `/auth/login`. */
   loginPath?: string;
+  /**
+   * The site's "send a new confirmation link" route under the namespace (takes `email`), e.g.
+   * `/auth/verify-email/resend`. Set it and a password sign-in refused with `*_email_unverified`
+   * offers "Send me a new link" under the message. Omit for a product whose site resends on its own.
+   */
+  verifyEmailResendPath?: string;
   /** SecureStore prefix for the per-install id. Defaults to "bn". */
   storagePrefix?: string;
   /**
@@ -200,6 +209,13 @@ function LoginPage({
   const [error, setError] = useState<string | null>(null);
   // Errors that belong to one field are drawn under it, outlined; `error` is for the rest.
   const [fieldErrors, setFieldErrors] = useState<{ user?: string; password?: string }>({});
+  // Refused because the email is not confirmed: the way to a new link, under the message.
+  const [unverified, setUnverified] = useState(false);
+  const [resendEmail, setResendEmail] = useState('');
+  const [resendEmailError, setResendEmailError] = useState<string | undefined>();
+  const [resendBusy, setResendBusy] = useState(false);
+  const [resendNote, setResendNote] = useState<string | null>(null);
+  const resendInput = useRef<Input>(null);
   const userInput = useRef<Input>(null);
   const passwordInput = useRef<Input>(null);
   const addressInput = useRef<Input>(null);
@@ -308,6 +324,8 @@ function LoginPage({
     }
     setBusy(true);
     setError(null);
+    setUnverified(false);
+    setResendNote(null);
     const result = await session.passwordSignIn({
       siteUrl: ready.siteUrl,
       namespace: product.namespace,
@@ -331,6 +349,24 @@ function LoginPage({
     }
     setPassword('');
     setError(message);
+    setUnverified(!!product.verifyEmailResendPath && isEmailUnverified(result.code));
+  };
+
+  const sendNewLink = async () => {
+    if (!ready || !product.verifyEmailResendPath || resendBusy) return;
+    // A typed email is used as is; after a username the member types the address.
+    const email = resendAddress(user) ?? resendAddress(resendEmail);
+    if (!email) {
+      setResendEmailError(strings.loginResendEmailMissing);
+      resendInput.current?.focus();
+      return;
+    }
+    setResendBusy(true);
+    setResendNote(null);
+    const result = await resendConfirmationLink({ siteUrl: ready.siteUrl, namespace: product.namespace, path: product.verifyEmailResendPath, email });
+    setResendBusy(false);
+    // The site's own words when it sent some (sent, or too many requests).
+    setResendNote(result.message ?? (result.ok ? strings.loginResendSent : strings.loginFailed));
   };
 
   const signInOnWebsite = async (provider?: string) => {
@@ -352,6 +388,8 @@ function LoginPage({
   const changeSite = async () => {
     setReady(null);
     setError(null);
+    setUnverified(false);
+    setResendNote(null);
     setFieldErrors({});
     setAddress('');
     await sites?.getState().setActive(null);
@@ -576,6 +614,34 @@ function LoginPage({
               <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">
                 {error}
               </Text>
+            ) : null}
+
+            {unverified ? (
+              <View style={styles.form} testID="login-resend">
+                {resendAddress(user) ? null : (
+                  <FormField
+                    label={strings.loginResendEmailLabel}
+                    value={resendEmail}
+                    onChangeText={(next) => {
+                      setResendEmail(next);
+                      setResendEmailError(undefined);
+                    }}
+                    autoCapitalize="none"
+                    keyboard="email-address"
+                    autoComplete="email"
+                    error={resendEmailError}
+                    inputRef={resendInput}
+                    returnKeyType="send"
+                    onSubmitEditing={() => void sendNewLink()}
+                  />
+                )}
+                <Button label={strings.loginResendLink} variant="secondary" block busy={resendBusy} onPress={() => void sendNewLink()} />
+                {resendNote ? (
+                  <Text style={[styles.held, { color: colors.ink2 }]} accessibilityLiveRegion="polite">
+                    {resendNote}
+                  </Text>
+                ) : null}
+              </View>
             ) : null}
 
             {/* Beside the password form, the website door is a small link right under the form or its error. */}

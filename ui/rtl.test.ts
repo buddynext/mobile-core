@@ -25,7 +25,8 @@ const DIRECTIONAL = [
   'Undo', 'Undo2', 'Redo', 'Redo2', 'CornerUpLeft', 'CornerUpRight', 'CornerDownLeft', 'CornerDownRight',
   'SkipBack', 'SkipForward', 'StepBack', 'StepForward', 'LogIn', 'LogOut',
 ];
-const NAME = new RegExp(`\\b(${DIRECTIONAL.join('|')})\\b`);
+// An icon in code (a JSX tag, a prop value, or a lucide import), not the same word in copy ("Send me a new link").
+const NAME = new RegExp(`(<|\\{\\s*|import\\s*\\{[^}]*\\b)(${DIRECTIONAL.join('|')})\\b`);
 
 describe('rtlFlip', () => {
   it('mirrors only in RTL', () => {
