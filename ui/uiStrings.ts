@@ -139,6 +139,14 @@ export interface UiStrings {
   loginNetwork: string;
   loginFailed: string;
   loginWebsiteFailed: string;
+  /** Under the "confirm your email first" refusal: sends a new confirmation link. */
+  loginResendLink: string;
+  /** Asked for when the member signed in with a username, so the link has an address. */
+  loginResendEmailLabel: string;
+  /** After the site took the request, when it sent no words of its own. */
+  loginResendSent: string;
+  /** The email field above is empty or not an email. */
+  loginResendEmailMissing: string;
   /** ReactionPicker (1.10.0): the screen-reader action on the trigger that opens the picker. */
   chooseReaction: string;
   /** Close button label (screen header, media viewer). */
@@ -289,6 +297,10 @@ const DEFAULT_UI_STRINGS: UiStrings = {
   loginNetwork: 'We could not reach the site. Check your connection and try again.',
   loginFailed: 'We could not sign you in. Please try again.',
   loginWebsiteFailed: 'The website did not finish signing you in. Please try again.',
+  loginResendLink: 'Send me a new link',
+  loginResendEmailLabel: 'Your email address',
+  loginResendSent: 'Check your email for a new link.',
+  loginResendEmailMissing: 'Enter the email address of your account.',
   chooseReaction: 'Choose a reaction',
   close: 'Close',
   clearSearch: 'Clear search',

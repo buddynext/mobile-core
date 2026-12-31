@@ -211,6 +211,10 @@ import { LoginScreen } from '@buddynext/mobile-core/login';
   checked against core's `/wp/v2/users/me` and kept if core accepts it; otherwise
   `*_token_cannot_mint` and a two-factor account each get a clear message that points to the
   website door.
+- A password refused with `*_email_unverified` (the email is not confirmed yet) offers
+  "Send me a new link" under the message when the product sets `verifyEmailResendPath` (Career
+  Board: `/auth/verify-email/resend`). It posts `email` there: the typed sign-in when it is an
+  email, else an email field asks for it. Leave it unset for a site that resends on its own (Learnomy).
 - The scheme and app name are the brand's: `createAppSession({ scheme, appName })` from
   `@buddynext/mobile-core/auth/appSession`. The 1.6 `signIn` / `connectViaBridge` exports
   stay BuddyNext's.
@@ -604,6 +608,14 @@ Add `mobile-core-check-peers` to your app's `npm run check` (for example `mobile
 Add `mobile-core-check-standard` to your app's `npm run check` too (`mobile-core-check-peers && mobile-core-check-standard && tsc --noEmit`). Run from the app root (the folder with `app.json`), it reads the app's source and fails, naming the file and line, on: a root layout without the kit's `ErrorBoundary` or `RouteErrorBoundary`; saved sites not from `createSiteStore({ storage })` or never hydrated; any `Alert` from `react-native`; a QueryClient without `retry: shouldRetryQuery` or a query that sets more retries; any `setInterval` or `refetchInterval`; and an `app.json` without `expo.updates.url` set to `https://u.expo.dev/<extra.eas.projectId>`. A genuine exception (a clock tick, the 15 s conversation check of `docs/APP-STANDARD.md` rule 4) goes in `.app-standard-allow` at the app root, one line each: `<rule> <path>  # reason`.
 
 ## Changelog
+
+= Unreleased =
+
+New: a new confirmation link from the sign-in screen.
+
+* New      - A member refused because their email is not confirmed can ask for a new link from the sign-in screen (`verifyEmailResendPath` on the product).
+* Dev      - `resendConfirmationLink()` posts the email to the product's resend route and returns the site's own words.
+* Dev      - The right-to-left icon scan reads icons in code only, so a word like "Send" in copy no longer trips it.
 
 = 1.13.2 =
 

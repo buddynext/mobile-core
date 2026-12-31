@@ -225,3 +225,43 @@ async function tryAppPassword(
     return null;
   }
 }
+
+export type ResendLinkResult = { ok: boolean; message: string | null };
+
+/**
+ * Ask the site for a new "confirm your email" link (`POST <namespace><path>` with `email`), for a
+ * member the password door refused with `*_email_unverified`. Public on the site and rate-limited
+ * there; the site answers the same whether or not the address has an account. `message` is the
+ * site's own words (success or refusal), null when it sent none.
+ */
+export async function resendConfirmationLink({
+  siteUrl,
+  namespace,
+  path,
+  email,
+  client,
+  timeoutMs = TIMEOUT_MS,
+}: {
+  siteUrl: string;
+  namespace: string;
+  /** Route under the namespace, e.g. `/auth/verify-email/resend`. */
+  path: string;
+  email: string;
+  client?: AxiosInstance;
+  timeoutMs?: number;
+}): Promise<ResendLinkResult> {
+  const site = normalizeSiteUrl(siteUrl);
+  const ns = namespace.replace(/^\/+|\/+$/g, '');
+  const route = path.startsWith('/') ? path : `/${path}`;
+  const http =
+    client ??
+    axios.create({ timeout: timeoutMs, headers: { Accept: 'application/json' }, validateStatus: () => true, withCredentials: false });
+  try {
+    const response = await http.post(`${site}/wp-json/${ns}${route}`, { email }, { skipUnauthorized: true });
+    const body = (response.data ?? {}) as { code?: unknown; message?: unknown };
+    const message = body.code !== 'internal_server_error' && typeof body.message === 'string' && body.message.trim() ? body.message.trim() : null;
+    return { ok: response.status >= 200 && response.status < 300, message };
+  } catch {
+    return { ok: false, message: null };
+  }
+}
